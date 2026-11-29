@@ -39,15 +39,15 @@ PYTHONPATH=. uv run python -m analysis.table6_aggregate \
 
 ## 階段 1.5：Clean 環境 $z$ 搜尋（CMA-ES / CEM / LoLA）
 
-於 `idlab1` GPU 0 以 `lab sweep` 提交 10 個微調 seeds（`1000..1090`，間距 10），在無動力學偏移的 clean 環境下優化 $z \in \mathbb{R}^{50}$（800k 環境步數，每 40k 步於 20 個評估環境評估）：
+於 `idlab1` 以 `lab sweep` 提交 10 個微調 seeds（`1000..1090`，間距 10），在無動力學偏移的 clean 環境下優化 $z \in \mathbb{R}^{50}$（800k 環境步數，每 40k 步於 20 個評估環境評估）。其中 LoLA 於 GPU（`gpu_indices: [0]`）執行，CEM 與 CMA-ES 於 CPU（`gpus: 0`、`--device cpu`）執行：
 
 ```bash
-# Quadruped (vram: 28G)
+# Quadruped (CEM/CMA-ES: CPU; LoLA: GPU 0, vram: 28G)
 lab sweep tasks/T6.5-more-env/configs/sweep_cmaes_z_quadruped_clean.yaml
 lab sweep tasks/T6.5-more-env/configs/sweep_cem_z_quadruped_clean.yaml
 lab sweep tasks/T6.5-more-env/configs/sweep_lola_z_quadruped_clean.yaml
 
-# Point Mass Maze (vram: 12G)
+# Point Mass Maze (CEM/CMA-ES: CPU; LoLA: GPU 0, vram: 12G)
 lab sweep tasks/T6.5-more-env/configs/sweep_cmaes_z_point_mass_maze_clean.yaml
 lab sweep tasks/T6.5-more-env/configs/sweep_cem_z_point_mass_maze_clean.yaml
 lab sweep tasks/T6.5-more-env/configs/sweep_lola_z_point_mass_maze_clean.yaml
