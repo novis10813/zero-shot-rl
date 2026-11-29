@@ -27,3 +27,28 @@ python analysis/extract_eval.py <job output.log> \
 PYTHONPATH=. uv run python -m analysis.table6_aggregate \
   tasks/T6.5-more-env/data/fb_train/eval_fb_<domain>_s{0,1,2,3,4}.csv
 ```
+
+### 選出的第一階段凍結 FB Backbone
+
+- `quadruped`：seed 3、step `220000`（5-seed 全任務 IQM 509.7；seed 3 IQM 722.7）
+  - Repo 相對路徑：`artifacts/T6.5-more-env/quadruped_s3_220000.pt`
+  - `idlab1` staging 路徑：`$HOME/zsrl-artifacts/T6.5-more-env/quadruped_s3_220000.pt`
+- `point_mass_maze`：seed 2、step `840000`（5-seed 全任務 IQM 152.3；seed 2 IQM 240.8）
+  - Repo 相對路徑：`artifacts/T6.5-more-env/point_mass_maze_s2_840000.pt`
+  - `idlab1` staging 路徑：`$HOME/zsrl-artifacts/T6.5-more-env/point_mass_maze_s2_840000.pt`
+
+## 階段 1.5：Clean 環境 $z$ 搜尋（CMA-ES / CEM / LoLA）
+
+於 `idlab1` GPU 0 以 `lab sweep` 提交 10 個微調 seeds（`1000..1090`，間距 10），在無動力學偏移的 clean 環境下優化 $z \in \mathbb{R}^{50}$（800k 環境步數，每 40k 步於 20 個評估環境評估）：
+
+```bash
+# Quadruped (vram: 28G)
+lab sweep tasks/T6.5-more-env/configs/sweep_cmaes_z_quadruped_clean.yaml
+lab sweep tasks/T6.5-more-env/configs/sweep_cem_z_quadruped_clean.yaml
+lab sweep tasks/T6.5-more-env/configs/sweep_lola_z_quadruped_clean.yaml
+
+# Point Mass Maze (vram: 12G)
+lab sweep tasks/T6.5-more-env/configs/sweep_cmaes_z_point_mass_maze_clean.yaml
+lab sweep tasks/T6.5-more-env/configs/sweep_cem_z_point_mass_maze_clean.yaml
+lab sweep tasks/T6.5-more-env/configs/sweep_lola_z_point_mass_maze_clean.yaml
+```
