@@ -288,7 +288,7 @@ def to_markdown_maze_baselines(df: pd.DataFrame) -> str:
 
 
 def summarize_walker_bls(inputs_dir: Path) -> pd.DataFrame:
-    """Summarize clean Walker Frozen FB (z_r) vs BLS from main/eval_episodes.csv."""
+    """Summarize clean Walker Frozen FB (z_r) vs BLS and T6.1 clean ANFIS reference rows."""
     eval_csv = inputs_dir / "walker" / "bls" / "main" / "eval_episodes.csv"
     if not eval_csv.exists():
         return pd.DataFrame()
@@ -296,7 +296,10 @@ def summarize_walker_bls(inputs_dir: Path) -> pd.DataFrame:
     rows: List[Dict[str, object]] = []
     for method, label in (("z_r", "Frozen FB (z_r)"), ("bls", "BLS")):
         task_iqms: List[float] = []
-        row: Dict[str, object] = {"method": label}
+        row: Dict[str, object] = {
+            "method": label,
+            "source": "data/inputs/walker/bls/main/eval_episodes.csv",
+        }
         for task in WALKER_TASKS:
             vals = df[(df["task"] == task) & (df["method"] == method)]["return"].to_numpy(dtype=np.float64)
             t_iqm = float(iqm(vals))
@@ -305,6 +308,34 @@ def summarize_walker_bls(inputs_dir: Path) -> pd.DataFrame:
         arr = np.asarray(task_iqms, dtype=np.float64).reshape(1, 1, len(WALKER_TASKS))
         row["all_task_iqm"] = float(table6_aggregate(arr)[0])
         rows.append(row)
+
+    # T6.1 clean Walker reference rows (same 660k checkpoint, 20 eval envs seeds 5..24)
+    t61_inputs = Path("tasks/T6.1-ood-fuzzy/data/inputs")
+    t61_fb_csv = t61_inputs / "frozen_fb" / "clean" / "frozen_fb_clean" / "table6.csv"
+    if t61_fb_csv.exists():
+        fb_df = pd.read_csv(t61_fb_csv).set_index("step")[list(WALKER_TASKS)]
+        fb_vals = fb_df.iloc[0].to_numpy(dtype=np.float64)
+        rows.append({
+            "method": "Frozen FB (z_r) (T6.1)",
+            "source": str(t61_fb_csv),
+            **{t: float(fb_vals[i]) for i, t in enumerate(WALKER_TASKS)},
+            "all_task_iqm": float(table6_aggregate(fb_vals.reshape(1, 1, len(WALKER_TASKS)))[0]),
+        })
+
+    t61_anfis_dirs = sorted((t61_inputs / "clean" / "baseline").glob("ft*"))
+    valid_t61 = [d for d in t61_anfis_dirs if (d / "table6.csv").exists()]
+    if valid_t61:
+        runs = [pd.read_csv(d / "table6.csv").set_index("step")[list(WALKER_TASKS)] for d in valid_t61]
+        arr = np.stack([r.to_numpy(dtype=np.float64) for r in runs])  # [seeds, steps, tasks]
+        per_step = table6_aggregate(arr)
+        best = int(np.argmax(per_step))
+        rows.append({
+            "method": "ANFIS-z (T6.1)",
+            "source": "tasks/T6.1-ood-fuzzy/data/inputs/clean/baseline",
+            **{t: float(arr[:, best, i].mean()) for i, t in enumerate(WALKER_TASKS)},
+            "all_task_iqm": float(per_step[best]),
+        })
+
     return pd.DataFrame(rows)
 
 
@@ -340,12 +371,12 @@ def summarize_walker_bls_trace(inputs_dir: Path) -> pd.DataFrame:
 def to_markdown_walker_bls(df: pd.DataFrame) -> str:
     """Format clean Walker BLS summary DataFrame as a Markdown table."""
     lines = [
-        "| Method | " + " | ".join(WALKER_TASKS) + " | All-task IQM |",
-        "|---|" + "|".join("---:" for _ in WALKER_TASKS) + "|---:|",
+        "| Method | " + " | ".join(WALKER_TASKS) + " | All-task IQM | Source |",
+        "|---|" + "|".join("---:" for _ in WALKER_TASKS) + "|---:|---|",
     ]
     for _, r in df.iterrows():
         t_vals = " | ".join(f"{r[t]:.1f}" for t in WALKER_TASKS)
-        lines.append(f"| {r['method']} | {t_vals} | {r['all_task_iqm']:.1f} |")
+        lines.append(f"| {r['method']} | {t_vals} | {r['all_task_iqm']:.1f} | {r['source']} |")
     return "\n".join(lines) + "\n"
 
 
