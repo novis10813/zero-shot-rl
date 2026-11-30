@@ -15,6 +15,7 @@ from agents.base import OfflineReplayBuffer
 from agents.workspaces import OfflineRLWorkspace
 from agents.cql.agent import CQL
 from agents.fb.agent import FB
+from agents.soft_fb.agent import SoftFB
 from agents.cfb.agent import CFB
 from agents.td3.agent import TD3
 from agents.cql_exorl.agent import CQLExORL
@@ -138,7 +139,7 @@ else:
         / config["exploration_algorithm"]
         / "dataset.npz"
     )
-if config["algorithm"] in ("fb", "vcfb", "mcfb", "dvcfb", "sf-lap"):
+if config["algorithm"] in ("fb", "soft_fb", "vcfb", "mcfb", "dvcfb", "sf-lap"):
     relabel = False
 else:
     relabel = True
@@ -360,6 +361,63 @@ elif config["algorithm"] == "fb":
         std_dev_clip=config["std_dev_clip"],
         std_dev_schedule=config["std_dev_schedule"],
         tau=config["tau"],
+        device=config["device"],
+        name=config["name"],
+    )
+
+    replay_buffer = FBReplayBuffer(
+        reward_constructor=reward_constructor,
+        dataset_path=dataset_path,
+        transitions=config["dataset_transitions"],
+        relabel=relabel,
+        task=config["train_task"],
+        device=config["device"],
+        discount=config["discount"],
+        action_condition=config["action_condition"],
+    )
+
+    z_inference_steps = config["z_inference_steps"]
+    train_std = config["std_dev_schedule"]
+    eval_std = config["std_dev_eval"]
+
+elif config["algorithm"] == "soft_fb":
+
+    if config["domain_name"] == "point_mass_maze":
+        config["discount"] = 0.99
+        config["z_dimension"] = 100
+
+    agent = SoftFB(
+        observation_length=observation_length,
+        action_length=action_length,
+        preprocessor_hidden_dimension=config["preprocessor_hidden_dimension"],
+        preprocessor_output_dimension=config["preprocessor_output_dimension"],
+        preprocessor_hidden_layers=config["preprocessor_hidden_layers"],
+        forward_hidden_dimension=config["forward_hidden_dimension"],
+        forward_hidden_layers=config["forward_hidden_layers"],
+        forward_number_of_features=config["forward_number_of_features"],
+        backward_hidden_dimension=config["backward_hidden_dimension"],
+        backward_hidden_layers=config["backward_hidden_layers"],
+        actor_hidden_dimension=config["actor_hidden_dimension"],
+        actor_hidden_layers=config["actor_hidden_layers"],
+        preprocessor_activation=config["preprocessor_activation"],
+        forward_activation=config["forward_activation"],
+        backward_activation=config["backward_activation"],
+        actor_activation=config["actor_activation"],
+        z_dimension=config["z_dimension"],
+        critic_learning_rate=config["critic_learning_rate"],
+        entropy_critic_learning_rate=config["entropy_critic_learning_rate"],
+        actor_learning_rate=config["actor_learning_rate"],
+        learning_rate_coefficient=config["learning_rate_coefficient"],
+        orthonormalisation_coefficient=config["orthonormalisation_coefficient"],
+        discount=config["discount"],
+        batch_size=config["batch_size"],
+        z_mix_ratio=config["z_mix_ratio"],
+        gaussian_actor=config["gaussian_actor"],
+        std_dev_clip=config["std_dev_clip"],
+        std_dev_schedule=config["std_dev_schedule"],
+        tau=config["tau"],
+        q_aggregation=config["q_aggregation"],
+        eval_z_norm=config["eval_z_norm"],
         device=config["device"],
         name=config["name"],
     )
