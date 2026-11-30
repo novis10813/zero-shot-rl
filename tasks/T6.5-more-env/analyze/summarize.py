@@ -32,6 +32,7 @@ ALGO_ORDER: Tuple[Tuple[str, str], ...] = (
     ("cmaes_z", "CMA-ES (full-cov)"),
     ("cem_z", "CEM"),
     ("lola_z", "LoLA"),
+    ("rela_z", "ReLA"),
 )
 
 

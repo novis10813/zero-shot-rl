@@ -52,6 +52,15 @@ lab sweep tasks/T6.5-more-env/configs/sweep_cem_z_point_mass_maze_clean.yaml
 lab sweep tasks/T6.5-more-env/configs/sweep_lola_z_point_mass_maze_clean.yaml
 ```
 
+## ReLA（Stage 1.5）
+
+於 clean 環境以 ReLA（`algo: rela`、`param: z`、`idlab1` GPU 0）搜尋自由潛向量 $z$，設定同 T6.2 `rela_z.yaml`（10 seeds `1000..1090`）：
+
+```bash
+lab sweep tasks/T6.5-more-env/configs/sweep_rela_z_quadruped_clean.yaml
+lab sweep tasks/T6.5-more-env/configs/sweep_rela_z_point_mass_maze_clean.yaml
+```
+
 ## 彙整結果與重現
 
 從 `data/fb_train/*.csv` 與 `data/inputs/<domain>/<algo>/ft<seed>/{table6,baseline_table6}.csv` 重新計算第一階段與階段 1.5 的所有報告表格與數字：
