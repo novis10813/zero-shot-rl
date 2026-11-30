@@ -61,6 +61,28 @@ lab sweep tasks/T6.5-more-env/configs/sweep_rela_z_quadruped_clean.yaml
 lab sweep tasks/T6.5-more-env/configs/sweep_rela_z_point_mass_maze_clean.yaml
 ```
 
+### DiCOS Slurm 執行（`anfis_z`：ReLA maze 與 OpTI-BFM）
+
+使用共用 array 腳本 `tasks/T6.5-more-env/dicos/run_anfis_z_dicos.sh`（依 GPU compute capability 自動選 `zsrl-env-cu126.tar` 或 `zsrl-env-cu128.tar`，CPU 節點使用 `zsrl-env-cu128.tar` 與 `MUJOCO_GL=disabled`）。於 `$BASE/zsrl-t65`（含 `code/` 與 `logs/`）提交：
+
+```bash
+# 1. CPU 煙霧測試（OpTI-BFM quadruped + point_mass_maze）
+sbatch code/tasks/T6.5-more-env/dicos/smoke_cpu.sbatch
+
+# 2. ReLA point_mass_maze（GPU，10 tasks）
+sbatch --job-name=t65_rela_maze --partition=v100-al9,a100-al9,b6000-al9 \
+  --cpus-per-task=4 --mem=32G --gres=gpu:1 --time=2-00:00:00 --array=0-9 \
+  --export=ALL,TASKS=code/tasks/T6.5-more-env/dicos/tasks_rela_maze.tsv \
+  code/tasks/T6.5-more-env/dicos/run_anfis_z_dicos.sh
+
+# 3. OpTI-BFM + TS（CPU，60 tasks；<= 7.9G/CPU）
+sbatch --job-name=t65_optibfm \
+  --partition=edr2-al9_moderate_serial,intel-g4-al9_moderate_serial,edr1-al9_moderate_serial \
+  --cpus-per-task=4 --mem=30G --time=2-00:00:00 --array=0-59 \
+  --export=ALL,TASKS=code/tasks/T6.5-more-env/dicos/tasks_optibfm.tsv \
+  code/tasks/T6.5-more-env/dicos/run_anfis_z_dicos.sh
+```
+
 ## 彙整結果與重現
 
 從 `data/fb_train/*.csv` 與 `data/inputs/<domain>/<algo>/ft<seed>/{table6,baseline_table6}.csv` 重新計算第一階段與階段 1.5 的所有報告表格與數字：
