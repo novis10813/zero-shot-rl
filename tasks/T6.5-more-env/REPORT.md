@@ -39,12 +39,17 @@ T6.2 已證明在 Walker 的 OOD 動力學偏移下，於 800,000 步預算內�
   - 在 `quadruped`（完整 10 seeds）上，三者 `select IQM` 皆高於各自的 $z_r$ baseline（`CMA-ES` `798.6` vs `538.8`、`CEM` `796.5` vs `538.8`、`LoLA` `768.8` vs `697.6`）；依 `select IQM` 排序為 `CMA-ES (full-cov) ≈ CEM > LoLA`（`CMA-ES` 與 `CEM` 僅差 `2.1`），**`LoLA` 最低且 `CMA-ES` 與 `CEM` 幾乎相當，不符合 `CMA-ES` 與 `LoLA` 皆優於 `CEM` 的預期**。
 - **預期結果 5（Clean Walker BLS，不符合預期）**：在 clean Walker（`660k`）上，BLS 全任務 IQM 為 `275.3`，低於 $z_r$ 的 `410.5`（四任務皆下降：`stand` `462.8` vs `587.6`、`walk` `239.6` vs `467.1`、`run` `60.9` vs `161.0`、`flip` `310.9` vs `353.8`），**不符合「不低於 $z_r$」之預期**；若以各自同組 $z_r$ 為基準比較，BLS 相對 $z_r$ 的差值（`-135.2`）亦低於 T6.1 `ANFIS-z` 相對其 $z_r$ 的差值（`+52.0`）。軌跡證據顯示最佳化於第 `30..40` 步即收斂（`step_cos > 0.999`）且離線與 held-out 的 $G$ vs $N$ 排序 AUC 皆顯著上升（分別由 `0.795..0.896` 升至 `0.889..0.946`），但快照 rollout 平均回報自第 `10` 步起即下降並停在較低水準（`stand` `582.8 → 355.4 → 445.2`、`walk` `426.0 → 218.0 → 261.8`、`run` `133.2 → 122.9 → 66.3`），顯示離線狀態獎勵排序改善並未轉化為更佳策略回報（**推測**：離線推論樣本的狀態排序與實際策略滾動分佈之間存在錯配，此解釋尚未經實驗驗證）。
 - **預期結果 6（ReLA，尚未進行）**：尚未執行。
-- **預期結果 7（BLS 延伸至 quadruped 與 point_mass_maze，尚未進行）**：尚未執行。
+- **預期結果 7（BLS 延伸至 quadruped 與 point_mass_maze，部分符合預期）**：
+  - `quadruped`（$z_r$ 錨點）：BLS 全任務 IQM 為 `539.0` vs 同次執行 $z_r$ 的 `538.8`（`+0.2`；`roll_fast` `+149.5`、`jump` `+43.0`，但 `stand` `-47.9`、`roll` `-45.1`），**符合「不低於 $z_r$」之預期（實質持平）**。
+  - `point_mass_maze`（$z_r$ 錨點）：BLS 與同次執行 $z_r$ 全任務 IQM 皆為 `0.0`（`+0.0`），但原本唯一成功的 `reach_top_left` 由 `929.7` 降至 `50.5`（`-879.2`）。
+  - `point_mass_maze`（$z_{\text{goal}}$ 錨點）：BLS 全任務 IQM 為 `2.9` vs 同次執行 $z_{\text{goal}}$ 的 `125.4`（`-122.6`），**不符合「不低於 $z_{\text{goal}}$」之預期**。
+  - `point_mass_maze`（$d=100$）有 `3/4`（$z_r$）與 `2/4`（$z_{\text{goal}}$）任務觸發 `target_unreachable`（$\lambda$ 達上限 `1e6` 時 $\cos$ 仍為 `0.854..0.925`）；合成張量測試顯示 `lam=1e6` 時等向與輕微雜訊低秩特徵皆可達 $\cos \ge 0.999$，故並非單純 `lr*sqrt(d)` 步長造成（**推測**：與 `point_mass_maze` 凍結 `B(s')` 特徵的病態條件數或異向性有關，尚未經實驗驗證）。
 - **限制**：
   - `quadruped` 三種演算法雖使用相同微調 seeds（`1000..1090`），但執行裝置不同：同一凍結 checkpoint 的 zero-shot $z_r$ baseline 在 CPU（`CMA-ES`、`CEM`：`538.8`）與 GPU（`LoLA`：`697.6`）評估結果不同。
   - `select IQM` 在評估種子（`5..24`）上挑選最佳評估步數，數值偏樂觀（例如 `quadruped` 的 `LoLA` 由 `select IQM` `768.8` 降至 `800k` 步的 `720.2`，`CMA-ES` 與 `CEM` 亦分別由 `798.6`、`796.5` 降至 `790.6`、`788.3`）。
   - Clean Walker BLS 僅執行單一推論隨機種子（`ref_seed=42`），且錨點採用 $z_r = \sqrt{d}\cdot\text{normalize}(\mathbb{E}[r(s)B(s)])$ 而非原論文的 OLS 解。
   - 同一 $z_r$ 在主評估（2 潛向量批次）與快照評估（51 潛向量批次）間因批次大小造成浮點計算差異，平均回報最高相差約 `40.6` 分（`stand`：`542.2` vs `582.8`）。
+  - `point_mass_maze` 上觸發 `target_unreachable` 的 BLS 任務（$z_r$ 3 項、$z_{\text{goal}}$ 2 項）在 $\lambda = 10^6$ 上限下並未達到 $\cos = 0.95$ 目標（實際為 `0.854..0.925`）。
   - **推測**：`point_mass_maze` 上 $z_r$（`0.0`）遠低於 $z_{\text{goal}}$（`240.8`），可能是因為目標有效半徑極小，導致 RND 資料集中落入目標區的樣本稀疏且多帶有非零速度，使 reward-weighted 平均後的 $z_r$ 偏離靜止目標對應的 $z_{\text{goal}}$（此解釋尚未經實驗驗證）。
 
 ## 結果
@@ -107,3 +112,29 @@ BLS 最佳化軌跡與快照評估摘要（`data/summary_walker_bls_trace.csv`�
 
 - BLS 在四項任務上皆低於凍結 FB $z_r$（All-task IQM 下降 `135.2`）。
 - 最佳化於第 `30..40` 步已收斂且推論與 held-out AUC 皆顯著提升，但 rollout 回報在早期即下跌並停在低於 $z_r$ 的水準。
+
+### Quadruped 與 Point Mass Maze 離線推論比較（BLS vs 同次執行錨點）
+
+資料來源：`data/summary_bls_ext.csv`
+
+| 環境 | 錨點 | 任務 | 錨點 IQM | BLS IQM | 差值 | $\lambda$ | $\cos$ | `num_g` | 旗標 |
+|---|---|---|---:|---:|---:|---:|---:|---:|---|
+| `quadruped` | `z_r` | `stand` | 667.1 | 619.1 | -47.9 | 1.06 | 0.949 | 500 | — |
+| `quadruped` | `z_r` | `jump` | 485.7 | 528.7 | +43.0 | 0.96 | 0.951 | 500 | — |
+| `quadruped` | `z_r` | `roll` | 591.9 | 546.8 | -45.1 | 1.06 | 0.950 | 500 | — |
+| `quadruped` | `z_r` | `roll_fast` | 381.7 | 531.2 | +149.5 | 1.15 | 0.949 | 500 | — |
+| `quadruped` | `z_r` | **All-task IQM** | **538.8** | **539.0** | **+0.2** | — | — | — | — |
+| `point_mass_maze` | `z_r` | `reach_top_left` | 929.7 | 50.5 | -879.2 | 1.0e+06 | 0.925 | 500 | `target_unreachable` |
+| `point_mass_maze` | `z_r` | `reach_top_right` | 0.0 | 0.0 | +0.0 | 1.0e+06 | 0.854 | 500 | `target_unreachable` |
+| `point_mass_maze` | `z_r` | `reach_bottom_left` | 0.0 | 0.0 | +0.0 | 1.0e+06 | 0.906 | 500 | `target_unreachable` |
+| `point_mass_maze` | `z_r` | `reach_bottom_right` | 0.0 | 0.0 | +0.0 | 35.23 | 0.950 | 228 | — |
+| `point_mass_maze` | `z_r` | **All-task IQM** | **0.0** | **0.0** | **+0.0** | — | — | — | — |
+| `point_mass_maze` | `z_goal` | `reach_top_left` | 102.4 | 5.7 | -96.7 | 1.0e+06 | 0.884 | 500 | `target_unreachable` |
+| `point_mass_maze` | `z_goal` | `reach_top_right` | 771.5 | 717.1 | -54.4 | 103.66 | 0.951 | 500 | — |
+| `point_mass_maze` | `z_goal` | `reach_bottom_left` | 148.5 | 0.0 | -148.5 | 1.0e+06 | 0.858 | 500 | `target_unreachable` |
+| `point_mass_maze` | `z_goal` | `reach_bottom_right` | 0.0 | 0.0 | -0.0 | 108.43 | 0.951 | 228 | — |
+| `point_mass_maze` | `z_goal` | **All-task IQM** | **125.4** | **2.9** | **-122.6** | — | — | — | — |
+
+- `quadruped` 上四任務皆成功校準至 $\cos \approx 0.95$，全任務 IQM 與 $z_r$ 持平（`539.0` vs `538.8`）。
+- `point_mass_maze` 的 `reach_bottom_right` 僅有 `228` 筆非零獎勵樣本（未滿 5% 的 500 筆），其餘任務均為 `500` 筆；$z_r$ 組 3 項與 $z_{\text{goal}}$ 組 2 項觸發 `target_unreachable`，實際 $\cos$ 停在 `0.854..0.925`。
+- `point_mass_maze` 上 BLS 在所有非零任務皆低於其錨點（$z_r$ 的 `reach_top_left` 降至 `50.5`；$z_{\text{goal}}$ 全任務 IQM 由 `125.4` 降至 `2.9`）。

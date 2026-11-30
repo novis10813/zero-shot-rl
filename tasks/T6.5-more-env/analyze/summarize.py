@@ -369,6 +369,93 @@ def summarize_walker_bls_trace(inputs_dir: Path) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
+def summarize_bls_ext(inputs_dir: Path) -> pd.DataFrame:
+    """Summarize BLS on quadruped (z_r) and point_mass_maze (z_r, z_goal)."""
+    runs_spec = (
+        ("quadruped", "z_r"),
+        ("point_mass_maze", "z_r"),
+        ("point_mass_maze", "z_goal"),
+    )
+    rows: List[Dict[str, object]] = []
+    for domain, anchor in runs_spec:
+        run_dir = inputs_dir / domain / "bls" / anchor
+        eval_csv = run_dir / "eval_episodes.csv"
+        sum_csv = run_dir / "task_summary.csv"
+        if not eval_csv.exists() or not sum_csv.exists():
+            continue
+        df_ev = pd.read_csv(eval_csv)
+        df_sum = pd.read_csv(sum_csv).set_index("task")
+        tasks = list(DOMAIN_TASKS[domain])
+        anchor_iqms: List[float] = []
+        bls_iqms: List[float] = []
+        for task in tasks:
+            a_vals = df_ev[(df_ev["task"] == task) & (df_ev["method"] == anchor)]["return"].to_numpy(dtype=np.float64)
+            b_vals = df_ev[(df_ev["task"] == task) & (df_ev["method"] == "bls")]["return"].to_numpy(dtype=np.float64)
+            a_iqm = float(iqm(a_vals))
+            b_iqm = float(iqm(b_vals))
+            anchor_iqms.append(a_iqm)
+            bls_iqms.append(b_iqm)
+            ts = df_sum.loc[task]
+            rows.append({
+                "domain": domain,
+                "anchor": anchor,
+                "task": task,
+                "anchor_iqm": a_iqm,
+                "bls_iqm": b_iqm,
+                "delta": b_iqm - a_iqm,
+                "lam": float(ts["lam"]),
+                "cos": float(ts["cos"]),
+                "num_g": int(ts["num_g"]),
+                "degenerate_rewards": bool(ts["degenerate_rewards"]),
+                "target_unreachable": bool(ts["target_unreachable"]),
+                "not_converged": bool(ts["not_converged"]),
+            })
+        a_all = float(table6_aggregate(np.asarray(anchor_iqms, dtype=np.float64).reshape(1, 1, len(tasks)))[0])
+        b_all = float(table6_aggregate(np.asarray(bls_iqms, dtype=np.float64).reshape(1, 1, len(tasks)))[0])
+        rows.append({
+            "domain": domain,
+            "anchor": anchor,
+            "task": "all_task_iqm",
+            "anchor_iqm": a_all,
+            "bls_iqm": b_all,
+            "delta": b_all - a_all,
+            "lam": np.nan,
+            "cos": np.nan,
+            "num_g": np.nan,
+            "degenerate_rewards": np.nan,
+            "target_unreachable": np.nan,
+            "not_converged": np.nan,
+        })
+    return pd.DataFrame(rows)
+
+
+def to_markdown_bls_ext(df: pd.DataFrame) -> str:
+    """Format quadruped and point_mass_maze BLS summary DataFrame as a Markdown table."""
+    lines = [
+        "| Domain | Anchor | Task | Anchor IQM | BLS IQM | Delta | lam | cos | num_g | Flags |",
+        "|---|---|---|---:|---:|---:|---:|---:|---:|---|",
+    ]
+    for _, r in df.iterrows():
+        if r["task"] == "all_task_iqm":
+            lam_s, cos_s, ng_s, flags_s = "—", "—", "—", "—"
+        else:
+            lam_s = f"{float(r['lam']):.2f}" if float(r["lam"]) < 1000 else f"{float(r['lam']):.1e}"
+            cos_s = f"{float(r['cos']):.3f}"
+            ng_s = str(int(r["num_g"]))
+            flags = [
+                name
+                for name in ("degenerate_rewards", "target_unreachable", "not_converged")
+                if bool(r[name])
+            ]
+            flags_s = ", ".join(flags) if flags else "—"
+        lines.append(
+            f"| {r['domain']} | {r['anchor']} | {r['task']} | "
+            f"{r['anchor_iqm']:.1f} | {r['bls_iqm']:.1f} | {r['delta']:+.1f} | "
+            f"{lam_s} | {cos_s} | {ng_s} | {flags_s} |"
+        )
+    return "\n".join(lines) + "\n"
+
+
 def to_markdown_walker_bls(df: pd.DataFrame) -> str:
     """Format clean Walker BLS summary DataFrame as a Markdown table."""
     lines = [
@@ -462,6 +549,13 @@ def main() -> None:
         )
         print("=== Clean Walker BLS Trace ===")
         print(to_markdown_walker_bls_trace(df_bls_trace))
+
+    df_bls_ext = summarize_bls_ext(args.inputs_dir)
+    if not df_bls_ext.empty:
+        df_bls_ext.to_csv(args.out_dir / "summary_bls_ext.csv", index=False)
+        (args.out_dir / "summary_bls_ext.md").write_text(to_markdown_bls_ext(df_bls_ext))
+        print("=== Quadruped & Maze BLS ===")
+        print(to_markdown_bls_ext(df_bls_ext))
 
 
 if __name__ == "__main__":

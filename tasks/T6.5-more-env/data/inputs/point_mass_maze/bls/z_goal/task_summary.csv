@@ -1,0 +1,5 @@
+task,anchor,lam,cos,num_g,num_n,degenerate_rewards,target_unreachable,not_converged
+reach_top_left,z_goal,1000000.0,0.8838503956794739,500,9500,False,True,False
+reach_top_right,z_goal,103.6632928437698,0.9507719278335571,500,9500,False,False,False
+reach_bottom_left,z_goal,1000000.0,0.8578739762306213,500,9500,False,True,False
+reach_bottom_right,z_goal,108.4316958237171,0.9507395625114441,228,9772,False,False,False
