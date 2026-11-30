@@ -157,6 +157,27 @@ uv run python -m zero_shot_rl.train.main_exorl soft_fb <domain_name> rnd \
 
 其中 `<domain_name>` 為 `walker`、`quadruped` 或 `point_mass_maze`（`point_mass_maze` 會比照 `fb` 自動套用 `discount=0.99` 與 `z_dimension=100`）。
 
+### 預訓練 Sweep 與 Checkpoint 挑選（比照 T4.1.3.1）
+
+於 `idlab1` 以 `lab sweep` 提交三個領域各 5 個 seed（`0..4`），每 20k learning steps 評估（10 rollouts/task）並儲存 checkpoint（共 1M steps）：
+
+```bash
+lab sweep tasks/T6.5-more-env/configs/train_soft_fb_walker.yaml
+lab sweep tasks/T6.5-more-env/configs/train_soft_fb_quadruped.yaml
+lab sweep tasks/T6.5-more-env/configs/train_soft_fb_point_mass_maze.yaml
+```
+
+完成後比照 T4.1.3.1 從各 job log 萃取評估分數，並以 `analysis.table6_aggregate` / `analyze/summarize.py` 第一階段選出 5-seed 全任務 IQM 最高的步數與該步 IQM 最高的 seed：
+
+```bash
+uv run python analysis/extract_eval.py <job output.log> \
+  tasks/T6.5-more-env/data/soft_fb_train/eval_soft_fb_<domain>_s<seed>.csv
+
+PYTHONPATH=. uv run python -m analysis.table6_aggregate \
+  tasks/T6.5-more-env/data/soft_fb_train/eval_soft_fb_<domain>_s{0,1,2,3,4}.csv
+# 或以 analyze/summarize.py 第一階段邏輯彙整選出最佳步數與 seed
+```
+
 ### 實作選擇與限制
 
 1. **繼承 `FB` 類別介面（`agents/soft_fb/agent.py`）**：`SoftFB` 繼承 `FB` 並覆寫建構子（直接呼叫 `AbstractAgent.__init__` 以免配置未使用的 `FB` 網路），使 `OfflineRLWorkspace`、`zero_shot_rl/finetune/anfis_updaters.py` 的 `evaluate_zs` 及所有 `isinstance(agent, FB)` 檢查皆可無須修改即相容運作。
