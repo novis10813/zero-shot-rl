@@ -57,16 +57,19 @@ T6.2 已證明在 Walker 的 OOD 動力學偏移下，於 800,000 步預算內�
 
 資料來源：`data/summary_stage15.csv`、`data/summary_maze_baselines.csv`
 
-| 環境 | 算法 | seeds | Pretrain $z_r$ | Pretrain $z_{\text{goal}}$ | z finetuned（select IQM） | z finetuned（800k） |
-|---|---|---:|---:|---:|---:|---:|
-| `point_mass_maze` | `CMA-ES (full-cov)` | 10 | 0.0 | 240.8 | 705.5 | 672.4 |
-| `point_mass_maze` | `CEM` | 10 | 0.0 | 240.8 | 552.3 | 541.0 |
-| `point_mass_maze` | `LoLA` | 10 | 0.0 | 240.8 | 463.1 | 463.1 |
-| `quadruped` | `CMA-ES (full-cov)` | 10 | 538.8 | — | 798.6 | 790.6 |
-| `quadruped` | `CEM` | 10 | 538.8 | — | 796.5 | 788.3 |
-| `quadruped` | `LoLA` | 10 | 697.6 | — | 768.8 | 720.2 |
+| 環境 | 算法 | seeds | select IQM | 800k |
+|---|---|---:|---:|---:|
+| `point_mass_maze` | Frozen FB（$z_r$） | — | 0.0 | 0.0 |
+| `point_mass_maze` | Frozen FB（$z_{\text{goal}}$） | — | 240.8 | 240.8 |
+| `point_mass_maze` | `CMA-ES (full-cov)` | 10 | 705.5 | 672.4 |
+| `point_mass_maze` | `CEM` | 10 | 552.3 | 541.0 |
+| `point_mass_maze` | `LoLA` | 10 | 463.1 | 463.1 |
+| `quadruped` | Frozen FB（$z_r$） | — | 697.6 | 697.6 |
+| `quadruped` | `CMA-ES (full-cov)` | 10 | 798.6 | 790.6 |
+| `quadruped` | `CEM` | 10 | 796.5 | 788.3 |
+| `quadruped` | `LoLA` | 10 | 768.8 | 720.2 |
 
-所有微調皆從 $z_r$ 開始；數值均為全任務 IQM（`analysis.table6_aggregate`）。
+Frozen FB 不做微調，兩欄皆為 zero-shot 分數。quadruped 的 Frozen FB 取 GPU 評估（與 LoLA 同裝置）；CPU 評估為 538.8，見限制。所有微調皆從 $z_r$ 開始；數值均為全任務 IQM（`analysis.table6_aggregate`）。
 
 - `point_mass_maze` 上三種演算法均大幅超越 $z_r$（`0.0`）與 $z_{\text{goal}}$（`240.8`），排序為 `CMA-ES (full-cov)` > `CEM` > `LoLA`。
 - `quadruped` 上三種演算法的 `select IQM` 均高於各自環境下的 $z_r$ baseline，其中 `LoLA` 在 800k 步時降至 `720.2`。
