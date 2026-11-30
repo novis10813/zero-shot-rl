@@ -28,6 +28,7 @@ class BLSResult:
     cos: float
     degenerate_rewards: bool
     target_unreachable: bool
+    not_converged: bool
     num_g: int
     num_n: int
 
@@ -57,10 +58,9 @@ def _partition_rewards(
         g_mask = (rewards == r_max) & (rewards > r_min)
     elif g_mode == "top_frac":
         k = max(1, min(n - 1, int(round(top_frac * n))))
-        top_idx = torch.topk(rewards, k, sorted=False).indices
-        g_mask = torch.zeros(n, dtype=torch.bool, device=rewards.device)
-        g_mask[top_idx] = True
-        g_mask = g_mask & (rewards > r_min)
+        # Threshold at the k-th largest reward so ties at the boundary are handled deterministically.
+        kth_val = torch.topk(rewards, k, sorted=True).values[-1]
+        g_mask = (rewards >= kth_val) & (rewards > r_min)
     else:
         raise ValueError(f"Unknown g_mode {g_mode!r}; expected one of {G_MODES}")
 
@@ -185,6 +185,7 @@ def bls_infer_z(
             cos=1.0,
             degenerate_rewards=True,
             target_unreachable=False,
+            not_converged=False,
             num_g=num_g,
             num_n=num_n,
         )
@@ -218,6 +219,7 @@ def bls_infer_z(
             cos=cos_val,
             degenerate_rewards=False,
             target_unreachable=False,
+            not_converged=False,
             num_g=num_g,
             num_n=num_n,
         )
@@ -231,6 +233,7 @@ def bls_infer_z(
             cos=low_cos,
             degenerate_rewards=False,
             target_unreachable=True,
+            not_converged=False,
             num_g=num_g,
             num_n=num_n,
         )
@@ -243,6 +246,7 @@ def bls_infer_z(
             cos=high_cos,
             degenerate_rewards=False,
             target_unreachable=True,
+            not_converged=False,
             num_g=num_g,
             num_n=num_n,
         )
@@ -273,6 +277,7 @@ def bls_infer_z(
         cos=best_cos,
         degenerate_rewards=False,
         target_unreachable=False,
+        not_converged=abs(best_cos - target_cos) > cos_tol,
         num_g=num_g,
         num_n=num_n,
     )

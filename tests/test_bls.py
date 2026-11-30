@@ -13,6 +13,8 @@ import torch.nn.functional as F
 
 from agents.fb.agent import FB
 from zero_shot_rl.eval import bls_z
+from zero_shot_rl.latent import bls as bls_mod
+from zero_shot_rl.latent.anfis import weighted_z
 from zero_shot_rl.latent.bls import _partition_rewards, bls_infer_z
 
 
@@ -140,6 +142,70 @@ class TestBLS(unittest.TestCase):
         self.assertEqual(res_sp.num_g, 3)
         self.assertFalse(torch.isnan(res_sp.z).any())
 
+    def test_ties_at_top_frac_cutoff_deterministic(self):
+        # k = round(0.3 * 7) = 2 -> 2nd largest value is 3.0; all three 3.0s must be in G.
+        rewards = torch.tensor([0.0, 1.0, 2.0, 3.0, 3.0, 3.0, 5.0])
+        g_mask, n_mask = _partition_rewards(rewards, top_frac=0.3, g_mode="top_frac")
+        self.assertEqual(g_mask.tolist(), [False, False, False, True, True, True, True])
+        self.assertEqual(int(n_mask.sum().item()), 3)
+
+        # Permuting rewards must select the exact same multiset of values.
+        perm = torch.tensor([3, 0, 6, 4, 1, 5, 2])
+        g_perm, _ = _partition_rewards(rewards[perm], top_frac=0.3, g_mode="top_frac")
+        self.assertEqual(int(g_perm.sum().item()), 4)
+        self.assertTrue(bool((rewards[perm][g_perm] >= 3.0).all()))
+
+    def test_not_converged_flag_when_bisection_stops_before_cos_tol(self):
+        torch.manual_seed(5)
+        n, d = 200, 10
+        features = torch.randn(n, d)
+        rewards = (features[:, 0] + 0.1 * torch.randn(n)).clamp_min(0.0)
+        z_anchor = math.sqrt(d) * F.normalize(torch.randn(d), dim=0)
+
+        res = bls_infer_z(
+            features,
+            rewards,
+            z_anchor,
+            lam=None,
+            target_cos=0.95,
+            steps=80,
+            bisect_iters=1,
+            cos_tol=1e-6,
+        )
+        self.assertFalse(res.target_unreachable)
+        self.assertTrue(res.not_converged)
+        self.assertGreater(abs(res.cos - 0.95), 1e-6)
+
+    def test_sigma_fixed_anchor_std_and_zero_trust_region_at_anchor(self):
+        torch.manual_seed(6)
+        n, d = 150, 8
+        features = torch.randn(n, d)
+        rewards = torch.randn(n)
+        z_anchor = math.sqrt(d) * F.normalize(torch.randn(d), dim=0)
+        u_anchor = z_anchor / torch.linalg.norm(z_anchor)
+        expected_sigma = (features @ u_anchor).std(unbiased=False)
+
+        captured = {}
+        orig_opt = bls_mod._optimize_bls_unit
+
+        def _spy_opt(**kwargs):
+            captured["sigma"] = kwargs["sigma"].clone()
+            captured["sigma_requires_grad"] = kwargs["sigma"].requires_grad
+            captured["s_anchor"] = kwargs["s_anchor"].clone()
+            return orig_opt(**kwargs)
+
+        with patch.object(bls_mod, "_optimize_bls_unit", side_effect=_spy_opt):
+            res_1x = bls_infer_z(features, rewards, z_anchor, lam=0.5, steps=50)
+
+        self.assertFalse(captured["sigma_requires_grad"])
+        self.assertTrue(torch.allclose(captured["sigma"], expected_sigma, atol=1e-6))
+        s_at_anchor = (features @ u_anchor) / captured["sigma"]
+        self.assertAlmostEqual(float(torch.mean((s_at_anchor - captured["s_anchor"]) ** 2).item()), 0.0, places=7)
+
+        # Scaling features by 10x must yield the identical z because sigma scales by 10x.
+        res_10x = bls_infer_z(10.0 * features, rewards, z_anchor, lam=0.5, steps=50)
+        self.assertTrue(torch.allclose(res_1x.z, res_10x.z, atol=1e-4))
+
 
 class _FakeFBNet:
     def __init__(self, d_z: int):
@@ -255,8 +321,10 @@ class TestBLSEvalCLI(unittest.TestCase):
                 )
 
                 csv_path = out_dir / "eval_episodes.csv"
+                summary_path = out_dir / "task_summary.csv"
                 npz_path = out_dir / "bls_latents.npz"
                 self.assertTrue(csv_path.exists())
+                self.assertTrue(summary_path.exists())
                 self.assertTrue(npz_path.exists())
 
                 with open(csv_path, newline="") as f:
@@ -266,12 +334,31 @@ class TestBLSEvalCLI(unittest.TestCase):
                 self.assertEqual({r["method"] for r in rows}, {"z_goal", "bls"})
                 self.assertEqual({r["episode_seed"] for r in rows}, {"5", "6", "7"})
 
+                with open(summary_path, newline="") as f:
+                    summary_rows = list(csv.DictReader(f))
+                self.assertEqual(len(summary_rows), 2)
+                self.assertEqual(
+                    list(summary_rows[0].keys()),
+                    [
+                        "task",
+                        "anchor",
+                        "lam",
+                        "cos",
+                        "num_g",
+                        "num_n",
+                        "degenerate_rewards",
+                        "target_unreachable",
+                        "not_converged",
+                    ],
+                )
+
                 with np.load(npz_path) as data:
                     for t in tasks:
                         self.assertEqual(data[f"{t}__z_anchor"].shape, (d_z,))
                         self.assertEqual(data[f"{t}__z_bls"].shape, (d_z,))
                         self.assertIn(f"{t}__lam", data)
                         self.assertIn(f"{t}__cos", data)
+                        self.assertIn(f"{t}__not_converged", data)
 
                 # Refuses to overwrite existing outputs
                 with self.assertRaises(FileExistsError):
@@ -291,6 +378,61 @@ class TestBLSEvalCLI(unittest.TestCase):
                             "cpu",
                         ]
                     )
+
+    def test_main_zr_anchor_matches_weighted_z(self):
+        torch.manual_seed(8)
+        d_z = 8
+        n = 60
+        obs = torch.randn(n, 6)
+        tasks = ["stand", "walk"]
+        rewards = {
+            "stand": torch.rand(n, 1),
+            "walk": torch.rand(n, 1),
+        }
+        reward_fns = {t: (lambda p: 0.0) for t in tasks}
+        fake_agent = _FakeFBAgent(d_z=d_z)
+        b_repr = fake_agent.FB.backward_representation(obs).detach()
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            out_dir = Path(tmpdir) / "bls_zr_out"
+            with (
+                patch.object(bls_z, "load_agent", return_value=fake_agent),
+                patch.object(bls_z, "collect_reference_set", return_value=(obs, None, rewards, reward_fns)),
+                patch.object(
+                    bls_z,
+                    "evaluate_zs",
+                    side_effect=lambda agent, zs, seeds, rfn, domain: np.ones((zs.shape[0], len(seeds))),
+                ),
+            ):
+                bls_z.main(
+                    [
+                        "--domain",
+                        "walker",
+                        "--tasks",
+                        *tasks,
+                        "--anchor",
+                        "z_r",
+                        "--lam",
+                        "0.5",
+                        "--steps",
+                        "10",
+                        "--eval_episodes",
+                        "2",
+                        "--checkpoint",
+                        "fake.pt",
+                        "--dataset_path",
+                        "fake.npz",
+                        "--out_dir",
+                        str(out_dir),
+                        "--device",
+                        "cpu",
+                    ]
+                )
+
+            with np.load(out_dir / "bls_latents.npz") as data:
+                for t in tasks:
+                    expected_zr = weighted_z(rewards[t], b_repr).numpy()
+                    self.assertTrue(np.allclose(data[f"{t}__z_anchor"], expected_zr, atol=1e-6))
 
 
 if __name__ == "__main__":

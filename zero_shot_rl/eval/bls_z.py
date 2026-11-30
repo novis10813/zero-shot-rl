@@ -9,6 +9,7 @@ and the BLS-refined latent ``z_BLS`` per task, and evaluates both with
 
 Outputs written via ``no_clobber`` to ``<out_dir>``:
     - ``eval_episodes.csv``: rows ``(task, method, episode_seed, return)``
+    - ``task_summary.csv``: per-task ``(task, anchor, lam, cos, num_g, num_n, degenerate_rewards, target_unreachable, not_converged)``
     - ``bls_latents.npz``: ``z_anchor``, ``z_bls``, ``lam``, ``cos``, and flags per task
 
 Usage (repo root):
@@ -118,11 +119,11 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
     out_dir = Path(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     csv_path = out_dir / "eval_episodes.csv"
+    summary_path = out_dir / "task_summary.csv"
     npz_path = out_dir / "bls_latents.npz"
-    if csv_path.exists():
-        raise FileExistsError(f"Refusing to overwrite: {csv_path}")
-    if npz_path.exists():
-        raise FileExistsError(f"Refusing to overwrite: {npz_path}")
+    for p in (csv_path, summary_path, npz_path):
+        if p.exists():
+            raise FileExistsError(f"Refusing to overwrite: {p}")
 
     device = torch.device(args.device if args.device else ("cuda" if torch.cuda.is_available() else "cpu"))
     agent = load_agent(Path(args.checkpoint), device)
@@ -145,6 +146,7 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
         backward_repr = agent.FB.backward_representation(observations).detach()
 
     eval_rows: List[Dict[str, Any]] = []
+    summary_rows: List[Dict[str, Any]] = []
     npz_payload: Dict[str, Any] = {
         "tasks": np.asarray(tasks),
         "anchor_method": np.asarray(args.anchor),
@@ -181,12 +183,27 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
             eval_rows.append({"task": task, "method": args.anchor, "episode_seed": s_id, "return": float(r_anchor)})
             eval_rows.append({"task": task, "method": "bls", "episode_seed": s_id, "return": float(r_bls)})
 
+        summary_rows.append(
+            {
+                "task": task,
+                "anchor": args.anchor,
+                "lam": float(bls_res.lam),
+                "cos": float(bls_res.cos),
+                "num_g": int(bls_res.num_g),
+                "num_n": int(bls_res.num_n),
+                "degenerate_rewards": bool(bls_res.degenerate_rewards),
+                "target_unreachable": bool(bls_res.target_unreachable),
+                "not_converged": bool(bls_res.not_converged),
+            }
+        )
+
         npz_payload[f"{task}__z_anchor"] = z_anchor.detach().cpu().numpy()
         npz_payload[f"{task}__z_bls"] = bls_res.z.detach().cpu().numpy()
         npz_payload[f"{task}__lam"] = np.asarray(bls_res.lam, dtype=np.float64)
         npz_payload[f"{task}__cos"] = np.asarray(bls_res.cos, dtype=np.float64)
         npz_payload[f"{task}__degenerate_rewards"] = np.asarray(bls_res.degenerate_rewards, dtype=bool)
         npz_payload[f"{task}__target_unreachable"] = np.asarray(bls_res.target_unreachable, dtype=bool)
+        npz_payload[f"{task}__not_converged"] = np.asarray(bls_res.not_converged, dtype=bool)
         npz_payload[f"{task}__num_g"] = np.asarray(bls_res.num_g, dtype=np.int64)
         npz_payload[f"{task}__num_n"] = np.asarray(bls_res.num_n, dtype=np.int64)
 
@@ -196,7 +213,8 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
             f"lam={bls_res.lam:.4g} cos={bls_res.cos:.4f} "
             f"G={bls_res.num_g} N={bls_res.num_n}"
             + (" [degenerate_rewards]" if bls_res.degenerate_rewards else "")
-            + (" [target_unreachable]" if bls_res.target_unreachable else ""),
+            + (" [target_unreachable]" if bls_res.target_unreachable else "")
+            + (" [not_converged]" if bls_res.not_converged else ""),
             flush=True,
         )
 
@@ -206,10 +224,29 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
             writer.writeheader()
             writer.writerows(eval_rows)
 
+    with no_clobber(summary_path) as tmp_summary:
+        with open(tmp_summary, "w", newline="") as f:
+            writer = csv.DictWriter(
+                f,
+                fieldnames=[
+                    "task",
+                    "anchor",
+                    "lam",
+                    "cos",
+                    "num_g",
+                    "num_n",
+                    "degenerate_rewards",
+                    "target_unreachable",
+                    "not_converged",
+                ],
+            )
+            writer.writeheader()
+            writer.writerows(summary_rows)
+
     with no_clobber(npz_path) as tmp_npz:
         np.savez(tmp_npz, **npz_payload)
 
-    print(f"Wrote {csv_path} and {npz_path}", flush=True)
+    print(f"Wrote {csv_path}, {summary_path}, and {npz_path}", flush=True)
 
 
 if __name__ == "__main__":
