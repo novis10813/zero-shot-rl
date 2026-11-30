@@ -1,0 +1,341 @@
+"""Summarize T6.5-more-env Stage 1 (FB pretraining) and Stage 1.5 (clean env z search) results.
+
+Usage (repo root):
+    PYTHONPATH=.:tasks/T6.5-more-env uv run python -m analyze.summarize
+"""
+
+from argparse import ArgumentParser
+from pathlib import Path
+from typing import Dict, List, Tuple
+
+import numpy as np
+import pandas as pd
+
+from analysis.table6_aggregate import aggregate as table6_aggregate
+from analysis.table6_aggregate import iqm
+
+DOMAIN_TASKS: Dict[str, Tuple[str, ...]] = {
+    "point_mass_maze": (
+        "reach_top_left",
+        "reach_top_right",
+        "reach_bottom_left",
+        "reach_bottom_right",
+    ),
+    "quadruped": ("stand", "jump", "roll", "roll_fast"),
+}
+
+DOMAIN_ORDER: Tuple[str, ...] = ("point_mass_maze", "quadruped")
+
+ALGO_ORDER: Tuple[Tuple[str, str], ...] = (
+    ("cmaes_z", "CMA-ES (full-cov)"),
+    ("cem_z", "CEM"),
+    ("lola_z", "LoLA"),
+)
+
+
+def _load_stage1_runs(
+    fb_train_dir: Path, domain: str
+) -> Tuple[List[Path], pd.Index, np.ndarray]:
+    """Load per-seed Stage 1 eval CSVs for a domain into [seeds, steps, tasks]."""
+    tasks = list(DOMAIN_TASKS[domain])
+    csv_paths = sorted(fb_train_dir.glob(f"eval_fb_{domain}_s*.csv"))
+    if not csv_paths:
+        return [], pd.Index([]), np.empty((0, 0, len(tasks)), dtype=np.float64)
+    runs = [pd.read_csv(p).set_index("step")[tasks] for p in csv_paths]
+    steps = runs[0].index
+    assert all(r.index.equals(steps) for r in runs), (
+        f"{domain}: Stage 1 runs must share eval steps"
+    )
+    arr = np.stack([r.to_numpy(dtype=np.float64) for r in runs])
+    return csv_paths, steps, arr
+
+
+def summarize_stage1(fb_train_dir: Path) -> pd.DataFrame:
+    """Aggregate Stage 1 FB pretraining eval CSVs using Table-6 IQM."""
+    rows: List[Dict[str, object]] = []
+    for domain in DOMAIN_ORDER:
+        tasks = list(DOMAIN_TASKS[domain])
+        csv_paths, steps, arr = _load_stage1_runs(fb_train_dir, domain)
+        if not csv_paths:
+            continue
+        per_step = table6_aggregate(arr)
+        best = int(np.argmax(per_step))
+
+        seed_iqms = [iqm(arr[s, best]) for s in range(len(csv_paths))]
+        best_seed_idx = int(np.argmax(seed_iqms))
+        best_seed_name = csv_paths[best_seed_idx].stem.split("_s")[-1]
+
+        row: Dict[str, object] = {
+            "domain": domain,
+            "n_seeds": len(csv_paths),
+            "selected_step": int(steps[best]),
+            "select_iqm": float(per_step[best]),
+            "final_step_iqm": float(per_step[-1]),
+            "best_seed": int(best_seed_name) if best_seed_name.isdigit() else best_seed_name,
+            "best_seed_iqm": float(seed_iqms[best_seed_idx]),
+        }
+        for i, task in enumerate(tasks):
+            row[f"task{i + 1}_name"] = task
+            row[f"task{i + 1}_score"] = float(arr[:, best, i].mean())
+        rows.append(row)
+    return pd.DataFrame(rows)
+
+
+def summarize_stage1_seeds(fb_train_dir: Path) -> pd.DataFrame:
+    """Summarize per-seed Stage 1 scores at the domain-selected step and final step."""
+    rows: List[Dict[str, object]] = []
+    for domain in DOMAIN_ORDER:
+        tasks = list(DOMAIN_TASKS[domain])
+        csv_paths, steps, arr = _load_stage1_runs(fb_train_dir, domain)
+        if not csv_paths:
+            continue
+        per_step = table6_aggregate(arr)
+        best = int(np.argmax(per_step))
+
+        for s_idx, csv_path in enumerate(csv_paths):
+            seed_str = csv_path.stem.split("_s")[-1]
+            seed_val: object = int(seed_str) if seed_str.isdigit() else seed_str
+            per_step_seed = np.array([iqm(arr[s_idx, t]) for t in range(len(steps))])
+            self_best = int(np.argmax(per_step_seed))
+
+            row: Dict[str, object] = {
+                "domain": domain,
+                "seed": seed_val,
+                "selected_step": int(steps[best]),
+                "selected_step_iqm": float(iqm(arr[s_idx, best])),
+                "final_step_iqm": float(iqm(arr[s_idx, -1])),
+                "self_best_step": int(steps[self_best]),
+                "self_best_iqm": float(per_step_seed[self_best]),
+            }
+            for i, task in enumerate(tasks):
+                row[f"task{i + 1}_name"] = task
+                row[f"task{i + 1}_score"] = float(arr[s_idx, best, i])
+            rows.append(row)
+    return pd.DataFrame(rows)
+
+
+def summarize_stage15(inputs_dir: Path) -> pd.DataFrame:
+    """Aggregate Stage 1.5 clean-env z search runs using Table-6 IQM."""
+    rows: List[Dict[str, object]] = []
+    for domain in DOMAIN_ORDER:
+        tasks = list(DOMAIN_TASKS[domain])
+        for cond, algo_label in ALGO_ORDER:
+            seed_dirs = sorted((inputs_dir / domain / cond).glob("ft*"))
+            valid_dirs = [d for d in seed_dirs if (d / "table6.csv").exists()]
+            if not valid_dirs:
+                continue
+            runs = [pd.read_csv(d / "table6.csv").set_index("step")[tasks] for d in valid_dirs]
+            steps = runs[0].index
+            assert all(r.index.equals(steps) for r in runs), (
+                f"{domain}/{cond}: runs must share eval steps"
+            )
+            arr = np.stack([r.to_numpy(dtype=np.float64) for r in runs])  # [seeds, steps, tasks]
+            per_step = table6_aggregate(arr)
+            best = int(np.argmax(per_step))
+
+            base_runs = [
+                pd.read_csv(d / "baseline_table6.csv").set_index("step")[tasks]
+                for d in valid_dirs
+                if (d / "baseline_table6.csv").exists()
+            ]
+            if len(base_runs) == len(valid_dirs):
+                base_arr = np.stack([b.to_numpy(dtype=np.float64) for b in base_runs])
+                baseline_iqm = float(table6_aggregate(base_arr)[0])
+            else:
+                baseline_iqm = float("nan")
+
+            seeds_str = ",".join(d.name.removeprefix("ft") for d in valid_dirs)
+            row: Dict[str, object] = {
+                "domain": domain,
+                "condition": cond,
+                "algo": algo_label,
+                "search_space": "z",
+                "n_seeds": len(valid_dirs),
+                "seeds": seeds_str,
+                "baseline_iqm": baseline_iqm,
+                "selected_step": int(steps[best]),
+                "select_iqm": float(per_step[best]),
+                "final_step_iqm": float(per_step[-1]),
+                "delta_select": float(per_step[best] - baseline_iqm),
+                "delta_final": float(per_step[-1] - baseline_iqm),
+            }
+            for i, task in enumerate(tasks):
+                row[f"task{i + 1}_name"] = task
+                row[f"task{i + 1}_select"] = float(arr[:, best, i].mean())
+                row[f"task{i + 1}_final"] = float(arr[:, -1, i].mean())
+            rows.append(row)
+    return pd.DataFrame(rows)
+
+
+def summarize_maze_baselines(fb_train_dir: Path, inputs_dir: Path) -> pd.DataFrame:
+    """Compare point_mass_maze zero-shot z_goal (Stage 1) and z_r (Stage 1.5) baselines."""
+    tasks = list(DOMAIN_TASKS["point_mass_maze"])
+    rows: List[Dict[str, object]] = []
+
+    csv_paths, steps, arr = _load_stage1_runs(fb_train_dir, "point_mass_maze")
+    if csv_paths:
+        per_step = table6_aggregate(arr)
+        best = int(np.argmax(per_step))
+        seed_iqms = [iqm(arr[s, best]) for s in range(len(csv_paths))]
+        best_seed_idx = int(np.argmax(seed_iqms))
+        best_seed_name = csv_paths[best_seed_idx].stem.split("_s")[-1]
+        task_vals = arr[best_seed_idx, best]
+        rows.append({
+            "baseline": "Zero-shot z_goal (upstream)",
+            "source": f"fb_train (seed {best_seed_name}, step {int(steps[best])})",
+            "n_seeds": 1,
+            "iqm": float(iqm(task_vals)),
+            "mean": float(task_vals.mean()),
+            **{t: float(task_vals[i]) for i, t in enumerate(tasks)},
+        })
+
+    for cond, algo_label in ALGO_ORDER:
+        seed_dirs = sorted((inputs_dir / "point_mass_maze" / cond).glob("ft*"))
+        base_runs = [
+            pd.read_csv(d / "baseline_table6.csv").set_index("step")[tasks]
+            for d in seed_dirs
+            if (d / "baseline_table6.csv").exists()
+        ]
+        if not base_runs:
+            continue
+        base_arr = np.stack([b.to_numpy(dtype=np.float64) for b in base_runs])
+        task_means = base_arr.mean(axis=0)[0]
+        rows.append({
+            "baseline": f"Zero-shot z_r ({algo_label})",
+            "source": f"inputs/point_mass_maze/{cond}",
+            "n_seeds": len(base_runs),
+            "iqm": float(table6_aggregate(base_arr)[0]),
+            "mean": float(task_means.mean()),
+            **{t: float(task_means[i]) for i, t in enumerate(tasks)},
+        })
+
+    return pd.DataFrame(rows)
+
+
+def to_markdown_stage1(df: pd.DataFrame) -> str:
+    """Format Stage 1 summary DataFrame as a Markdown table."""
+    lines = [
+        "| Domain | Seeds | Selected step | Select IQM | Final step IQM (1M) | Best seed | Best seed IQM |",
+        "|---|---:|---:|---:|---:|---:|---:|",
+    ]
+    for _, r in df.iterrows():
+        lines.append(
+            f"| {r['domain']} | {int(r['n_seeds'])} | {int(r['selected_step']):,} | "
+            f"{r['select_iqm']:.1f} | {r['final_step_iqm']:.1f} | "
+            f"{r['best_seed']} | {r['best_seed_iqm']:.1f} |"
+        )
+    return "\n".join(lines) + "\n"
+
+
+def to_markdown_stage1_seeds(df: pd.DataFrame) -> str:
+    """Format Stage 1 per-seed DataFrame as per-domain Markdown tables."""
+    sections: List[str] = []
+    for domain in DOMAIN_ORDER:
+        sub = df[df["domain"] == domain]
+        if sub.empty:
+            continue
+        tasks = list(DOMAIN_TASKS[domain])
+        sel_step = int(sub.iloc[0]["selected_step"])
+        header = (
+            f"### {domain} (selected step {sel_step:,})\n\n"
+            f"| Seed | Selected step IQM | Final step IQM (1M) | Self-best step | Self-best IQM | "
+            + " | ".join(tasks)
+            + " |\n|---:|---:|---:|---:|---:|"
+            + "|".join("---:" for _ in tasks)
+            + "|"
+        )
+        lines = [header]
+        for _, r in sub.iterrows():
+            task_vals = " | ".join(f"{r[f'task{i + 1}_score']:.1f}" for i in range(len(tasks)))
+            lines.append(
+                f"| {r['seed']} | {r['selected_step_iqm']:.1f} | {r['final_step_iqm']:.1f} | "
+                f"{int(r['self_best_step']):,} | {r['self_best_iqm']:.1f} | {task_vals} |"
+            )
+        sections.append("\n".join(lines))
+    return "\n\n".join(sections) + ("\n" if sections else "")
+
+
+def to_markdown_stage15(df: pd.DataFrame) -> str:
+    """Format Stage 1.5 summary DataFrame as a Markdown table."""
+    lines = [
+        "| Domain | Algo | Seeds | Zero-shot z_r IQM | Select IQM | Final step IQM | Selected step |",
+        "|---|---|---:|---:|---:|---:|---:|",
+    ]
+    for _, r in df.iterrows():
+        lines.append(
+            f"| {r['domain']} | {r['algo']} | {int(r['n_seeds'])} | "
+            f"{r['baseline_iqm']:.1f} | {r['select_iqm']:.1f} | "
+            f"{r['final_step_iqm']:.1f} | {int(r['selected_step']):,} |"
+        )
+    return "\n".join(lines) + "\n"
+
+
+def to_markdown_maze_baselines(df: pd.DataFrame) -> str:
+    """Format point_mass_maze zero-shot baselines (z_goal vs z_r) as a Markdown table."""
+    tasks = list(DOMAIN_TASKS["point_mass_maze"])
+    lines = [
+        "| Baseline | Source | IQM | Mean | " + " | ".join(tasks) + " |",
+        "|---|---|---:|---:|" + "|".join("---:" for _ in tasks) + "|",
+    ]
+    for _, r in df.iterrows():
+        task_vals = " | ".join(f"{r[t]:.1f}" for t in tasks)
+        lines.append(
+            f"| {r['baseline']} | {r['source']} | {r['iqm']:.1f} | {r['mean']:.1f} | {task_vals} |"
+        )
+    return "\n".join(lines) + "\n"
+
+
+def main() -> None:
+    parser = ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--fb_train_dir",
+        type=Path,
+        default=Path("tasks/T6.5-more-env/data/fb_train"),
+    )
+    parser.add_argument(
+        "--inputs_dir",
+        type=Path,
+        default=Path("tasks/T6.5-more-env/data/inputs"),
+    )
+    parser.add_argument(
+        "--out_dir",
+        type=Path,
+        default=Path("tasks/T6.5-more-env/data"),
+    )
+    args = parser.parse_args()
+
+    args.out_dir.mkdir(parents=True, exist_ok=True)
+
+    df1 = summarize_stage1(args.fb_train_dir)
+    if not df1.empty:
+        df1.to_csv(args.out_dir / "summary_stage1.csv", index=False)
+        (args.out_dir / "summary_stage1.md").write_text(to_markdown_stage1(df1))
+        print("=== Stage 1 ===")
+        print(to_markdown_stage1(df1))
+
+    df1_seeds = summarize_stage1_seeds(args.fb_train_dir)
+    if not df1_seeds.empty:
+        df1_seeds.to_csv(args.out_dir / "summary_stage1_seeds.csv", index=False)
+        (args.out_dir / "summary_stage1_seeds.md").write_text(to_markdown_stage1_seeds(df1_seeds))
+        print("=== Stage 1 (per-seed) ===")
+        print(to_markdown_stage1_seeds(df1_seeds))
+
+    df15 = summarize_stage15(args.inputs_dir)
+    if not df15.empty:
+        df15.to_csv(args.out_dir / "summary_stage15.csv", index=False)
+        (args.out_dir / "summary_stage15.md").write_text(to_markdown_stage15(df15))
+        print("=== Stage 1.5 ===")
+        print(to_markdown_stage15(df15))
+
+    df_maze = summarize_maze_baselines(args.fb_train_dir, args.inputs_dir)
+    if not df_maze.empty:
+        df_maze.to_csv(args.out_dir / "summary_maze_baselines.csv", index=False)
+        (args.out_dir / "summary_maze_baselines.md").write_text(
+            to_markdown_maze_baselines(df_maze)
+        )
+        print("=== Point Mass Maze Zero-Shot Baselines ===")
+        print(to_markdown_maze_baselines(df_maze))
+
+
+if __name__ == "__main__":
+    main()

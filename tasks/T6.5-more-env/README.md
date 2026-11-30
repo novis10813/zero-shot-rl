@@ -18,14 +18,13 @@ lab sweep tasks/T6.5-more-env/configs/train_fb_point_mass_maze.yaml
 
 ## Checkpoint 挑選流程（比照 T4.1.3.1）
 
-從各 seed 的訓練 log 萃取評估分數後，以 `analysis.table6_aggregate` 選出 5-seed 全任務 IQM 最高的步數，再於該步挑選四任務 IQM 最高的 seed 作為凍結 FB backbone：
+從各 seed 的訓練 log 萃取評估分數後，以 `analyze.summarize`（內部呼叫 `analysis.table6_aggregate.aggregate`）選出 5-seed 全任務 IQM 最高的步數，再於該步挑選四任務 IQM 最高的 seed 作為凍結 FB backbone：
 
 ```bash
-python analysis/extract_eval.py <job output.log> \
+uv run python tasks/T04-mcfb-pessimism/extract_eval.py <job output.log> \
   tasks/T6.5-more-env/data/fb_train/eval_fb_<domain>_s<seed>.csv
 
-PYTHONPATH=. uv run python -m analysis.table6_aggregate \
-  tasks/T6.5-more-env/data/fb_train/eval_fb_<domain>_s{0,1,2,3,4}.csv
+PYTHONPATH=.:tasks/T6.5-more-env uv run python -m analyze.summarize
 ```
 
 ### 選出的第一階段凍結 FB Backbone
@@ -51,4 +50,25 @@ lab sweep tasks/T6.5-more-env/configs/sweep_lola_z_quadruped_clean.yaml
 lab sweep tasks/T6.5-more-env/configs/sweep_cmaes_z_point_mass_maze_clean.yaml
 lab sweep tasks/T6.5-more-env/configs/sweep_cem_z_point_mass_maze_clean.yaml
 lab sweep tasks/T6.5-more-env/configs/sweep_lola_z_point_mass_maze_clean.yaml
+```
+
+## 彙整結果與重現
+
+從 `data/fb_train/*.csv` 與 `data/inputs/<domain>/<algo>/ft<seed>/{table6,baseline_table6}.csv` 重新計算第一階段與階段 1.5 的所有報告表格與數字：
+
+```bash
+PYTHONPATH=.:tasks/T6.5-more-env uv run python -m analyze.summarize
+```
+
+產出：
+- `tasks/T6.5-more-env/data/summary_stage1.csv` 與 `summary_stage1.md`
+- `tasks/T6.5-more-env/data/summary_stage1_seeds.csv` 與 `summary_stage1_seeds.md`
+- `tasks/T6.5-more-env/data/summary_stage15.csv` 與 `summary_stage15.md`
+- `tasks/T6.5-more-env/data/summary_maze_baselines.csv` 與 `summary_maze_baselines.md`
+
+## 測試
+
+```bash
+PYTHONPATH=.:tasks/T6.5-more-env MUJOCO_GL=egl \
+  uv run python -m unittest discover -s tasks/T6.5-more-env/tests -t tasks/T6.5-more-env
 ```

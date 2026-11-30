@@ -2,26 +2,19 @@
 
 ## 背景
 
-T6.2 已證明在 Walker 的四種 OOD 動力學偏移環境下，於 800,000 環境步數預算內，CEM、CMA-ES 與 LoLA 能有效適應凍結的 FB 潛空間（包含自由潛向量 $z \in \mathbb{R}^{50}$ 與 ANFIS 搜尋空間），並確立了演算法與搜尋空間的相對排序。然而目前結論僅建立於單一雙足環境（Walker），尚不清楚這套潛向量適應方法與其相對排序能否跨環境泛化至高自由度四足機器人（`quadruped`）與低維連續導航迷宮（`point_mass_maze`）。本任務旨在檢驗 CEM、CMA-ES 與 LoLA 在此兩類環境 OOD 動力學偏移下的適應表現與趨勢一致性。
+T6.2 已證明在 Walker 的 OOD 動力學偏移下，於 800,000 步預算內，CEM、CMA-ES 與 LoLA 能有效適應凍結的 FB 潛空間。然而這套方法與演算法排序是否能推廣至高自由度四足機器人（`quadruped`）與低維連續導航迷宮（`point_mass_maze`）仍未知。本任務檢驗 CEM、CMA-ES 與 LoLA 在此兩類環境 OOD 動力學偏移下的適應表現與趨勢一致性。
 
 ## 方法
 
-**第一階段（FB 預訓練與 checkpoint 挑選）**
+- **第一階段（FB 預訓練與 checkpoint 挑選）**：在 ExORL `quadruped/rnd` 與 `point_mass_maze/rnd`（各 100k transitions）上以 `agents/fb/config.yaml` 預設超參數訓練 5 個 seeds（`0..4`），共 1,000,000 步，每 20,000 步評估並存檔。以 `analysis.table6_aggregate` 選出 5-seed 全任務 IQM 最高的步數，並取該步 IQM 最高的 seed 作為凍結 backbone。
+- **階段 1.5（Clean 環境 $z$ 搜尋）**：在無動力學偏移的 clean 環境下，凍結第一階段選出的 backbone，以 zero-shot $z_r$ 為起點直接優化自由潛向量 $z \in \mathbb{R}^{50}$。依循 T6.2 協議：總預算 800,000 環境步數、每 40,000 步於 20 個評估環境（`seeds 5..24`）評估、10 個微調 seeds（`1000..1090`，間距 10），比較 `CMA-ES (full-cov)`、`CEM` 與 `LoLA`。
+- **第二階段（多環境 OOD 動力學適應）**：將 OOD 動力學偏移泛化至 `quadruped` 與 `point_mass_maze`，在凍結 backbone 下比較三種演算法（具體偏移參數將於階段 1.5 完成後補入）。
 
-比照 T4.1.3.1 的 Walker 流程，在 ExORL `quadruped/rnd`（任務：`stand`、`jump`、`roll`、`roll_fast`）與 `point_mass_maze/rnd`（任務：`reach_top_left`、`reach_top_right`、`reach_bottom_left`、`reach_bottom_right`）上，各以 `agents/fb/config.yaml` 預設超參數（1M learning steps、100k transitions、$d_z = 50$、`batch_size=512`、`lr=1e-4`、`discount=0.98`，每 20k 步評估並存 checkpoint）訓練 5 個 seed（`0..4`）。完成後使用 `analysis.table6_aggregate` 選出 5-seed 全任務 IQM 最高的步數，並取該步中四任務 IQM 最高的 seed 作為下游凍結 FB backbone。
+**關鍵設定**
 
-**階段 1.5（Clean 環境下以 CMA-ES / CEM / LoLA 搜尋更佳潛向量 $z$）**
-
-在進入 OOD 動力學偏移之前，先於**無動力學偏移的 clean（nominal）環境**驗證凍結 FB 潛空間內是否存在優於 zero-shot $z_r$ 的任務表徵。採用第一階段以 `analysis.table6_aggregate` 選出的固定凍結 FB backbone：
-
-- `quadruped`：seed 3，step `220000`（5-seed 全任務 IQM 509.7；seed 3 IQM 722.7）
-- `point_mass_maze`：seed 2，step `840000`（5-seed 全任務 IQM 152.3；seed 2 IQM 240.8）
-
-在 clean 環境下，以 zero-shot 推論所得的 $z_r$ 為起點，直接優化自由潛向量 $z \in \mathbb{R}^{50}$（`param: z`、`zero_shot_init: true`），依循 T6.2 統一協議：總預算 `800,000` 環境步數、每 `40,000` 步於 20 個共享評估環境（`seeds 5..24`）評估、10 個微調 seeds（`1000..1090`，間距 10），比較 full-covariance **CMA-ES**、**CEM** 與 **LoLA** 相對於 zero-shot $z_r$ 的表現。
-
-**第二階段（多環境 OOD 動力學適應）**
-
-將 OOD 動力學偏移環境泛化至 `quadruped` 與 `point_mass_maze`，在第一階段選出的固定 FB backbone 下比較 CEM、CMA-ES 與 LoLA（具體 OOD 偏移參數與搜尋空間細節將於開始第二階段前補入此節並標記為後續補充）。
+- 模型與資料集：FB（$d_z=50$），ExORL RND-100k（`quadruped` 任務為 `stand`、`jump`、`roll`、`roll_fast`；`point_mass_maze` 為 `reach_top_left`、`reach_top_right`、`reach_bottom_left`、`reach_bottom_right`）
+- 第一階段：seeds `0..4`（5 個），1,000,000 learning steps，每 20,000 步評估
+- 階段 1.5：微調 seeds `1000..1090`（10 個），800,000 env steps，每 40,000 步於 `seeds 5..24` 評估
 
 **預期結果（設計時定案）**
 
@@ -30,20 +23,49 @@ T6.2 已證明在 Walker 的四種 OOD 動力學偏移環境下，於 800,000 �
 3. $z$ 與 ANFIS 搜尋空間的相對差距會隨環境感測器維度與動力學複雜度而異（例如低維導航 `point_mass_maze` 相較高自由度 `quadruped`）。
 4. （clean 環境實驗執行前補充）在 clean 環境下，CMA-ES、CEM 與 LoLA 皆能找到優於 zero-shot $z_r$ 的潛向量 $z$（驗證凍結 FB 潛空間內存在更佳任務表徵）；在 50 維 $z$ 空間中 CMA-ES 與 LoLA 預期優於 CEM，其中 `point_mass_maze` 因 RND-100k 獎勵稀疏且零樣本分數低，線上搜尋帶來的相對提升幅度預期大於 `quadruped`。
 
-**關鍵設定摘要（第一階段）**
-
-| 項目 | Quadruped | Point Mass Maze |
-|---|---|---|
-| 模型 | FB（`agents/fb/config.yaml` 預設，$d_z=50$） | FB（`agents/fb/config.yaml` 預設，$d_z=50$） |
-| 領域與資料集 | `quadruped/rnd`（100k transitions） | `point_mass_maze/rnd`（100k transitions） |
-| 評估任務 | `stand`、`jump`、`roll`、`roll_fast` | `reach_top_left`、`reach_top_right`、`reach_bottom_left`、`reach_bottom_right` |
-| 預訓練 Seeds | `0..4`（共 5 seeds） | `0..4`（共 5 seeds） |
-| 訓練步數與評估頻率 | 1,000,000 learning steps，每 20,000 步評估並存檔 | 1,000,000 learning steps，每 20,000 步評估並存檔 |
-
 ## 結論
 
-（待實驗完成後填寫）
+- **預期結果 1（FB 預訓練，符合預期但後期退化）**：`quadruped` 於第 `220,000` 步達 5-seed 最佳全任務 IQM `509.7`（seed `3` 為 `722.7`），`point_mass_maze` 於第 `840,000` 步達 `152.3`（seed `2` 為 `240.8`），皆可作為凍結 backbone；但兩環境於 1,000,000 步末期皆顯著退化（分別降至 `128.3` 與 `3.0`），必須依賴 checkpoint 挑選。
+- **預期結果 2（第二階段 OOD 動力學適應，尚未進行）**：第二階段實驗尚未執行，待階段 1.5 全數收齊後展開。
+- **預期結果 3（第二階段 $z$ 與 ANFIS 搜尋空間比較，尚未進行）**：第二階段實驗尚未執行。
+- **預期結果 4（階段 1.5 Clean 環境 $z$ 搜尋，部分符合預期）**：
+  - 在 `point_mass_maze`（完整 10 seeds）上，三種演算法皆從 `0.0` 的 $z_r$ 起點大幅提升，並全部超越上游標準 $z_{\text{goal}}$（`240.8`），`select IQM` 分別達 `CMA-ES` `705.5`、`CEM` `552.3`、`LoLA` `463.1`，且相對提升幅度遠大於 `quadruped`；但演算法排序為 `CMA-ES > CEM > LoLA`，**`LoLA` 低於 `CEM`（與預期不符）**，`LoLA` 在起點為 `0.0` 的 `reach_bottom_right` 任務維持 `0.0`（**推測**：因起點無獎勵而無法取得梯度訊號，此解釋尚未經實驗驗證）。
+  - 在 `quadruped`（僅部分 seeds）上，三者 `select IQM` 皆高於各自的 $z_r$ baseline（`CMA-ES` `811.3` vs `538.8`、`CEM` `818.6` vs `538.8`、`LoLA` `779.9` vs `697.6`），因樣本數少且未配對，演算法排序尚待補齊確認。
+- **限制**：
+  - `quadruped` 階段 1.5 目前僅完成部分 seeds（`CMA-ES` 3 個、`CEM` 2 個、`LoLA` 5 個）且跨演算法未配對，尚不足以比較演算法排序。
+  - `quadruped` 同一凍結 checkpoint 的 zero-shot $z_r$ baseline 在 CPU（`CMA-ES`、`CEM`：`538.8`）與 GPU（`LoLA`：`697.6`）評估結果不同。
+  - `select IQM` 在評估種子（`5..24`）上挑選最佳評估步數，數值偏樂觀（例如 `quadruped` 的 `LoLA` 於 800k 步降至 `688.4`，低於其 GPU baseline `697.6`）。
+  - **推測**：`point_mass_maze` 上 $z_r$（`0.0`）遠低於 $z_{\text{goal}}$（`240.8`），可能是因為目標有效半徑極小，導致 RND 資料集中落入目標區的樣本稀疏且多帶有非零速度，使 reward-weighted 平均後的 $z_r$ 偏離靜止目標對應的 $z_{\text{goal}}$（此解釋尚未經實驗驗證）。
 
 ## 結果
 
-（待實驗完成後填寫）
+### 第一階段：FB 預訓練 checkpoint 挑選
+
+資料來源：`data/summary_stage1.csv`
+
+| 環境 | 選出步數 | 5-seed IQM | 選出 seed | 選出 seed IQM | 1M 步 IQM |
+|---|---:|---:|---:|---:|---:|
+| `point_mass_maze` | 840,000 | 152.3 | 2 | 240.8 | 3.0 |
+| `quadruped` | 220,000 | 509.7 | 3 | 722.7 | 128.3 |
+
+- 兩環境皆在中途達到最佳 5-seed IQM，而於 1,000,000 步末期明顯退化。
+- 下游階段 1.5 分別採用 `point_mass_maze` seed `2`（step `840,000`）與 `quadruped` seed `3`（step `220,000`）作為凍結 backbone。
+
+### 階段 1.5：Clean 環境潛向量 $z$ 搜尋（全任務 IQM）
+
+資料來源：`data/summary_stage15.csv`、`data/summary_maze_baselines.csv`
+
+| 環境 | 算法 | seeds | Pretrain $z_r$ | Pretrain $z_{\text{goal}}$ | z finetuned（select IQM） | z finetuned（800k） |
+|---|---|---:|---:|---:|---:|---:|
+| `point_mass_maze` | `CMA-ES (full-cov)` | 10 | 0.0 | 240.8 | 705.5 | 672.4 |
+| `point_mass_maze` | `CEM` | 10 | 0.0 | 240.8 | 552.3 | 541.0 |
+| `point_mass_maze` | `LoLA` | 10 | 0.0 | 240.8 | 463.1 | 463.1 |
+| `quadruped` | `CMA-ES (full-cov)` | 3 | 538.8 | — | 811.3 | 789.0 |
+| `quadruped` | `CEM` | 2 | 538.8 | — | 818.6 | 812.2 |
+| `quadruped` | `LoLA` | 5 | 697.6 | — | 779.9 | 688.4 |
+
+所有微調皆從 $z_r$ 開始；數值均為全任務 IQM（`analysis.table6_aggregate`）。
+
+- `point_mass_maze` 上三種演算法均大幅超越 $z_r$（`0.0`）與 $z_{\text{goal}}$（`240.8`），排序為 `CMA-ES (full-cov)` > `CEM` > `LoLA`。
+- `quadruped` 上三種演算法的 `select IQM` 均高於各自環境下的 $z_r$ baseline，但 `LoLA` 在 800k 步時降至 `688.4`。
+- `quadruped` 目前 seed 數少且未配對，跨演算法比較須待 10 seeds 收齊後再定。
