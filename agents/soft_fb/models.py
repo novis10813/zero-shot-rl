@@ -1,5 +1,6 @@
 """Models used by the Soft Forward-Backward agent."""
 
+import math
 from typing import Tuple
 
 import torch
@@ -103,3 +104,25 @@ class SoftActorModel(ActorModel):
     ) -> Tuple[torch.Tensor, torch.distributions.Distribution]:
         z_rescaled = rescale_eval_z(z, self.eval_z_norm)
         return super().forward(observation, z_rescaled, std, sample=sample)
+
+    def sample_with_log_prob(
+        self,
+        observation: torch.Tensor,
+        z: torch.Tensor,
+    ) -> Tuple[torch.Tensor, torch.Tensor, torch.distributions.Distribution]:
+        """Samples action via pre-tanh Gaussian and computes exact squashed log-prob."""
+        z_rescaled = rescale_eval_z(z, self.eval_z_norm)
+        obs_embedding = self.obs_preprocessor(observation)
+        obs_z_embedding = self.obs_z_preprocessor(
+            torch.cat([observation, z_rescaled], dim=-1)
+        )
+        h = torch.cat([obs_embedding, obs_z_embedding], dim=-1)
+        action_dist = self.actor(h)
+
+        u = action_dist.base_dist.rsample()
+        action = torch.tanh(u)
+        log_prob = (
+            action_dist.base_dist.log_prob(u)
+            - 2.0 * (math.log(2.0) - u - torch.nn.functional.softplus(-2.0 * u))
+        ).sum(-1)
+        return action, log_prob, action_dist

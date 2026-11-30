@@ -418,6 +418,7 @@ elif config["algorithm"] == "soft_fb":
         tau=config["tau"],
         q_aggregation=config["q_aggregation"],
         eval_z_norm=config["eval_z_norm"],
+        z_radius_dist=config["z_radius_dist"],
         device=config["device"],
         name=config["name"],
     )

@@ -43,3 +43,4 @@ std_dev_eval: 0.05
 tau: 0.01
 q_aggregation: "mean"  # paper Table 6
 eval_z_norm: 1.0  # paper Section 4.3 / Fig. 5: test-time z norm in [0, 1]
+z_radius_dist: "uniform_volume"  # paper Section 4.3: "uniform_volume" (U^{1/d}) or "uniform_radius" (U)

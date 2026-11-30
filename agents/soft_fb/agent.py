@@ -48,8 +48,9 @@ class SoftFB(FB):
         tau: float,
         q_aggregation: str,
         eval_z_norm: float,
-        device: torch.device,
-        name: str,
+        z_radius_dist: str = "uniform_volume",
+        device: torch.device = torch.device("cpu"),
+        name: str = "soft_fb",
     ):
         AbstractAgent.__init__(
             self,
@@ -60,6 +61,10 @@ class SoftFB(FB):
 
         if q_aggregation not in ("mean", "min"):
             raise ValueError(f"q_aggregation must be 'mean' or 'min', got {q_aggregation}")
+        if z_radius_dist not in ("uniform_volume", "uniform_radius"):
+            raise ValueError(
+                f"z_radius_dist must be 'uniform_volume' or 'uniform_radius', got {z_radius_dist}"
+            )
 
         self.FB = ForwardBackwardRepresentation(
             observation_length=observation_length,
@@ -166,26 +171,26 @@ class SoftFB(FB):
         self.std_dev_schedule = std_dev_schedule
         self._q_aggregation = q_aggregation
         self._eval_z_norm = eval_z_norm
+        self._z_radius_dist = z_radius_dist
 
     def _aggregate_q(self, q1: torch.Tensor, q2: torch.Tensor) -> torch.Tensor:
         if self._q_aggregation == "mean":
             return 0.5 * (q1 + q2)
         return torch.min(q1, q2)
 
-    @staticmethod
-    def _safe_log_prob(
-        action_dist: torch.distributions.Distribution, action: torch.Tensor
-    ) -> torch.Tensor:
-        clamped = action.clamp(-1.0 + 1e-6, 1.0 - 1e-6)
-        return action_dist.log_prob(clamped).sum(-1)
+    def _sample_radii(self, size: int) -> torch.Tensor:
+        u = torch.rand(size, 1, dtype=torch.float32, device=self._device)
+        if self._z_radius_dist == "uniform_volume":
+            return u.pow(1.0 / self._z_dimension)
+        return u
 
     def sample_z(self, size: int) -> torch.Tensor:
-        """Samples z inside the unit ball with norm uniformly distributed over (0, 1)."""
+        """Samples z inside the unit ball using the configured radius distribution."""
         direction = torch.randn(
             size, self._z_dimension, dtype=torch.float32, device=self._device
         )
         direction = torch.nn.functional.normalize(direction, dim=1)
-        radii = torch.rand(size, 1, dtype=torch.float32, device=self._device)
+        radii = self._sample_radii(size)
         return radii * direction
 
     def update(self, batch: Batch, step: int) -> Dict[str, float]:
@@ -199,9 +204,7 @@ class SoftFB(FB):
                 mix_zs = self.FB.backward_representation(
                     backward_input[mix_indices]
                 ).detach()
-                radii = torch.rand(
-                    len(mix_indices), 1, dtype=torch.float32, device=self._device
-                )
+                radii = self._sample_radii(len(mix_indices))
                 mix_zs = radii * torch.nn.functional.normalize(mix_zs, dim=1)
             zs[mix_indices] = mix_zs
 
@@ -325,10 +328,9 @@ class SoftFB(FB):
     ) -> Dict[str, float]:
         """Updates twin entropy critic Q_H via TD objective (Eq. 8)."""
         with torch.no_grad():
-            next_actions, next_action_dist = self.actor(
-                next_observations, zs, std=0.0, sample=True
+            next_actions, next_log_prob, _ = self.actor.sample_with_log_prob(
+                next_observations, zs
             )
-            next_log_prob = self._safe_log_prob(next_action_dist, next_actions)
             target_qh1, target_qh2 = self.entropy_critic_target(
                 next_observations, next_actions, zs
             )
@@ -358,8 +360,7 @@ class SoftFB(FB):
         self, observation: torch.Tensor, z: torch.Tensor, step: int
     ) -> Dict[str, float]:
         """Updates stochastic actor via soft policy KL objective (Eq. 10)."""
-        action, action_dist = self.actor(observation, z, std=0.0, sample=True)
-        log_prob = self._safe_log_prob(action_dist, action)
+        action, log_prob, _ = self.actor.sample_with_log_prob(observation, z)
 
         F1, F2 = self.FB.forward_representation(
             observation=observation, z=z, action=action
