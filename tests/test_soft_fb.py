@@ -279,7 +279,7 @@ class TestSoftFB(unittest.TestCase):
         self.assertTrue(torch.allclose(agent_min._aggregate_q(q1, q2), torch.tensor([1.0, 1.0])))
 
         obs = torch.randn(4, 4)
-        z = agent_mean.sample_z(4)
+        z = torch.full((4, 4), 0.1)  # positive entries, norm 0.2 <= 1
         act = torch.zeros(4, 2)
         f1 = torch.ones(4, 4)
         f2 = 3.0 * torch.ones(4, 4)
