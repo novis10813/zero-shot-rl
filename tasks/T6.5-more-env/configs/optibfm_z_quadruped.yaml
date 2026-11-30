@@ -1,0 +1,37 @@
+# OpTI-BFM (UCB) with direct z parameterization on quadruped (800k env steps).
+# Matches T6.5 evaluation protocol (20 eval envs, seeds 5..24).
+
+algo: optibfm
+param: z
+zero_shot_init: true
+
+budget:
+  max_env_steps: 800000
+  eval_every_env_steps: 40000
+
+anfis:
+  domain: quadruped
+
+reference:
+  dataset_transitions: 100000
+  z_inference_steps: 10000
+  seed: 42
+  discount: 0.98
+
+warmstart:
+  enabled: false
+
+optibfm:
+  init: prior
+  beta: 0.001
+  lam: 1.0
+  sigma: 1.0
+  candidates: 128
+  episode_steps: 1000
+  train_seed_offset: 100000
+  seed: 1000
+
+eval:
+  tasks: null                  # resolves to [stand, jump, roll, roll_fast] for quadruped
+  eval_episodes: 20            # 20 shared eval envs (seeds 5..24)
+  eval_seed_start: 5
