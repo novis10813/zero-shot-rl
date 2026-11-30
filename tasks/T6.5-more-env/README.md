@@ -202,3 +202,61 @@ uv run python -m zero_shot_rl.train.main_exorl soft_fb <domain_name> rnd \
 uv run ruff check
 PYTHONPATH=. uv run python -m unittest discover -s tests
 ```
+
+## OpTI-BFM（T6.5.3 開發）
+
+將 OpTI-BFM（`optibfm` / UCB 與 `optibfm_ts` / Thompson Sampling）整合為 `zero_shot_rl.finetune.anfis_z` 的線上 $z$-finetune 演算法，與 `cmaes` / `cem` / `lola` 共用相同的 800k 環境步數預算、每 40k 步於 20 個評估環境（seeds `5..24`）評估之協定，輸出完全相容的 `table6.csv`、`baseline_table6.csv`、`train.csv`、`eval_episodes.csv`、`config_resolved.yaml` 與 `models/<task>_{best,final}.pt`。
+
+### 設定鍵與預設值
+
+- `algo`：`optibfm`（UCB）或 `optibfm_ts`（Thompson Sampling），須搭配 `param: z`。
+- `optibfm` / `optibfm_ts` 區塊：
+  - `init`：`"prior"`（預設；依原論文從零先驗 $\eta_0 = 0$ 開始）或 `"z_r"`（以離線 $z_r$ 初始化先驗平均 $\mu_0 = z_r / \sqrt{d} = \text{normalize}(z_r)$，令 $\eta_0 = \lambda \mu_0$）。
+  - `beta`（僅 `optibfm`）：`0.001`（T4.1 調參結果）。
+  - `lam`：`1.0`（先驗精確度 $\lambda I$）。
+  - `sigma`：`optibfm` 為 `1.0`；`optibfm_ts` 為 `0.1`（T4.1 調參結果）。
+  - `candidates`（僅 `optibfm`）：`128`（每步從半徑 $2\beta$ 的信賴橢球抽樣之候選數）。
+  - `episode_steps`：`1000`（每條線上訓練 episode 的步數，結束後 reset）。
+  - `train_seed_offset`：`10000`（設定檔覆寫為 `100000` / `{ft_seed}00`），訓練環境種子為 `seed + train_seed_offset`。
+  - `seed`：`0`（設定檔覆寫為 `1000`..`1090`），依 `task_index * 100` 遞增。
+
+### 執行指令
+
+單一 seed（各領域代表指令）：
+
+```bash
+# Walker
+OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 PYTHONPATH=. MUJOCO_GL=disabled uv run python -m zero_shot_rl.finetune.anfis_z \
+  --config tasks/T6.5-more-env/configs/optibfm_z_walker.yaml \
+  --checkpoint $HOME/zsrl-artifacts/T4.1.3.1-residual-soft-q/zero-shot-rl-297/660000.pt \
+  --dataset_path $HOME/zsrl-datasets/walker/rnd/dataset.npz \
+  --seed 1000 --train_seed_offset 100000 \
+  --out_dir out/optibfm_z_walker_clean_ft1000 --device cpu
+
+# Quadruped
+OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 PYTHONPATH=. MUJOCO_GL=disabled uv run python -m zero_shot_rl.finetune.anfis_z \
+  --config tasks/T6.5-more-env/configs/optibfm_z_quadruped.yaml \
+  --checkpoint $HOME/zsrl-artifacts/T6.5-more-env/quadruped_s3_220000.pt \
+  --dataset_path $HOME/zsrl-datasets/quadruped/rnd/dataset.npz \
+  --seed 1000 --train_seed_offset 100000 \
+  --out_dir out/optibfm_z_quadruped_clean_ft1000 --device cpu
+
+# Point Mass Maze
+OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 PYTHONPATH=. MUJOCO_GL=disabled uv run python -m zero_shot_rl.finetune.anfis_z \
+  --config tasks/T6.5-more-env/configs/optibfm_z_point_mass_maze.yaml \
+  --checkpoint $HOME/zsrl-artifacts/T6.5-more-env/point_mass_maze_s2_840000.pt \
+  --dataset_path $HOME/zsrl-datasets/point_mass_maze/rnd/dataset.npz \
+  --seed 1000 --train_seed_offset 100000 \
+  --out_dir out/optibfm_z_point_mass_maze_clean_ft1000 --device cpu
+```
+
+`optibfm_ts` 將 `--config` 改為 `optibfm_ts_z_<domain>.yaml`；10-seed sweep 則使用對應的 `tasks/T6.5-more-env/configs/sweep_{optibfm,optibfm_ts}_z_<domain>_clean.yaml`。
+
+### 實作選擇紀錄
+
+1. **移除 `zero_shot_rl/online/fb.py` 對 `walker.py` 的依賴**：將確定性 actor-mean 策略（`agent.actor(obs, z, 0.2, sample=False).clamp(-1, 1)`）內聯為 `deterministic_policy`，使 `FBModel` 直接適用 `walker`、`quadruped` 與 `point_mass_maze`，並依 checkpoint 的 `B(s)` 輸出維度自動決定 $d$（`walker`/`quadruped` 為 `50`，`point_mass_maze` 為 `100`）與 $\sqrt{d}$ 球面投影。
+2. **`Cov(B)` 與線下基準共用 `reference` 流程**：`FBModel` 所需之 $\mathrm{Cov}_{\mathcal D}(B)^{-1}$ 由 `reference.dataset_transitions`（預設 100k 筆 `next_observations`）計算，每個 run 僅計算一次並跨任務共用；`baseline_table6.csv` 與 `step=0` 維持評估 `zero-shot z_r`，與 `cmaes` / `cem` / `lola` 一致。
+3. **`optibfm.init: z_r` 的 $w$-空間映射**：$\mathbb{E}[r(s)B(s)]$ 與 $z_r$ 同向（僅差正純量尺度），因此將離線 $z_r$ 單位化為 $\mu_0 = z_r / \sqrt{d} = \text{normalize}(z_r)$，設 $\eta_0 = \lambda \mu_0$，使第 0 步後驗平均即對應 $z_r$ 且範數固定為 $1$（不隨 $d=50, 100$ 放大）。
+4. **單一訓練環境與 milestone 同步**：依論文與 T4.1 設定，每個任務於單一訓練環境（種子 `seed + train_seed_offset`）每 1000 步 reset 並逐 step 選取 $w$ 與更新 belief；僅在跨越 `eval_every_env_steps` milestone（與 episode 結尾）時將後驗平均 $\hat z$ 投影至 $\sqrt{d}\,\hat z / \|\hat z\|$ 寫入 `DirectZLatent` 並執行確定性評估（若 $\|\hat z\| \le 10^{-8}$ 則保留目前 `DirectZLatent`）。
+5. **計算成本（CPU 微基準）**：以 512 寬假 FB 網路（`d=50`）於 CPU 量測，UCB-128 約為 `4.88 ms/env_step`（比批次評估的 `cmaes` 約 `0.020 ms/env_step` 慢約 `245x`），因每步須對 128 個候選 $w$ 呼叫 `actor` 與雙頭 `forward_representation` 並做 Cholesky 分解。
+
