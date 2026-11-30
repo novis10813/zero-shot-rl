@@ -434,6 +434,188 @@ class TestBLSEvalCLI(unittest.TestCase):
                     expected_zr = weighted_z(rewards[t], b_repr).numpy()
                     self.assertTrue(np.allclose(data[f"{t}__z_anchor"], expected_zr, atol=1e-6))
 
+    def test_trace_off_matches_trace_on_final_z_and_leaves_no_trace_files(self):
+        torch.manual_seed(9)
+        n, d = 120, 10
+        features = torch.randn(n, d)
+        rewards = (features[:, 0] + 0.2 * torch.randn(n)).clamp_min(0.0)
+        z_anchor = math.sqrt(d) * F.normalize(torch.randn(d), dim=0)
+
+        res_off = bls_infer_z(features, rewards, z_anchor, lam=0.4, steps=15, trace_every=0)
+        self.assertIsNone(res_off.trace)
+        self.assertIsNone(res_off.snapshots)
+        self.assertIsNone(res_off.bisect_history)
+
+        res_on = bls_infer_z(features, rewards, z_anchor, lam=0.4, steps=15, trace_every=6)
+        self.assertTrue(torch.allclose(res_off.z, res_on.z, atol=1e-6))
+        self.assertEqual(res_off.lam, res_on.lam)
+        self.assertAlmostEqual(res_off.cos, res_on.cos, places=6)
+
+        # Steps: 0, 6, 12, 15 (includes final step even when not divisible by trace_every)
+        self.assertIsNotNone(res_on.trace)
+        self.assertEqual([r["step"] for r in res_on.trace], [0, 6, 12, 15])
+        self.assertEqual(len(res_on.snapshots), 4)
+        self.assertTrue(torch.allclose(res_on.snapshots[-1], res_on.z, atol=1e-6))
+
+        # Step 0 equals anchor (cos_anchor == 1, l_tr == 0)
+        row0 = res_on.trace[0]
+        self.assertAlmostEqual(row0["cos_anchor"], 1.0, places=6)
+        self.assertAlmostEqual(row0["l_tr"], 0.0, places=7)
+        self.assertTrue(torch.allclose(res_on.snapshots[0], z_anchor, atol=1e-5))
+        self.assertNotIn("heldout_score_gap", row0)
+
+    def test_trace_heldout_and_bisect_history(self):
+        torch.manual_seed(10)
+        n, d = 150, 8
+        features = torch.randn(n, d)
+        rewards = (features[:, 0] + 0.1 * torch.randn(n)).clamp_min(0.0)
+        h_features = torch.randn(80, d)
+        h_rewards = (h_features[:, 0] + 0.1 * torch.randn(80)).clamp_min(0.0)
+        z_anchor = math.sqrt(d) * F.normalize(torch.randn(d), dim=0)
+
+        res = bls_infer_z(
+            features,
+            rewards,
+            z_anchor,
+            lam=None,
+            target_cos=0.95,
+            steps=20,
+            bisect_iters=5,
+            trace_every=10,
+            heldout_features=h_features,
+            heldout_rewards=h_rewards,
+        )
+        self.assertIsNotNone(res.bisect_history)
+        self.assertGreaterEqual(len(res.bisect_history), 2)
+        self.assertEqual([r["step"] for r in res.trace], [0, 10, 20])
+        for row in res.trace:
+            self.assertIn("heldout_score_gap", row)
+            self.assertIn("heldout_auc_gn", row)
+
+    def test_eval_snapshots_requires_trace_every(self):
+        with self.assertRaises(ValueError):
+            bls_z.main(
+                [
+                    "--domain",
+                    "walker",
+                    "--eval_snapshots",
+                    "--checkpoint",
+                    "c.pt",
+                    "--dataset_path",
+                    "d.npz",
+                    "--out_dir",
+                    "out",
+                ]
+            )
+
+    def test_cli_trace_heldout_rng_isolation_and_snapshot_eval(self):
+        torch.manual_seed(11)
+        d_z = 8
+        n = 60
+        obs_by_seed = {
+            42: torch.randn(n, 6),
+            99: torch.randn(n, 6),
+        }
+        tasks = ["stand", "walk"]
+        rew_by_seed = {
+            s: {
+                "stand": (obs_by_seed[s][:, 0] > 0.0).to(torch.float32).unsqueeze(1),
+                "walk": (obs_by_seed[s][:, 1] > 0.0).to(torch.float32).unsqueeze(1),
+            }
+            for s in obs_by_seed
+        }
+        reward_fns = {t: (lambda p: 0.0) for t in tasks}
+        fake_agent = _FakeFBAgent(d_z=d_z)
+
+        def _fake_collect(
+            dataset_path, domain, sensor_names, tasks, dataset_transitions, z_inference_steps, seed, discount, device
+        ):
+            # Mutate global RNG just like real collect_reference_set does via set_seed_everywhere.
+            torch.manual_seed(seed)
+            np.random.seed(seed)
+            return obs_by_seed[seed], None, rew_by_seed[seed], reward_fns
+
+        def _run_cli(out_dir: Path, extra_args: list[str]) -> list[float]:
+            seen_rng_draws: list[float] = []
+
+            def _fake_eval(agent, zs, seeds, rfn, domain):
+                seen_rng_draws.append(float(torch.rand(1).item()))
+                seen_rng_draws.append(float(np.random.rand()))
+                return np.ones((zs.shape[0], len(seeds)))
+
+            with (
+                patch.object(bls_z, "load_agent", return_value=fake_agent),
+                patch.object(bls_z, "collect_reference_set", side_effect=_fake_collect),
+                patch.object(bls_z, "evaluate_zs", side_effect=_fake_eval),
+            ):
+                bls_z.main(
+                    [
+                        "--domain",
+                        "walker",
+                        "--tasks",
+                        *tasks,
+                        "--lam",
+                        "0.5",
+                        "--steps",
+                        "10",
+                        "--eval_episodes",
+                        "2",
+                        "--eval_seed_start",
+                        "5",
+                        "--checkpoint",
+                        "fake.pt",
+                        "--dataset_path",
+                        "fake.npz",
+                        "--out_dir",
+                        str(out_dir),
+                        "--device",
+                        "cpu",
+                        *extra_args,
+                    ]
+                )
+            return seen_rng_draws
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            base_dir = Path(tmpdir) / "base"
+            traced_dir = Path(tmpdir) / "traced"
+            snap_dir = Path(tmpdir) / "snap"
+
+            rng_base = _run_cli(base_dir, [])
+            for name in ("bls_trace.csv", "bls_bisect.csv", "bls_snapshots.npz", "snapshot_eval.csv"):
+                self.assertFalse((base_dir / name).exists())
+
+            rng_traced = _run_cli(traced_dir, ["--trace_every", "5", "--heldout_ref_seed", "99"])
+            # Held-out collection + tracing must not alter evaluation RNG or primary outputs.
+            self.assertEqual(rng_base, rng_traced)
+            self.assertEqual((base_dir / "eval_episodes.csv").read_text(), (traced_dir / "eval_episodes.csv").read_text())
+            self.assertEqual((base_dir / "task_summary.csv").read_text(), (traced_dir / "task_summary.csv").read_text())
+            self.assertTrue((traced_dir / "bls_trace.csv").exists())
+            self.assertTrue((traced_dir / "bls_bisect.csv").exists())
+            self.assertTrue((traced_dir / "bls_snapshots.npz").exists())
+            self.assertFalse((traced_dir / "snapshot_eval.csv").exists())
+
+            with open(traced_dir / "bls_trace.csv", newline="") as f:
+                tr_rows = list(csv.DictReader(f))
+            self.assertEqual(len(tr_rows), 6)  # 2 tasks * 3 steps (0, 5, 10)
+            self.assertIn("heldout_score_gap", tr_rows[0])
+            self.assertIn("heldout_auc_gn", tr_rows[0])
+
+            with np.load(traced_dir / "bls_snapshots.npz") as snap_npz:
+                for t in tasks:
+                    self.assertEqual(snap_npz[f"{t}__steps"].tolist(), [0, 5, 10])
+                    self.assertEqual(snap_npz[f"{t}__z_snapshots"].shape, (3, d_z))
+
+            _run_cli(snap_dir, ["--trace_every", "5", "--eval_snapshots"])
+            self.assertTrue((snap_dir / "snapshot_eval.csv").exists())
+            with open(snap_dir / "snapshot_eval.csv", newline="") as f:
+                se_rows = list(csv.DictReader(f))
+            # 2 tasks * 3 steps * 2 eval episodes = 12 rows
+            self.assertEqual(len(se_rows), 12)
+            self.assertEqual(
+                list(se_rows[0].keys()),
+                ["task", "step", "episode_seed", "return"],
+            )
+
 
 if __name__ == "__main__":
     unittest.main()

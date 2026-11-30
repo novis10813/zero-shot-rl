@@ -110,6 +110,26 @@ PYTHONPATH=. MUJOCO_GL=egl uv run python -m zero_shot_rl.eval.bls_z \
   --device cpu
 ```
 
+#### 最佳化軌跡追蹤與快照評估（選用參數，預設關閉）
+
+- `--trace_every N`（預設 `0` 關閉）：於 step `0`、每 `N` 步及最後一步記錄最佳化指標與快照，輸出 `bls_trace.csv`、`bls_bisect.csv` 與 `bls_snapshots.npz`。
+- `--heldout_ref_seed SEED`（預設 `None` 關閉）：以獨立隨機種子另抽一批相同大小的參考樣本（隔離全域 RNG 狀態，不影響主樣本或評估），於 `bls_trace.csv` 額外記錄 `heldout_score_gap` 與 `heldout_auc_gn`。
+- `--eval_snapshots`（預設關閉，須搭配 `--trace_every > 0`）：以相同的評估種子（`--eval_seed_start`、`--eval_episodes`）在環境中滾動評估每個追蹤快照 `z`，輸出 `snapshot_eval.csv`。
+
+以追蹤模式重現 clean Walker 實驗（每 50 步記錄軌跡、held-out 種子 `43` 並評估快照）：
+
+```bash
+PYTHONPATH=. MUJOCO_GL=egl uv run python -m zero_shot_rl.eval.bls_z \
+  --domain walker \
+  --checkpoint artifacts/T4.1.3.1-residual-soft-q/zero-shot-rl-297/660000.pt \
+  --dataset_path datasets/walker/rnd/dataset.npz \
+  --out_dir out/bls_walker_trace \
+  --trace_every 50 \
+  --heldout_ref_seed 43 \
+  --eval_snapshots \
+  --device cpu
+```
+
 ### 實作選擇紀錄
 
 1. **高獎勵集合 $G$ 劃分與邊界平手／稀疏獎勵防護（`zero_shot_rl/latent/bls.py`）**：

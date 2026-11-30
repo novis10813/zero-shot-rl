@@ -11,6 +11,12 @@ Outputs written via ``no_clobber`` to ``<out_dir>``:
     - ``eval_episodes.csv``: rows ``(task, method, episode_seed, return)``
     - ``task_summary.csv``: per-task ``(task, anchor, lam, cos, num_g, num_n, degenerate_rewards, target_unreachable, not_converged)``
     - ``bls_latents.npz``: ``z_anchor``, ``z_bls``, ``lam``, ``cos``, and flags per task
+    - When ``--trace_every > 0``:
+      - ``bls_trace.csv``: optimization trace per task and traced step
+      - ``bls_bisect.csv``: lambda bisection history per task
+      - ``bls_snapshots.npz``: ``{task}__steps`` and ``{task}__z_snapshots``
+    - When ``--eval_snapshots`` (requires ``--trace_every > 0``):
+      - ``snapshot_eval.csv``: rows ``(task, step, episode_seed, return)``
 
 Usage (repo root):
     PYTHONPATH=. MUJOCO_GL=egl uv run python -m zero_shot_rl.eval.bls_z \\
@@ -22,10 +28,12 @@ Usage (repo root):
 """
 
 from argparse import ArgumentParser
+from contextlib import contextmanager
 import csv
 import math
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Sequence
+import random
+from typing import Any, Dict, Iterator, List, Optional, Sequence
 
 import numpy as np
 import torch
@@ -43,6 +51,23 @@ from zero_shot_rl.provenance import no_clobber
 
 SUPPORTED_BLS_DOMAINS = ("walker", "quadruped", "point_mass_maze")
 ANCHOR_CHOICES = ("z_r", "z_goal")
+
+
+@contextmanager
+def _isolated_rng_state() -> Iterator[None]:
+    """Save and restore Python, NumPy, and PyTorch RNG states around a block."""
+    py_state = random.getstate()
+    np_state = np.random.get_state()
+    torch_state = torch.get_rng_state()
+    cuda_states = torch.cuda.get_rng_state_all() if torch.cuda.is_available() else None
+    try:
+        yield
+    finally:
+        random.setstate(py_state)
+        np.random.set_state(np_state)
+        torch.set_rng_state(torch_state)
+        if cuda_states is not None:
+            torch.cuda.set_rng_state_all(cuda_states)
 
 
 def build_parser() -> ArgumentParser:
@@ -93,6 +118,23 @@ def build_parser() -> ArgumentParser:
     parser.add_argument("--eval_episodes", type=int, default=20)
     parser.add_argument("--eval_seed_start", type=int, default=5)
     parser.add_argument("--device", type=str, default=None, help="torch device (default: cuda if available else cpu)")
+    parser.add_argument(
+        "--trace_every",
+        type=int,
+        default=0,
+        help="Record optimization trace and z snapshots every N steps (0 = off)",
+    )
+    parser.add_argument(
+        "--heldout_ref_seed",
+        type=int,
+        default=None,
+        help="Optional second reference-set seed for held-out ranking metrics in trace",
+    )
+    parser.add_argument(
+        "--eval_snapshots",
+        action="store_true",
+        help="Roll out every traced snapshot z with evaluate_zs (requires --trace_every > 0)",
+    )
     return parser
 
 
@@ -112,6 +154,10 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
     args = build_parser().parse_args(argv)
     if args.anchor == "z_goal" and args.domain != "point_mass_maze":
         raise ValueError(f"--anchor z_goal is only supported for 'point_mass_maze', got {args.domain!r}")
+    if args.trace_every < 0:
+        raise ValueError(f"--trace_every must be non-negative, got {args.trace_every}")
+    if args.eval_snapshots and args.trace_every <= 0:
+        raise ValueError("--eval_snapshots requires --trace_every > 0")
 
     tasks = list(args.tasks) if args.tasks is not None else list(DOMAIN_TASKS[args.domain])
     eval_seeds = [int(args.eval_seed_start) + i for i in range(int(args.eval_episodes))]
@@ -121,7 +167,17 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
     csv_path = out_dir / "eval_episodes.csv"
     summary_path = out_dir / "task_summary.csv"
     npz_path = out_dir / "bls_latents.npz"
-    for p in (csv_path, summary_path, npz_path):
+    trace_path = out_dir / "bls_trace.csv"
+    bisect_path = out_dir / "bls_bisect.csv"
+    snapshots_path = out_dir / "bls_snapshots.npz"
+    snapshot_eval_path = out_dir / "snapshot_eval.csv"
+
+    check_paths = [csv_path, summary_path, npz_path]
+    if args.trace_every > 0:
+        check_paths.extend([trace_path, bisect_path, snapshots_path])
+    if args.eval_snapshots:
+        check_paths.append(snapshot_eval_path)
+    for p in check_paths:
         if p.exists():
             raise FileExistsError(f"Refusing to overwrite: {p}")
 
@@ -145,12 +201,37 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
     with torch.no_grad():
         backward_repr = agent.FB.backward_representation(observations).detach()
 
+    heldout_backward_repr: Optional[torch.Tensor] = None
+    heldout_rewards: Optional[Dict[str, torch.Tensor]] = None
+    if args.heldout_ref_seed is not None:
+        with _isolated_rng_state():
+            h_obs, _, h_rews, _ = collect_reference_set(
+                dataset_path=Path(args.dataset_path),
+                domain=args.domain,
+                sensor_names=None,
+                tasks=tasks,
+                dataset_transitions=int(args.dataset_transitions),
+                z_inference_steps=int(args.z_inference_steps),
+                seed=int(args.heldout_ref_seed),
+                discount=float(args.discount),
+                device=device,
+            )
+            with torch.no_grad():
+                heldout_backward_repr = agent.FB.backward_representation(h_obs).detach()
+            heldout_rewards = h_rews
+
     eval_rows: List[Dict[str, Any]] = []
     summary_rows: List[Dict[str, Any]] = []
+    trace_rows: List[Dict[str, Any]] = []
+    bisect_rows: List[Dict[str, Any]] = []
+    snapshot_eval_rows: List[Dict[str, Any]] = []
     npz_payload: Dict[str, Any] = {
         "tasks": np.asarray(tasks),
         "anchor_method": np.asarray(args.anchor),
         "eval_seeds": np.asarray(eval_seeds, dtype=np.int64),
+    }
+    snapshots_payload: Dict[str, Any] = {
+        "tasks": np.asarray(tasks),
     }
 
     for task in tasks:
@@ -173,6 +254,9 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
             lam_max=float(args.lam_max),
             bisect_iters=int(args.bisect_iters),
             cos_tol=float(args.cos_tol),
+            trace_every=int(args.trace_every),
+            heldout_features=heldout_backward_repr,
+            heldout_rewards=heldout_rewards[task] if heldout_rewards is not None else None,
         )
 
         zs = torch.stack([z_anchor, bls_res.z], dim=0)
@@ -218,6 +302,40 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
             flush=True,
         )
 
+        if args.trace_every > 0:
+            if bls_res.trace is not None and bls_res.snapshots is not None:
+                tr_steps = [int(row["step"]) for row in bls_res.trace]
+                for row in bls_res.trace:
+                    trace_rows.append({"task": task, **row})
+                z_snap_arr = torch.stack(bls_res.snapshots, dim=0).detach().cpu().numpy()
+                snapshots_payload[f"{task}__steps"] = np.asarray(tr_steps, dtype=np.int64)
+                snapshots_payload[f"{task}__z_snapshots"] = z_snap_arr
+            else:
+                tr_steps = []
+                snapshots_payload[f"{task}__steps"] = np.empty(0, dtype=np.int64)
+                snapshots_payload[f"{task}__z_snapshots"] = np.empty((0, backward_repr.shape[1]), dtype=np.float32)
+
+            if bls_res.bisect_history is not None:
+                for b_row in bls_res.bisect_history:
+                    bisect_rows.append({"task": task, **b_row})
+
+            if args.eval_snapshots and bls_res.snapshots:
+                snap_zs = torch.stack(bls_res.snapshots, dim=0)
+                snap_rets = evaluate_zs(agent, snap_zs, eval_seeds, reward_fns[task], domain=args.domain)
+                parts = []
+                for snap_step, rets_for_step in zip(tr_steps, snap_rets):
+                    parts.append(f"{snap_step} -> {float(rets_for_step.mean()):.1f}")
+                    for s_id, ret_val in zip(eval_seeds, rets_for_step):
+                        snapshot_eval_rows.append(
+                            {
+                                "task": task,
+                                "step": snap_step,
+                                "episode_seed": s_id,
+                                "return": float(ret_val),
+                            }
+                        )
+                print(f"[{task}] snapshots: " + ", ".join(parts), flush=True)
+
     with no_clobber(csv_path) as tmp_csv:
         with open(tmp_csv, "w", newline="") as f:
             writer = csv.DictWriter(f, fieldnames=["task", "method", "episode_seed", "return"])
@@ -245,6 +363,44 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
 
     with no_clobber(npz_path) as tmp_npz:
         np.savez(tmp_npz, **npz_payload)
+
+    if args.trace_every > 0:
+        trace_fields = [
+            "task",
+            "step",
+            "loss",
+            "l_sm",
+            "l_tr",
+            "cos_anchor",
+            "step_cos",
+            "grad_norm",
+            "score_gap",
+            "auc_gn",
+        ]
+        if args.heldout_ref_seed is not None:
+            trace_fields.extend(["heldout_score_gap", "heldout_auc_gn"])
+
+        with no_clobber(trace_path) as tmp_trace:
+            with open(tmp_trace, "w", newline="") as f:
+                writer = csv.DictWriter(f, fieldnames=trace_fields)
+                writer.writeheader()
+                writer.writerows(trace_rows)
+
+        with no_clobber(bisect_path) as tmp_bisect:
+            with open(tmp_bisect, "w", newline="") as f:
+                writer = csv.DictWriter(f, fieldnames=["task", "iter", "lam", "cos"])
+                writer.writeheader()
+                writer.writerows(bisect_rows)
+
+        with no_clobber(snapshots_path) as tmp_snaps:
+            np.savez(tmp_snaps, **snapshots_payload)
+
+    if args.eval_snapshots:
+        with no_clobber(snapshot_eval_path) as tmp_snap_eval:
+            with open(tmp_snap_eval, "w", newline="") as f:
+                writer = csv.DictWriter(f, fieldnames=["task", "step", "episode_seed", "return"])
+                writer.writeheader()
+                writer.writerows(snapshot_eval_rows)
 
     print(f"Wrote {csv_path}, {summary_path}, and {npz_path}", flush=True)
 
