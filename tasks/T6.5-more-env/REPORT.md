@@ -11,6 +11,7 @@ T6.2 已證明在 Walker 的 OOD 動力學偏移下，於 800,000 步預算內�
 - **第二階段（多環境 OOD 動力學適應）**：將 OOD 動力學偏移泛化至 `quadruped` 與 `point_mass_maze`，在凍結 backbone 下比較三種演算法（具體偏移參數將於階段 1.5 完成後補入）。
 - **BLS（後來補充，執行前定案）**：在 clean Walker 上凍結 Walker RND FB（T4.1.3.1 `zero-shot-rl-297/660000.pt`，與 T6、T6.1 的 ANFIS 相同 checkpoint），以 `zero_shot_rl.eval.bls_z` 用預設設定（G 為 reward 前 5%、$\lambda$ 二分搜尋至 cos 0.95、Adam lr 0.03 共 500 步、推論樣本 10,000 筆、`ref_seed 42`）由 $z_r$ 推得 $z_{\text{BLS}}$，於 20 個評估環境（`seeds 5..24`）評估，與 ANFIS 及 $z$ 搜尋各方法最終選出的結果比較。BLS 只跑 1 次（唯一隨機來源為 `ref_seed`）。
 - **ReLA（後來補充，執行前定案）**：階段 1.5 加入 `ReLA`（Sikchi et al., 2025, Alg. 1，`algo: rela`，$z$ 直接參數化），超參數沿用 T6.2 Walker 的 `rela_z.yaml`，只改 `anfis.domain`（與 `LoLA` 移植方式相同）。協議與其他 $z$ 搜尋相同：800,000 env steps、每 40,000 步於 `seeds 5..24` 評估、10 個微調 seeds（`1000..1090`），於 `idlab1` GPU0 執行（與 `LoLA` 同裝置）。
+- **BLS 延伸至 quadruped 與 point_mass_maze（後來補充，執行前定案）**：以與 Walker 相同的 `bls_z` 預設設定（G 為 reward 前 5%、$\lambda$ 二分搜尋至 cos 0.95、Adam lr 0.03 共 500 步、推論樣本 10,000 筆、`ref_seed 42`），凍結第一階段選出的 `quadruped_s3_220000.pt` 與 `point_mass_maze_s2_840000.pt`，於 20 個評估環境（`seeds 5..24`）評估。`quadruped` 與 `point_mass_maze` 以 $z_r$ 為錨點，`point_mass_maze` 另以 $z_{\text{goal}}$ 為錨點各跑 1 次。於 `idlab1` CPU 執行，只與同次執行的錨點（$z_r$ 或 $z_{\text{goal}}$）比較。
 
 **關鍵設定**
 
@@ -26,6 +27,7 @@ T6.2 已證明在 Walker 的 OOD 動力學偏移下，於 800,000 步預算內�
 4. （clean 環境實驗執行前補充）在 clean 環境下，CMA-ES、CEM 與 LoLA 皆能找到優於 zero-shot $z_r$ 的潛向量 $z$（驗證凍結 FB 潛空間內存在更佳任務表徵）；在 50 維 $z$ 空間中 CMA-ES 與 LoLA 預期優於 CEM，其中 `point_mass_maze` 因 RND-100k 獎勵稀疏且零樣本分數低，線上搜尋帶來的相對提升幅度預期大於 `quadruped`。
 5. （BLS 執行前補充）在 clean Walker 上，以同一凍結 FB（660k），BLS 的 zero-shot $z$ 全任務 IQM 不低於 $z_r$，但低於 ANFIS 與 $z$ 搜尋經環境互動後的最終結果，因為 BLS 不使用 rollout return。
 6. （ReLA 執行前補充）ReLA 在 `quadruped` 與 `point_mass_maze` 的 `select IQM` 高於 $z_r$，與 `LoLA` 相近。
+7. （BLS 延伸執行前補充）在 `quadruped` 與 `point_mass_maze` 上，BLS 的 zero-shot $z$ 全任務 IQM 不低於同次執行的 $z_r$；`point_mass_maze` 以 $z_{\text{goal}}$ 為錨點時不低於同次執行的 $z_{\text{goal}}$。
 
 ## 結論
 
@@ -37,6 +39,7 @@ T6.2 已證明在 Walker 的 OOD 動力學偏移下，於 800,000 步預算內�
   - 在 `quadruped`（完整 10 seeds）上，三者 `select IQM` 皆高於各自的 $z_r$ baseline（`CMA-ES` `798.6` vs `538.8`、`CEM` `796.5` vs `538.8`、`LoLA` `768.8` vs `697.6`）；依 `select IQM` 排序為 `CMA-ES (full-cov) ≈ CEM > LoLA`（`CMA-ES` 與 `CEM` 僅差 `2.1`），**`LoLA` 最低且 `CMA-ES` 與 `CEM` 幾乎相當，不符合 `CMA-ES` 與 `LoLA` 皆優於 `CEM` 的預期**。
 - **預期結果 5（Clean Walker BLS，不符合預期）**：在 clean Walker（`660k`）上，BLS 全任務 IQM 為 `275.3`，低於 $z_r$ 的 `410.5`（四任務皆下降：`stand` `462.8` vs `587.6`、`walk` `239.6` vs `467.1`、`run` `60.9` vs `161.0`、`flip` `310.9` vs `353.8`），**不符合「不低於 $z_r$」之預期**；若以各自同組 $z_r$ 為基準比較，BLS 相對 $z_r$ 的差值（`-135.2`）亦低於 T6.1 `ANFIS-z` 相對其 $z_r$ 的差值（`+52.0`）。軌跡證據顯示最佳化於第 `30..40` 步即收斂（`step_cos > 0.999`）且離線與 held-out 的 $G$ vs $N$ 排序 AUC 皆顯著上升（分別由 `0.795..0.896` 升至 `0.889..0.946`），但快照 rollout 平均回報自第 `10` 步起即下降並停在較低水準（`stand` `582.8 → 355.4 → 445.2`、`walk` `426.0 → 218.0 → 261.8`、`run` `133.2 → 122.9 → 66.3`），顯示離線狀態獎勵排序改善並未轉化為更佳策略回報（**推測**：離線推論樣本的狀態排序與實際策略滾動分佈之間存在錯配，此解釋尚未經實驗驗證）。
 - **預期結果 6（ReLA，尚未進行）**：尚未執行。
+- **預期結果 7（BLS 延伸至 quadruped 與 point_mass_maze，尚未進行）**：尚未執行。
 - **限制**：
   - `quadruped` 三種演算法雖使用相同微調 seeds（`1000..1090`），但執行裝置不同：同一凍結 checkpoint 的 zero-shot $z_r$ baseline 在 CPU（`CMA-ES`、`CEM`：`538.8`）與 GPU（`LoLA`：`697.6`）評估結果不同。
   - `select IQM` 在評估種子（`5..24`）上挑選最佳評估步數，數值偏樂觀（例如 `quadruped` 的 `LoLA` 由 `select IQM` `768.8` 降至 `800k` 步的 `720.2`，`CMA-ES` 與 `CEM` 亦分別由 `798.6`、`796.5` 降至 `790.6`、`788.3`）。
