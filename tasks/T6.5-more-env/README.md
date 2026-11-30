@@ -65,6 +65,8 @@ PYTHONPATH=.:tasks/T6.5-more-env uv run python -m analyze.summarize
 - `tasks/T6.5-more-env/data/summary_stage1_seeds.csv` 與 `summary_stage1_seeds.md`
 - `tasks/T6.5-more-env/data/summary_stage15.csv` 與 `summary_stage15.md`
 - `tasks/T6.5-more-env/data/summary_maze_baselines.csv` 與 `summary_maze_baselines.md`
+- `tasks/T6.5-more-env/data/summary_walker_bls.csv` 與 `summary_walker_bls.md`
+- `tasks/T6.5-more-env/data/summary_walker_bls_trace.csv` 與 `summary_walker_bls_trace.md`
 
 ## 測試
 

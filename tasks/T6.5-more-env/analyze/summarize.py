@@ -26,6 +26,8 @@ DOMAIN_TASKS: Dict[str, Tuple[str, ...]] = {
 
 DOMAIN_ORDER: Tuple[str, ...] = ("point_mass_maze", "quadruped")
 
+WALKER_TASKS: Tuple[str, ...] = ("stand", "walk", "run", "flip")
+
 ALGO_ORDER: Tuple[Tuple[str, str], ...] = (
     ("cmaes_z", "CMA-ES (full-cov)"),
     ("cem_z", "CEM"),
@@ -285,6 +287,83 @@ def to_markdown_maze_baselines(df: pd.DataFrame) -> str:
     return "\n".join(lines) + "\n"
 
 
+def summarize_walker_bls(inputs_dir: Path) -> pd.DataFrame:
+    """Summarize clean Walker Frozen FB (z_r) vs BLS from main/eval_episodes.csv."""
+    eval_csv = inputs_dir / "walker" / "bls" / "main" / "eval_episodes.csv"
+    if not eval_csv.exists():
+        return pd.DataFrame()
+    df = pd.read_csv(eval_csv)
+    rows: List[Dict[str, object]] = []
+    for method, label in (("z_r", "Frozen FB (z_r)"), ("bls", "BLS")):
+        task_iqms: List[float] = []
+        row: Dict[str, object] = {"method": label}
+        for task in WALKER_TASKS:
+            vals = df[(df["task"] == task) & (df["method"] == method)]["return"].to_numpy(dtype=np.float64)
+            t_iqm = float(iqm(vals))
+            row[task] = t_iqm
+            task_iqms.append(t_iqm)
+        arr = np.asarray(task_iqms, dtype=np.float64).reshape(1, 1, len(WALKER_TASKS))
+        row["all_task_iqm"] = float(table6_aggregate(arr)[0])
+        rows.append(row)
+    return pd.DataFrame(rows)
+
+
+def summarize_walker_bls_trace(inputs_dir: Path) -> pd.DataFrame:
+    """Summarize clean Walker BLS trace and snapshot rollout returns."""
+    trace_csv = inputs_dir / "walker" / "bls" / "trace" / "bls_trace.csv"
+    snap_csv = inputs_dir / "walker" / "bls" / "trace" / "snapshot_eval.csv"
+    if not trace_csv.exists() or not snap_csv.exists():
+        return pd.DataFrame()
+    df_tr = pd.read_csv(trace_csv)
+    df_sn = pd.read_csv(snap_csv)
+    rows: List[Dict[str, object]] = []
+    for task in WALKER_TASKS:
+        sub_tr = df_tr[df_tr["task"] == task].sort_values("step")
+        sub_sn = df_sn[df_sn["task"] == task]
+        conv = sub_tr[(sub_tr["step"] > 0) & (sub_tr["step_cos"] > 0.999)]
+        conv_step = int(conv.iloc[0]["step"]) if not conv.empty else -1
+        final_step = int(sub_tr.iloc[-1]["step"])
+        snap_means = sub_sn.groupby("step")["return"].mean()
+        rows.append({
+            "task": task,
+            "auc_step0": float(sub_tr.iloc[0]["auc_gn"]),
+            "auc_final": float(sub_tr.iloc[-1]["auc_gn"]),
+            "heldout_auc_final": float(sub_tr.iloc[-1]["heldout_auc_gn"]),
+            "snap_step0": float(snap_means.loc[0]),
+            "snap_step10": float(snap_means.loc[10]),
+            "snap_final": float(snap_means.loc[final_step]),
+            "converge_step": conv_step,
+        })
+    return pd.DataFrame(rows)
+
+
+def to_markdown_walker_bls(df: pd.DataFrame) -> str:
+    """Format clean Walker BLS summary DataFrame as a Markdown table."""
+    lines = [
+        "| Method | " + " | ".join(WALKER_TASKS) + " | All-task IQM |",
+        "|---|" + "|".join("---:" for _ in WALKER_TASKS) + "|---:|",
+    ]
+    for _, r in df.iterrows():
+        t_vals = " | ".join(f"{r[t]:.1f}" for t in WALKER_TASKS)
+        lines.append(f"| {r['method']} | {t_vals} | {r['all_task_iqm']:.1f} |")
+    return "\n".join(lines) + "\n"
+
+
+def to_markdown_walker_bls_trace(df: pd.DataFrame) -> str:
+    """Format clean Walker BLS trace summary DataFrame as a Markdown table."""
+    lines = [
+        "| Task | AUC (step 0) | AUC (final) | Held-out AUC (final) | Snap return (0) | Snap return (10) | Snap return (final) | Step (step_cos > 0.999) |",
+        "|---|---:|---:|---:|---:|---:|---:|---:|",
+    ]
+    for _, r in df.iterrows():
+        lines.append(
+            f"| {r['task']} | {r['auc_step0']:.3f} | {r['auc_final']:.3f} | "
+            f"{r['heldout_auc_final']:.3f} | {r['snap_step0']:.1f} | {r['snap_step10']:.1f} | "
+            f"{r['snap_final']:.1f} | {int(r['converge_step'])} |"
+        )
+    return "\n".join(lines) + "\n"
+
+
 def main() -> None:
     parser = ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -335,6 +414,22 @@ def main() -> None:
         )
         print("=== Point Mass Maze Zero-Shot Baselines ===")
         print(to_markdown_maze_baselines(df_maze))
+
+    df_bls = summarize_walker_bls(args.inputs_dir)
+    if not df_bls.empty:
+        df_bls.to_csv(args.out_dir / "summary_walker_bls.csv", index=False)
+        (args.out_dir / "summary_walker_bls.md").write_text(to_markdown_walker_bls(df_bls))
+        print("=== Clean Walker BLS ===")
+        print(to_markdown_walker_bls(df_bls))
+
+    df_bls_trace = summarize_walker_bls_trace(args.inputs_dir)
+    if not df_bls_trace.empty:
+        df_bls_trace.to_csv(args.out_dir / "summary_walker_bls_trace.csv", index=False)
+        (args.out_dir / "summary_walker_bls_trace.md").write_text(
+            to_markdown_walker_bls_trace(df_bls_trace)
+        )
+        print("=== Clean Walker BLS Trace ===")
+        print(to_markdown_walker_bls_trace(df_bls_trace))
 
 
 if __name__ == "__main__":
