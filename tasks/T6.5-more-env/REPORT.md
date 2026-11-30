@@ -144,3 +144,31 @@ BLS 最佳化軌跡與快照評估摘要（`data/summary_walker_bls_trace.csv`�
 - `quadruped` 上四任務皆成功校準至 $\cos \approx 0.95$，全任務 IQM 與 $z_r$ 持平（`539.0` vs `538.8`）。
 - `point_mass_maze` 的 `reach_bottom_right` 僅有 `228` 筆非零獎勵樣本（未滿 5% 的 500 筆），其餘任務均為 `500` 筆；$z_r$ 組 3 項與 $z_{\text{goal}}$ 組 2 項觸發 `target_unreachable`，實際 $\cos$ 停在 `0.854..0.925`。
 - `point_mass_maze` 上 BLS 在所有非零任務皆低於其錨點（$z_r$ 的 `reach_top_left` 降至 `50.5`；$z_{\text{goal}}$ 全任務 IQM 由 `125.4` 降至 `2.9`）。
+
+BLS 與階段 1.5 線上 $z$ 搜尋（`CMA-ES`、`CEM`）直接比較（資料來源：`data/summary_bls_vs_zsearch.csv`）：
+
+**Quadruped**
+
+| 方法 | 步數 | `stand` | `jump` | `roll` | `roll_fast` | All-task IQM | 來源 |
+|---|---:|---:|---:|---:|---:|---:|---|
+| `Frozen FB (z_r)`（同次 BLS 執行） | — | 667.1 | 485.7 | 591.9 | 381.7 | 538.8 | `data/inputs/quadruped/bls/z_r/eval_episodes.csv` |
+| `BLS`（$z_r$ 錨點） | — | 619.1 | 528.7 | 546.8 | 531.2 | 539.0 | `data/inputs/quadruped/bls/z_r/eval_episodes.csv` |
+| `CMA-ES (full-cov)`（select） | 760,000 | 898.7 | 718.9 | 878.3 | 544.5 | 798.6 | `data/inputs/quadruped/cmaes_z/ft*`（10 seeds） |
+| `CMA-ES (full-cov)`（800k） | 800,000 | 903.3 | 712.8 | 868.3 | 547.1 | 790.6 | `data/inputs/quadruped/cmaes_z/ft*`（10 seeds） |
+| `CEM`（select） | 280,000 | 925.3 | 703.4 | 889.7 | 530.5 | 796.5 | `data/inputs/quadruped/cem_z/ft*`（10 seeds） |
+| `CEM`（800k） | 800,000 | 928.1 | 697.2 | 879.4 | 530.4 | 788.3 | `data/inputs/quadruped/cem_z/ft*`（10 seeds） |
+
+**Point Mass Maze**
+
+| 方法 | 步數 | `reach_top_left` | `reach_top_right` | `reach_bottom_left` | `reach_bottom_right` | All-task IQM | 來源 |
+|---|---:|---:|---:|---:|---:|---:|---|
+| `Frozen FB (z_r)`（同次 BLS 執行） | — | 929.7 | 0.0 | 0.0 | 0.0 | 0.0 | `data/inputs/point_mass_maze/bls/z_r/eval_episodes.csv` |
+| `BLS`（$z_r$ 錨點） | — | 50.5 | 0.0 | 0.0 | 0.0 | 0.0 | `data/inputs/point_mass_maze/bls/z_r/eval_episodes.csv` |
+| `Frozen FB (z_goal)`（同次 BLS 執行） | — | 102.4 | 771.5 | 148.5 | 0.0 | 125.4 | `data/inputs/point_mass_maze/bls/z_goal/eval_episodes.csv` |
+| `BLS`（$z_{\text{goal}}$ 錨點） | — | 5.7 | 717.1 | 0.0 | 0.0 | 2.9 | `data/inputs/point_mass_maze/bls/z_goal/eval_episodes.csv` |
+| `CMA-ES (full-cov)`（select） | 760,000 | 945.6 | 810.7 | 600.2 | 524.1 | 705.5 | `data/inputs/point_mass_maze/cmaes_z/ft*`（10 seeds） |
+| `CMA-ES (full-cov)`（800k） | 800,000 | 935.0 | 801.6 | 480.1 | 543.2 | 672.4 | `data/inputs/point_mass_maze/cmaes_z/ft*`（10 seeds） |
+| `CEM`（select） | 720,000 | 939.6 | 790.5 | 36.0 | 314.1 | 552.3 | `data/inputs/point_mass_maze/cem_z/ft*`（10 seeds） |
+| `CEM`（800k） | 800,000 | 933.8 | 766.8 | 35.6 | 315.3 | 541.0 | `data/inputs/point_mass_maze/cem_z/ft*`（10 seeds） |
+
+註：BLS、`CMA-ES` 與 `CEM` 皆於 CPU 執行，且共享相同的 $z_r$ baseline（`quadruped` `538.8`、`point_mass_maze` `0.0`），因此可直接比較；`CMA-ES` 與 `CEM` 每任務使用 `800k` 環境互動步數，BLS 不使用任何環境互動；`select IQM` 係於評估種子（`5..24`）上挑選最佳步數，數值偏樂觀。

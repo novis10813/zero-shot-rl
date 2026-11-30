@@ -99,6 +99,7 @@ PYTHONPATH=.:tasks/T6.5-more-env uv run python -m analyze.summarize
 - `tasks/T6.5-more-env/data/summary_walker_bls.csv` 與 `summary_walker_bls.md`
 - `tasks/T6.5-more-env/data/summary_walker_bls_trace.csv` 與 `summary_walker_bls_trace.md`
 - `tasks/T6.5-more-env/data/summary_bls_ext.csv` 與 `summary_bls_ext.md`
+- `tasks/T6.5-more-env/data/summary_bls_vs_zsearch.csv` 與 `summary_bls_vs_zsearch.md`
 
 ## 測試
 

@@ -456,6 +456,93 @@ def to_markdown_bls_ext(df: pd.DataFrame) -> str:
     return "\n".join(lines) + "\n"
 
 
+def summarize_bls_vs_zsearch(inputs_dir: Path) -> pd.DataFrame:
+    """Compare BLS against Stage 1.5 CMA-ES and CEM (select step and 800k) on quadruped and maze."""
+    rows: List[Dict[str, object]] = []
+    for domain in ("quadruped", "point_mass_maze"):
+        tasks = list(DOMAIN_TASKS[domain])
+
+        def _append_row(method: str, step_label: str, task_vals: List[float], all_iqm: float, source: str) -> None:
+            row: Dict[str, object] = {
+                "domain": domain,
+                "method": method,
+                "step": step_label,
+                "all_task_iqm": all_iqm,
+                "source": source,
+            }
+            for i, task in enumerate(tasks):
+                row[f"task{i + 1}_name"] = task
+                row[f"task{i + 1}_iqm"] = task_vals[i]
+            rows.append(row)
+
+        anchors = ("z_r",) if domain == "quadruped" else ("z_r", "z_goal")
+        for anchor in anchors:
+            eval_csv = inputs_dir / domain / "bls" / anchor / "eval_episodes.csv"
+            if not eval_csv.exists():
+                continue
+            df_ev = pd.read_csv(eval_csv)
+            for m_key, m_label in (
+                (anchor, f"Frozen FB ({anchor})（同次 BLS 執行）"),
+                ("bls", f"BLS ({anchor} 錨點)"),
+            ):
+                t_vals = [
+                    float(iqm(df_ev[(df_ev["task"] == t) & (df_ev["method"] == m_key)]["return"].to_numpy(dtype=np.float64)))
+                    for t in tasks
+                ]
+                all_iqm = float(table6_aggregate(np.asarray(t_vals, dtype=np.float64).reshape(1, 1, len(tasks)))[0])
+                _append_row(m_label, "—", t_vals, all_iqm, str(eval_csv))
+
+        for cond, algo_label in (("cmaes_z", "CMA-ES (full-cov)"), ("cem_z", "CEM")):
+            seed_dirs = sorted((inputs_dir / domain / cond).glob("ft*"))
+            valid_dirs = [d for d in seed_dirs if (d / "table6.csv").exists()]
+            if not valid_dirs:
+                continue
+            runs = [pd.read_csv(d / "table6.csv").set_index("step")[tasks] for d in valid_dirs]
+            steps = runs[0].index
+            arr = np.stack([r.to_numpy(dtype=np.float64) for r in runs])
+            per_step = table6_aggregate(arr)
+            best = int(np.argmax(per_step))
+            src = f"data/inputs/{domain}/{cond}/ft* (10 seeds)"
+            _append_row(
+                f"{algo_label} (select)",
+                f"{int(steps[best]):,}",
+                [float(arr[:, best, i].mean()) for i in range(len(tasks))],
+                float(per_step[best]),
+                src,
+            )
+            _append_row(
+                f"{algo_label} (800k)",
+                f"{int(steps[-1]):,}",
+                [float(arr[:, -1, i].mean()) for i in range(len(tasks))],
+                float(per_step[-1]),
+                src,
+            )
+    return pd.DataFrame(rows)
+
+
+def to_markdown_bls_vs_zsearch(df: pd.DataFrame) -> str:
+    """Format BLS vs CMA-ES/CEM comparison DataFrame as per-domain Markdown tables."""
+    sections: List[str] = []
+    for domain in ("quadruped", "point_mass_maze"):
+        sub = df[df["domain"] == domain]
+        if sub.empty:
+            continue
+        tasks = list(DOMAIN_TASKS[domain])
+        lines = [
+            f"### {domain}",
+            "",
+            "| Method | Step | " + " | ".join(tasks) + " | All-task IQM | Source |",
+            "|---|---:|" + "|".join("---:" for _ in tasks) + "|---:|---|",
+        ]
+        for _, r in sub.iterrows():
+            t_vals = " | ".join(f"{r[f'task{i + 1}_iqm']:.1f}" for i in range(len(tasks)))
+            lines.append(
+                f"| {r['method']} | {r['step']} | {t_vals} | {r['all_task_iqm']:.1f} | {r['source']} |"
+            )
+        sections.append("\n".join(lines))
+    return "\n\n".join(sections) + ("\n" if sections else "")
+
+
 def to_markdown_walker_bls(df: pd.DataFrame) -> str:
     """Format clean Walker BLS summary DataFrame as a Markdown table."""
     lines = [
@@ -556,6 +643,15 @@ def main() -> None:
         (args.out_dir / "summary_bls_ext.md").write_text(to_markdown_bls_ext(df_bls_ext))
         print("=== Quadruped & Maze BLS ===")
         print(to_markdown_bls_ext(df_bls_ext))
+
+    df_bls_cmp = summarize_bls_vs_zsearch(args.inputs_dir)
+    if not df_bls_cmp.empty:
+        df_bls_cmp.to_csv(args.out_dir / "summary_bls_vs_zsearch.csv", index=False)
+        (args.out_dir / "summary_bls_vs_zsearch.md").write_text(
+            to_markdown_bls_vs_zsearch(df_bls_cmp)
+        )
+        print("=== BLS vs Stage 1.5 z-search ===")
+        print(to_markdown_bls_vs_zsearch(df_bls_cmp))
 
 
 if __name__ == "__main__":
