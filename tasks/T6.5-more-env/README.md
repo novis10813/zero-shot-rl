@@ -180,6 +180,35 @@ PYTHONPATH=. uv run python -m analysis.table6_aggregate \
 # 或以 analyze/summarize.py 第一階段邏輯彙整選出最佳步數與 seed
 ```
 
+### DiCOS Slurm 執行（V100 cu126 與 A100/B6000 cu128）
+
+`uv.lock` 鎖定 `torch==2.7.1+cu128`（支援 `sm_75..sm_120`），不支援 V100（`sm_70`）。因此 V100 任務於執行期改用預先打包的同版本 `torch==2.7.1+cu126` 環境（`$BASE/zsrl-env-cu126.tar`），A100 / B6000 仍使用 `uv sync --frozen` 的 `cu128` 環境。
+
+1. 從本機 repo 打包程式碼並寫入 `COMMIT` 檔送至 DiCOS（`BASE=/ceph/work/IDLAB/zhizhongz895253`）：
+
+```bash
+COMMIT=$(git rev-parse HEAD)
+git archive --format=tar "$COMMIT" | ssh dicos "mkdir -p $BASE/zsrl-t65/code && tar -x -C $BASE/zsrl-t65/code && echo $COMMIT > $BASE/zsrl-t65/code/COMMIT"
+```
+
+2. 於 DiCOS 的 `$BASE/zsrl-t65` 先建置並煙霧測試 `cu126` 環境，再提交 15 個任務的 array job：
+
+```bash
+cd /ceph/work/IDLAB/zhizhongz895253/zsrl-t65
+mkdir -p logs
+sbatch code/tasks/T6.5-more-env/dicos/build_env_cu126_smoke.sbatch
+# 確認 smoke job 成功後再送 15-task array（3 domains x 5 seeds）
+sbatch code/tasks/T6.5-more-env/dicos/run_train_soft_fb_dicos.sh
+```
+
+3. 實驗完成後取回 log 與各任務 checkpoint（`runs/*/agents/soft_fb/saved_models/`）進行階段 1 挑選：
+
+```bash
+rsync -av dicos:/ceph/work/IDLAB/zhizhongz895253/zsrl-t65/logs/soft_fb_*.log ./logs_soft_fb/
+rsync -av --include="*/" --include="agents/soft_fb/saved_models/**" --exclude="*" \
+  dicos:/ceph/work/IDLAB/zhizhongz895253/zsrl-t65/runs/ ./runs_soft_fb/
+```
+
 ### 實作選擇與限制
 
 1. **繼承 `FB` 類別介面（`agents/soft_fb/agent.py`）**：`SoftFB` 繼承 `FB` 並覆寫建構子（直接呼叫 `AbstractAgent.__init__` 以免配置未使用的 `FB` 網路），使 `OfflineRLWorkspace`、`zero_shot_rl/finetune/anfis_updaters.py` 的 `evaluate_zs` 及所有 `isinstance(agent, FB)` 檢查皆可無須修改即相容運作。
