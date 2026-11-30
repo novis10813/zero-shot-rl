@@ -32,12 +32,11 @@ T6.2 已證明在 Walker 的 OOD 動力學偏移下，於 800,000 步預算內�
 - **預期結果 3（第二階段 $z$ 與 ANFIS 搜尋空間比較，尚未進行）**：第二階段實驗尚未執行。
 - **預期結果 4（階段 1.5 Clean 環境 $z$ 搜尋，部分符合預期）**：
   - 在 `point_mass_maze`（完整 10 seeds）上，三種演算法皆從 `0.0` 的 $z_r$ 起點大幅提升，並全部超越上游標準 $z_{\text{goal}}$（`240.8`），`select IQM` 分別達 `CMA-ES` `705.5`、`CEM` `552.3`、`LoLA` `463.1`，且相對提升幅度遠大於 `quadruped`；但演算法排序為 `CMA-ES > CEM > LoLA`，**`LoLA` 低於 `CEM`（與預期不符）**，`LoLA` 在起點為 `0.0` 的 `reach_bottom_right` 任務維持 `0.0`（**推測**：因起點無獎勵而無法取得梯度訊號，此解釋尚未經實驗驗證）。
-  - 在 `quadruped`（僅部分 seeds）上，三者 `select IQM` 皆高於各自的 $z_r$ baseline（`CMA-ES` `811.3` vs `538.8`、`CEM` `818.6` vs `538.8`、`LoLA` `779.9` vs `697.6`），因樣本數少且未配對，演算法排序尚待補齊確認。
+  - 在 `quadruped`（完整 10 seeds）上，三者 `select IQM` 皆高於各自的 $z_r$ baseline（`CMA-ES` `798.6` vs `538.8`、`CEM` `796.5` vs `538.8`、`LoLA` `768.8` vs `697.6`）；依 `select IQM` 排序為 `CMA-ES (full-cov) ≈ CEM > LoLA`（`CMA-ES` 與 `CEM` 僅差 `2.1`），**`LoLA` 最低且 `CMA-ES` 與 `CEM` 幾乎相當，不符合 `CMA-ES` 與 `LoLA` 皆優於 `CEM` 的預期**。
 - **預期結果 5（BLS，尚未進行）**：尚未執行。
 - **限制**：
-  - `quadruped` 階段 1.5 目前僅完成部分 seeds（`CMA-ES` 3 個、`CEM` 2 個、`LoLA` 5 個）且跨演算法未配對，尚不足以比較演算法排序。
-  - `quadruped` 同一凍結 checkpoint 的 zero-shot $z_r$ baseline 在 CPU（`CMA-ES`、`CEM`：`538.8`）與 GPU（`LoLA`：`697.6`）評估結果不同。
-  - `select IQM` 在評估種子（`5..24`）上挑選最佳評估步數，數值偏樂觀（例如 `quadruped` 的 `LoLA` 於 800k 步降至 `688.4`，低於其 GPU baseline `697.6`）。
+  - `quadruped` 三種演算法雖使用相同微調 seeds（`1000..1090`），但執行裝置不同：同一凍結 checkpoint 的 zero-shot $z_r$ baseline 在 CPU（`CMA-ES`、`CEM`：`538.8`）與 GPU（`LoLA`：`697.6`）評估結果不同。
+  - `select IQM` 在評估種子（`5..24`）上挑選最佳評估步數，數值偏樂觀（例如 `quadruped` 的 `LoLA` 由 `select IQM` `768.8` 降至 `800k` 步的 `720.2`，`CMA-ES` 與 `CEM` 亦分別由 `798.6`、`796.5` 降至 `790.6`、`788.3`）。
   - **推測**：`point_mass_maze` 上 $z_r$（`0.0`）遠低於 $z_{\text{goal}}$（`240.8`），可能是因為目標有效半徑極小，導致 RND 資料集中落入目標區的樣本稀疏且多帶有非零速度，使 reward-weighted 平均後的 $z_r$ 偏離靜止目標對應的 $z_{\text{goal}}$（此解釋尚未經實驗驗證）。
 
 ## 結果
@@ -63,12 +62,12 @@ T6.2 已證明在 Walker 的 OOD 動力學偏移下，於 800,000 步預算內�
 | `point_mass_maze` | `CMA-ES (full-cov)` | 10 | 0.0 | 240.8 | 705.5 | 672.4 |
 | `point_mass_maze` | `CEM` | 10 | 0.0 | 240.8 | 552.3 | 541.0 |
 | `point_mass_maze` | `LoLA` | 10 | 0.0 | 240.8 | 463.1 | 463.1 |
-| `quadruped` | `CMA-ES (full-cov)` | 3 | 538.8 | — | 811.3 | 789.0 |
-| `quadruped` | `CEM` | 2 | 538.8 | — | 818.6 | 812.2 |
-| `quadruped` | `LoLA` | 5 | 697.6 | — | 779.9 | 688.4 |
+| `quadruped` | `CMA-ES (full-cov)` | 10 | 538.8 | — | 798.6 | 790.6 |
+| `quadruped` | `CEM` | 10 | 538.8 | — | 796.5 | 788.3 |
+| `quadruped` | `LoLA` | 10 | 697.6 | — | 768.8 | 720.2 |
 
 所有微調皆從 $z_r$ 開始；數值均為全任務 IQM（`analysis.table6_aggregate`）。
 
 - `point_mass_maze` 上三種演算法均大幅超越 $z_r$（`0.0`）與 $z_{\text{goal}}$（`240.8`），排序為 `CMA-ES (full-cov)` > `CEM` > `LoLA`。
-- `quadruped` 上三種演算法的 `select IQM` 均高於各自環境下的 $z_r$ baseline，但 `LoLA` 在 800k 步時降至 `688.4`。
-- `quadruped` 目前 seed 數少且未配對，跨演算法比較須待 10 seeds 收齊後再定。
+- `quadruped` 上三種演算法的 `select IQM` 均高於各自環境下的 $z_r$ baseline，其中 `LoLA` 在 800k 步時降至 `720.2`。
+- `quadruped` 完整 10 seeds 下，依 `select IQM` 排序為 `CMA-ES (full-cov)` ≈ `CEM` > `LoLA`（`798.6` vs `796.5` vs `768.8`）。
