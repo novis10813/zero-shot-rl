@@ -1819,10 +1819,22 @@ class OptiBfmUpdater:
         self.cfg = cfg
         self.mode = mode
 
-    def _sync_latent_from_belief(self, latent_param: DirectZLatent, belief_mean: torch.Tensor) -> None:
+    def _sync_latent_from_belief(
+        self,
+        latent_param: DirectZLatent,
+        belief_mean: torch.Tensor,
+        acting_w: Optional[torch.Tensor] = None,
+    ) -> str:
         vec = belief_mean.reshape(-1)
         if float(vec.norm().item()) > 1e-8:
             latent_param.set_flat_params(vec.to(dtype=latent_param.raw_z.dtype))
+            return "mean"
+        if acting_w is not None:
+            w_vec = acting_w.reshape(-1)
+            if float(w_vec.norm().item()) > 1e-8:
+                latent_param.set_flat_params(w_vec.to(dtype=latent_param.raw_z.dtype))
+                return "acting_w"
+        return "z_r"
 
     def run(
         self,
@@ -1886,10 +1898,26 @@ class OptiBfmUpdater:
         scheduler = EvalScheduler.from_budget(max_env_steps, eval_every_env_steps, eval_callback, start_step=0)
         scheduler.trigger_due(0)
 
+        with torch.no_grad():
+            init_cos = float(F.cosine_similarity(latent_param.compute_z().unsqueeze(0), z_r.unsqueeze(0)).item())
         env = make_domain_env(domain, int(seed) + train_seed_offset, dynamics=dynamics)
-        train_rows: List[Dict[str, Any]] = []
+        train_rows: List[Dict[str, Any]] = [{
+            "task": task,
+            "step": 0,
+            "env_steps": 0,
+            "mean_return": float("nan"),
+            "std_return": float("nan"),
+            "max_return": float("nan"),
+            "cos_to_zr": init_cos,
+            "loss": float("nan"),
+            "critic_loss": float("nan"),
+            "sigma_mean": float("nan"),
+            "eval_z_source": "z_r",
+        }]
         env_steps = 0
         episode = 0
+        last_w: Optional[torch.Tensor] = None
+        last_z_source = "z_r"
         try:
             while env_steps < max_env_steps:
                 ts = env.reset()
@@ -1899,6 +1927,7 @@ class OptiBfmUpdater:
                 for _ in range(ep_len):
                     s = torch.as_tensor(obs, dtype=torch.float32, device=device).unsqueeze(0)
                     w = selector.choose(s).to(device)
+                    last_w = w[0].detach()
                     a = fb_model.policy(s, w)[0].cpu().numpy()
                     ts_next = env.step(a)
                     obs = ts_next.observation["observations"]
@@ -1908,10 +1937,10 @@ class OptiBfmUpdater:
                     selector.observe(phi, torch.tensor([r], dtype=torch.float64, device=device))
                     env_steps += 1
                     if scheduler._next_idx < len(scheduler.milestones) and scheduler.milestones[scheduler._next_idx] <= env_steps:
-                        self._sync_latent_from_belief(latent_param, selector.belief.mean[0])
+                        last_z_source = self._sync_latent_from_belief(latent_param, selector.belief.mean[0], last_w)
                         scheduler.trigger_due(env_steps)
 
-                self._sync_latent_from_belief(latent_param, selector.belief.mean[0])
+                last_z_source = self._sync_latent_from_belief(latent_param, selector.belief.mean[0], last_w)
                 episode += 1
                 with torch.no_grad():
                     mu_z = latent_param.compute_z()
@@ -1927,11 +1956,12 @@ class OptiBfmUpdater:
                     "loss": float("nan"),
                     "critic_loss": float("nan"),
                     "sigma_mean": float("nan"),
+                    "eval_z_source": last_z_source,
                 })
         finally:
             env.close()
 
-        self._sync_latent_from_belief(latent_param, selector.belief.mean[0])
+        self._sync_latent_from_belief(latent_param, selector.belief.mean[0], last_w)
         scheduler.finalize(env_steps)
         return train_rows
 

@@ -1,7 +1,10 @@
 """CPU unit tests for OpTI-BFM (optibfm / optibfm_ts) in zero_shot_rl.finetune.anfis_z."""
 
 import csv
+import importlib.util
 import inspect
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -16,9 +19,10 @@ import zero_shot_rl.finetune.anfis_z as anfis_z
 import zero_shot_rl.online.fb as online_fb
 from agents.fb.agent import FB
 from zero_shot_rl.env.sensors import DOMAIN_TASKS
-from zero_shot_rl.finetune.anfis_updaters import TRAIN_FIELDS, DirectZLatent, build_updater
+from zero_shot_rl.env.walker import policy as walker_policy
+from zero_shot_rl.finetune.anfis_updaters import TRAIN_FIELDS, DirectZLatent, build_updater, project_sphere
 from zero_shot_rl.finetune.anfis_z import load_config, main as anfis_z_main, train_task
-from zero_shot_rl.online.fb import FBModel
+from zero_shot_rl.online.fb import FBModel, deterministic_policy
 
 
 class _FakeFBModule:
@@ -120,6 +124,17 @@ class TestFBModelNoWalkerDep(unittest.TestCase):
             self.assertEqual(model.policy(obs, w).shape, (2, act_dim))
             self.assertEqual(model.psi(obs, w_cand).shape, (2, 4, 2, z_dim))
 
+    def test_deterministic_policy_matches_walker_policy(self):
+        class _UnclampedActorAgent:
+            def actor(self, obs, z, std, sample=False):
+                # Return values both inside and outside [-1, 1] to verify identical clamping
+                return (obs[:, :4] * 2.0 + z[:, :4] * 0.5), (std, sample)
+
+        agent = _UnclampedActorAgent()
+        obs = torch.tensor([[0.1, -0.8, 1.2, -0.3], [0.9, 0.2, -1.5, 0.0]], dtype=torch.float32)
+        z = torch.tensor([[0.5, 0.5, -1.0, 2.0], [-2.0, 0.1, 0.4, -0.5]], dtype=torch.float32)
+        torch.testing.assert_close(deterministic_policy(agent, obs, z), walker_policy(agent, obs, z))
+
 
 class TestOptiBfmUpdaterAndAnfisZ(unittest.TestCase):
     def _cfg(self, algo="optibfm", domain="walker", init="prior", max_steps=15, eval_every=5, ep_steps=6):
@@ -149,13 +164,31 @@ class TestOptiBfmUpdaterAndAnfisZ(unittest.TestCase):
                 reward_fn = lambda p: float(p.step_count)  # noqa: E731
 
                 seen_eval_zs = []
+                captured_selectors = []
+                expected_milestone_zs = []
+
+                orig_ucb = updaters.UCB
+                orig_ts = updaters.TS
+
+                def spy_selector(cls):
+                    def _factory(*args, **kwargs):
+                        inst = cls(*args, **kwargs)
+                        captured_selectors.append(inst)
+                        return inst
+                    return _factory
 
                 def fake_eval_zs(ag, zs, env_seeds, rfn, domain="walker", dynamics=None, steps=None):
                     seen_eval_zs.append(zs[0].detach().clone())
+                    if len(seen_eval_zs) >= 3:
+                        # For milestones > 0 (calls 2, 3, 4 after baseline & step 0), record sqrt(d)*mean/||mean||
+                        mean = captured_selectors[0].belief.mean[0].float()
+                        expected_milestone_zs.append(project_sphere(mean).detach().clone())
                     return np.full((zs.shape[0], len(env_seeds)), 10.0)
 
                 with (
                     tempfile.TemporaryDirectory() as tmp,
+                    patch.object(updaters, "UCB", side_effect=spy_selector(orig_ucb)),
+                    patch.object(updaters, "TS", side_effect=spy_selector(orig_ts)),
                     patch.object(anfis_z, "evaluate_zs", side_effect=fake_eval_zs),
                     patch.object(updaters, "make_domain_env", side_effect=lambda d, s, dynamics=None: _FakeEnv(obs_dim, s)),
                 ):
@@ -175,13 +208,150 @@ class TestOptiBfmUpdaterAndAnfisZ(unittest.TestCase):
                         fb_model=fb_model,
                     )
 
-                # Step counts: 6 + 6 + 3 = 15
-                self.assertEqual([r["env_steps"] for r in res["train_rows"]], [6, 12, 15])
+                # Step counts: step 0 + episodes 6, 12, 15
+                self.assertEqual([r["env_steps"] for r in res["train_rows"]], [0, 6, 12, 15])
+                self.assertEqual([r["eval_z_source"] for r in res["train_rows"]], ["z_r", "mean", "mean", "mean"])
                 self.assertEqual(sorted(res["iqm_by_step"].keys()), [0, 5, 10, 15])
-                # baseline_zs + 4 milestones (0, 5, 10, 15) = 5 calls; milestone 5..15 differ from step-0 z_r
+                # baseline_zs + 4 milestones (0, 5, 10, 15) = 5 calls; step 0 == z_r, steps 5..15 == sqrt(d)*mean/||mean||
                 self.assertEqual(len(seen_eval_zs), 5)
-                torch.testing.assert_close(seen_eval_zs[1], seen_eval_zs[0])  # step 0 == z_r
-                self.assertFalse(torch.allclose(seen_eval_zs[2], seen_eval_zs[0]))  # step 5 uses belief mean
+                torch.testing.assert_close(seen_eval_zs[1], seen_eval_zs[0])
+                for got_z, exp_z in zip(seen_eval_zs[2:], expected_milestone_zs):
+                    torch.testing.assert_close(got_z, exp_z, atol=1e-5, rtol=1e-5)
+
+    def test_zero_rewards_prior_evaluates_acting_w_and_records_source(self):
+        obs_dim, act_dim, z_dim = 24, 6, 50
+        for algo in ("optibfm", "optibfm_ts"):
+            agent = _FakeFBAgent(obs_dim=obs_dim, act_dim=act_dim, z_dim=z_dim)
+            fb_model = FBModel(agent, torch.randn(256, obs_dim))
+            cfg = self._cfg(algo=algo, domain="walker", init="prior", max_steps=10, eval_every=5, ep_steps=5)
+            backward_repr = agent.FB.backward_representation(torch.randn(16, obs_dim))
+            target_rewards = torch.ones(16, 1)
+
+            seen_eval_zs = []
+            chosen_ws = []
+
+            orig_cls = updaters.UCB if algo == "optibfm" else updaters.TS
+
+            def spy_selector(*args, **kwargs):
+                inst = orig_cls(*args, **kwargs)
+                orig_choose = inst.choose
+
+                def wrapped_choose(obs):
+                    w = orig_choose(obs)
+                    chosen_ws.append(w[0].detach().clone())
+                    return w
+
+                inst.choose = wrapped_choose
+                return inst
+
+            expected_acting_zs = []
+
+            def fake_eval_zs(ag, zs, env_seeds, rfn, domain="walker", dynamics=None, steps=None):
+                seen_eval_zs.append(zs[0].detach().clone())
+                if len(seen_eval_zs) >= 3:
+                    expected_acting_zs.append(project_sphere(chosen_ws[-1].float()).detach().clone())
+                return np.full((zs.shape[0], len(env_seeds)), 1.0)
+
+            with (
+                tempfile.TemporaryDirectory() as tmp,
+                patch.object(updaters, "UCB" if algo == "optibfm" else "TS", side_effect=spy_selector),
+                patch.object(anfis_z, "evaluate_zs", side_effect=fake_eval_zs),
+                patch.object(updaters, "make_domain_env", side_effect=lambda d, s, dynamics=None: _FakeEnv(obs_dim, s)),
+            ):
+                res = train_task(
+                    task="stand",
+                    task_index=0,
+                    domain="walker",
+                    agent=agent,
+                    features=None,
+                    backward_repr=backward_repr,
+                    target_rewards=target_rewards,
+                    reward_fn=lambda p: 0.0,
+                    cfg=cfg,
+                    dynamics=None,
+                    out_dir=Path(tmp),
+                    device=torch.device("cpu"),
+                    fb_model=fb_model,
+                )
+
+            self.assertEqual([r["eval_z_source"] for r in res["train_rows"]], ["z_r", "acting_w", "acting_w"])
+            self.assertEqual(len(seen_eval_zs), 4)
+            torch.testing.assert_close(seen_eval_zs[1], seen_eval_zs[0])  # step 0 == z_r
+            for got_z, exp_z in zip(seen_eval_zs[2:], expected_acting_zs):
+                torch.testing.assert_close(got_z, exp_z, atol=1e-5, rtol=1e-5)
+                self.assertFalse(torch.allclose(got_z, seen_eval_zs[0]))
+
+    def test_s_s_prime_r_alignment(self):
+        obs_dim, act_dim, z_dim = 24, 6, 50
+        agent = _FakeFBAgent(obs_dim=obs_dim, act_dim=act_dim, z_dim=z_dim)
+        fb_model = FBModel(agent, torch.randn(256, obs_dim))
+        z_r = torch.nn.functional.normalize(torch.randn(z_dim), dim=-1) * np.sqrt(z_dim)
+
+        class _SequenceEnv:
+            def __init__(self):
+                self.physics = SimpleNamespace(step_count=0)
+
+            def reset(self):
+                self.physics.step_count = 0
+                obs = np.full(obs_dim, 0.0, dtype=np.float32)
+                return SimpleNamespace(observation={"observations": obs}, last=lambda: False)
+
+            def step(self, action):
+                self.physics.step_count += 1
+                obs = np.full(obs_dim, float(self.physics.step_count), dtype=np.float32)
+                return SimpleNamespace(observation={"observations": obs}, last=lambda: False)
+
+            def close(self):
+                pass
+
+        chosen_obs, observed_phis, observed_rs = [], [], []
+        orig_ucb = updaters.UCB
+
+        def spy_ucb(*args, **kwargs):
+            inst = orig_ucb(*args, **kwargs)
+            orig_choose, orig_observe = inst.choose, inst.observe
+
+            def wrapped_choose(obs):
+                chosen_obs.append(obs.detach().clone())
+                return orig_choose(obs)
+
+            def wrapped_observe(phi, r):
+                observed_phis.append(phi.detach().clone())
+                observed_rs.append(float(r[0].item()))
+                return orig_observe(phi, r)
+
+            inst.choose = wrapped_choose
+            inst.observe = wrapped_observe
+            return inst
+
+        cfg = self._cfg(algo="optibfm", domain="walker", max_steps=5, eval_every=5, ep_steps=5)
+        updater = build_updater("optibfm", cfg)
+        with (
+            patch.object(updaters, "UCB", side_effect=spy_ucb),
+            patch.object(updaters, "make_domain_env", return_value=_SequenceEnv()),
+        ):
+            updater.run(
+                task="stand",
+                domain="walker",
+                agent=agent,
+                latent_param=DirectZLatent(z_dim=z_dim, init_z=z_r),
+                z_r=z_r,
+                w_r=z_r,
+                reward_fn=lambda p: float(p.step_count * 10),
+                dynamics=None,
+                seed=0,
+                eval_callback=lambda steps: None,
+                budget_cfg={"max_env_steps": 5, "eval_every_env_steps": 5},
+                device=torch.device("cpu"),
+                fb_model=fb_model,
+            )
+
+        for k in range(5):
+            # Step k+1 acts on s_k (= k) and observes (phi(s_{k+1}), r(s_{k+1}))
+            torch.testing.assert_close(chosen_obs[k], torch.full((1, obs_dim), float(k)))
+            expected_phi = fb_model.phi(torch.full((1, obs_dim), float(k + 1)))
+            torch.testing.assert_close(observed_phis[k], expected_phi)
+            self.assertEqual(observed_rs[k], float((k + 1) * 10))
 
     def test_init_prior_vs_zr(self):
         obs_dim, act_dim, z_dim = 24, 6, 50
@@ -292,10 +462,57 @@ class TestOptiBfmUpdaterAndAnfisZ(unittest.TestCase):
 
             with open(out_opti / "train.csv") as f:
                 reader = csv.DictReader(f)
-                self.assertEqual(reader.fieldnames, list(TRAIN_FIELDS))
+                self.assertEqual(reader.fieldnames, [*TRAIN_FIELDS, "eval_z_source"])
 
             self.assertTrue((out_opti / "models" / "stand_final.pt").exists())
             self.assertTrue((out_opti / "models" / "stand_best.pt").exists())
+
+            # Compare cmaes outputs (table6.csv and train.csv) value-for-value against pre-OpTI-BFM commit 1bbbf36
+            out_cma_base = Path(tmp) / "out_cma_1bbbf36"
+            base_updaters_src = subprocess.check_output(
+                ["git", "show", "1bbbf36:zero_shot_rl/finetune/anfis_updaters.py"], text=True
+            )
+            base_z_src = subprocess.check_output(
+                ["git", "show", "1bbbf36:zero_shot_rl/finetune/anfis_z.py"], text=True
+            )
+            spec_u = importlib.util.spec_from_loader("base_anfis_updaters_1bbbf36", loader=None)
+            base_u = importlib.util.module_from_spec(spec_u)
+            exec(compile(base_updaters_src, "1bbbf36:anfis_updaters.py", "exec"), base_u.__dict__)
+
+            spec_z = importlib.util.spec_from_loader("base_anfis_z_1bbbf36", loader=None)
+            base_z = importlib.util.module_from_spec(spec_z)
+            with patch.dict(sys.modules, {"zero_shot_rl.finetune.anfis_updaters": base_u}):
+                exec(compile(base_z_src, "1bbbf36:anfis_z.py", "exec"), base_z.__dict__)
+
+            argv_base = [
+                "anfis_z",
+                "--algo", "cmaes",
+                "--param", "z",
+                "--config", "tasks/T6.5-more-env/configs/cmaes_z_quadruped.yaml",
+                "--checkpoint", str(ckpt),
+                "--dataset_path", str(dset),
+                "--tasks", "stand",
+                "--max_env_steps", "10",
+                "--eval_every_env_steps", "5",
+                "--out_dir", str(out_cma_base),
+                "--device", "cpu",
+            ]
+            with (
+                patch("sys.argv", argv_base),
+                patch.object(base_z, "load_agent", return_value=agent),
+                patch.object(base_z, "collect_reference_set", return_value=(obs_ref, None, rew_ref, reward_fns)),
+                patch.object(base_z, "evaluate_zs", return_value=np.ones((1, 20))),
+                patch.object(base_u, "evaluate_zs_with_steps", side_effect=lambda ag, zs, *a, **kw: (np.ones((zs.shape[0], 1)), 5)),
+                patch.object(base_u, "make_domain_env", side_effect=lambda d, s, dynamics=None: _FakeEnv(obs_dim, s)),
+            ):
+                base_z.main()
+
+            for csv_name in ("table6.csv", "baseline_table6.csv", "train.csv", "eval_episodes.csv"):
+                self.assertEqual(
+                    (out_cma1 / csv_name).read_text(),
+                    (out_cma_base / csv_name).read_text(),
+                    f"cmaes {csv_name} changed vs 1bbbf36",
+                )
 
 
 if __name__ == "__main__":

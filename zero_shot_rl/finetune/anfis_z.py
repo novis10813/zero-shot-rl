@@ -1019,8 +1019,11 @@ def main():
         write_table6_csv(tmp, tasks, iqm_per_task)
     write_table6_csv(out_dir / "baseline_table6.csv", tasks, baseline_per_task)
 
+    train_fields = list(TRAIN_FIELDS)
+    if algo in ("optibfm", "optibfm_ts"):
+        train_fields.append("eval_z_source")
     with open(out_dir / "train.csv", "w", newline="") as f:
-        writer = csv.DictWriter(f, fieldnames=list(TRAIN_FIELDS))
+        writer = csv.DictWriter(f, fieldnames=train_fields)
         writer.writeheader()
         writer.writerows(all_train_rows)
 
