@@ -6,7 +6,7 @@ Usage (repo root):
 
 from argparse import ArgumentParser
 from pathlib import Path
-from typing import Dict, List, Tuple
+from typing import Dict, List, Sequence, Tuple, Union
 
 import numpy as np
 import pandas as pd
@@ -34,6 +34,15 @@ ALGO_ORDER: Tuple[Tuple[str, str], ...] = (
     ("lola_z", "LoLA"),
     ("rela_z", "ReLA"),
 )
+
+
+def select_best_step(per_step: np.ndarray, steps: Union[pd.Index, np.ndarray, Sequence[int]]) -> int:
+    """Return index of max per_step among steps > 0 (excludes unchanged step 0)."""
+    steps_arr = np.asarray(steps)
+    valid = np.flatnonzero(steps_arr > 0)
+    if valid.size == 0:
+        raise ValueError("No evaluation steps > 0 available for selection")
+    return int(valid[int(np.argmax(per_step[valid]))])
 
 
 def _load_stage1_runs(
@@ -134,7 +143,7 @@ def summarize_stage15(inputs_dir: Path) -> pd.DataFrame:
             )
             arr = np.stack([r.to_numpy(dtype=np.float64) for r in runs])  # [seeds, steps, tasks]
             per_step = table6_aggregate(arr)
-            best = int(np.argmax(per_step))
+            best = select_best_step(per_step, steps)
 
             base_runs = [
                 pd.read_csv(d / "baseline_table6.csv").set_index("step")[tasks]
@@ -327,9 +336,13 @@ def summarize_walker_bls(inputs_dir: Path) -> pd.DataFrame:
     valid_t61 = [d for d in t61_anfis_dirs if (d / "table6.csv").exists()]
     if valid_t61:
         runs = [pd.read_csv(d / "table6.csv").set_index("step")[list(WALKER_TASKS)] for d in valid_t61]
+        steps = runs[0].index
+        assert all(r.index.equals(steps) for r in runs), (
+            "T6.1 ANFIS runs must share eval steps"
+        )
         arr = np.stack([r.to_numpy(dtype=np.float64) for r in runs])  # [seeds, steps, tasks]
         per_step = table6_aggregate(arr)
-        best = int(np.argmax(per_step))
+        best = select_best_step(per_step, steps)
         rows.append({
             "method": "ANFIS-z (T6.1)",
             "source": "tasks/T6.1-ood-fuzzy/data/inputs/clean/baseline",
@@ -499,9 +512,12 @@ def summarize_bls_vs_zsearch(inputs_dir: Path) -> pd.DataFrame:
                 continue
             runs = [pd.read_csv(d / "table6.csv").set_index("step")[tasks] for d in valid_dirs]
             steps = runs[0].index
+            assert all(r.index.equals(steps) for r in runs), (
+                f"{domain}/{cond}: runs must share eval steps"
+            )
             arr = np.stack([r.to_numpy(dtype=np.float64) for r in runs])
             per_step = table6_aggregate(arr)
-            best = int(np.argmax(per_step))
+            best = select_best_step(per_step, steps)
             src = f"data/inputs/{domain}/{cond}/ft* (10 seeds)"
             _append_row(
                 f"{algo_label} (select)",

@@ -4,9 +4,12 @@ import tempfile
 import unittest
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 
 from analyze.summarize import (
+    select_best_step,
+    summarize_bls_vs_zsearch,
     summarize_maze_baselines,
     summarize_stage1,
     summarize_stage1_seeds,
@@ -135,6 +138,45 @@ class T65SummarizeTest(unittest.TestCase):
             md = to_markdown_maze_baselines(df)
             self.assertIn("| Zero-shot z_goal (upstream) |", md)
             self.assertIn("| Zero-shot z_r (CMA-ES (full-cov)) |", md)
+
+    def test_select_best_step_excludes_step0(self) -> None:
+        steps = pd.Index([0, 40000, 80000, 120000])
+        per_step = np.array([950.0, 400.0, 650.0, 500.0])
+        self.assertEqual(select_best_step(per_step, steps), 2)
+
+        with self.assertRaises(ValueError):
+            select_best_step(np.array([500.0]), pd.Index([0]))
+
+    def test_stage15_and_bls_vs_zsearch_exclude_step0(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            inputs_dir = Path(tmp)
+            for seed in (1000, 1010):
+                d = inputs_dir / "quadruped" / "cmaes_z" / f"ft{seed}"
+                d.mkdir(parents=True, exist_ok=True)
+                pd.DataFrame({
+                    "step": [0],
+                    "stand": [900.0],
+                    "jump": [900.0],
+                    "roll": [900.0],
+                    "roll_fast": [900.0],
+                }).to_csv(d / "baseline_table6.csv", index=False)
+                pd.DataFrame({
+                    "step": [0, 40000, 80000],
+                    "stand": [900.0, 700.0, 600.0],
+                    "jump": [900.0, 700.0, 600.0],
+                    "roll": [900.0, 700.0, 600.0],
+                    "roll_fast": [900.0, 700.0, 600.0],
+                }).to_csv(d / "table6.csv", index=False)
+
+            df15 = summarize_stage15(inputs_dir)
+            self.assertEqual(len(df15), 1)
+            self.assertEqual(int(df15.iloc[0]["selected_step"]), 40000)
+            self.assertAlmostEqual(float(df15.iloc[0]["select_iqm"]), 700.0, places=5)
+
+            df_cmp = summarize_bls_vs_zsearch(inputs_dir)
+            sel = df_cmp[df_cmp["method"] == "CMA-ES (full-cov) (select)"].iloc[0]
+            self.assertEqual(sel["step"], "40,000")
+            self.assertAlmostEqual(float(sel["all_task_iqm"]), 700.0, places=5)
 
 
 if __name__ == "__main__":
