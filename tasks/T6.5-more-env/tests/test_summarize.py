@@ -10,11 +10,15 @@ import pandas as pd
 from analyze.summarize import (
     select_best_step,
     summarize_bls_vs_zsearch,
+    summarize_frozen_fb_references,
     summarize_maze_baselines,
+    summarize_softfb_stage1,
+    summarize_softfb_stage1_seeds,
     summarize_stage1,
     summarize_stage1_seeds,
     summarize_stage15,
     to_markdown_maze_baselines,
+    to_markdown_softfb_stage1,
     to_markdown_stage1,
     to_markdown_stage1_seeds,
     to_markdown_stage15,
@@ -177,6 +181,57 @@ class T65SummarizeTest(unittest.TestCase):
             sel = df_cmp[df_cmp["method"] == "CMA-ES (full-cov) (select)"].iloc[0]
             self.assertEqual(sel["step"], "40,000")
             self.assertAlmostEqual(float(sel["all_task_iqm"]), 700.0, places=5)
+
+    def test_summarize_softfb_stage1_and_refs(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            sfb_dir = root / "softfb_train"
+            sfb_dir.mkdir(parents=True)
+            # Walker: seed 4 at step 580000 wins (IQM = 400.0 vs seed 0 = 200.0).
+            pd.DataFrame({
+                "step": [0, 580000, 1000000],
+                "stand": [10.0, 200.0, 50.0],
+                "walk": [10.0, 200.0, 50.0],
+                "run": [10.0, 200.0, 50.0],
+                "flip": [10.0, 200.0, 50.0],
+            }).to_csv(sfb_dir / "eval_soft_fb_walker_s0.csv", index=False)
+            pd.DataFrame({
+                "step": [0, 580000, 1000000],
+                "stand": [10.0, 400.0, 50.0],
+                "walk": [10.0, 400.0, 50.0],
+                "run": [10.0, 400.0, 50.0],
+                "flip": [10.0, 400.0, 50.0],
+            }).to_csv(sfb_dir / "eval_soft_fb_walker_s4.csv", index=False)
+
+            inputs_dir = root / "inputs"
+            bls_dir = inputs_dir / "walker" / "bls" / "main"
+            bls_dir.mkdir(parents=True)
+            pd.DataFrame([
+                {"task": t, "method": "z_r", "episode_seed": 5, "return": 350.0}
+                for t in ("stand", "walk", "run", "flip")
+            ]).to_csv(bls_dir / "eval_episodes.csv", index=False)
+
+            df = summarize_softfb_stage1(sfb_dir, inputs_dir=inputs_dir, t61_inputs_dir=None)
+            self.assertEqual(len(df), 1)
+            row = df.iloc[0]
+            self.assertEqual(row["domain"], "walker")
+            self.assertEqual(int(row["selected_step"]), 580000)
+            self.assertEqual(int(row["best_seed"]), 4)
+            self.assertAlmostEqual(float(row["best_seed_iqm"]), 400.0, places=5)
+            self.assertIn("soft_fb_walker_s4", str(row["dicos_checkpoint_path"]))
+            self.assertTrue(str(row["dicos_checkpoint_path"]).endswith("/580000.pt"))
+            self.assertAlmostEqual(float(row["frozen_fb_zr_iqm"]), 350.0, places=5)
+
+            refs = summarize_frozen_fb_references(inputs_dir, t61_inputs_dir=None)
+            self.assertEqual(len(refs), 1)
+            self.assertEqual(refs.iloc[0]["device"], "idlab1 GPU0 (cuda)")
+
+            seeds_df = summarize_softfb_stage1_seeds(sfb_dir)
+            self.assertEqual(len(seeds_df), 2)
+            md = to_markdown_softfb_stage1(df, df_refs=refs, df_seeds=seeds_df)
+            self.assertIn("## Soft FB Stage-1 Selection", md)
+            self.assertIn("## Frozen FB (z_r) References", md)
+            self.assertIn("| walker | 2 | 580,000 |", md)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,18 @@
+# Frozen Soft FB (z_r) evaluation config for quadruped (20 eval envs, seeds 5..24).
+# Matches Stage 1.5 Frozen FB (z_r) reference protocol via `zero_shot_rl.finetune.anfis_z --eval_zr_only`.
+
+param: z
+
+anfis:
+  domain: quadruped
+
+reference:
+  dataset_transitions: 100000
+  z_inference_steps: 10000
+  seed: 42
+  discount: 0.98
+
+eval:
+  tasks: null                  # resolves to [stand, jump, roll, roll_fast]
+  eval_episodes: 20            # 20 shared eval envs (seeds 5..24)
+  eval_seed_start: 5

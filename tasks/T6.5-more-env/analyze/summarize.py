@@ -6,7 +6,7 @@ Usage (repo root):
 
 from argparse import ArgumentParser
 from pathlib import Path
-from typing import Dict, List, Sequence, Tuple, Union
+from typing import Dict, List, Optional, Sequence, Tuple, Union
 
 import numpy as np
 import pandas as pd
@@ -28,6 +28,31 @@ DOMAIN_ORDER: Tuple[str, ...] = ("point_mass_maze", "quadruped")
 
 WALKER_TASKS: Tuple[str, ...] = ("stand", "walk", "run", "flip")
 
+SOFTFB_DOMAIN_ORDER: Tuple[str, ...] = ("walker", "quadruped", "point_mass_maze")
+ALL_DOMAIN_TASKS: Dict[str, Tuple[str, ...]] = {
+    "walker": WALKER_TASKS,
+    **DOMAIN_TASKS,
+}
+
+# Exact DiCOS model directories recorded in /tmp/orchestrator/softfb-logs/soft_fb_<domain>_s<seed>.log.
+DICOS_SOFTFB_MODEL_DIRS: Dict[Tuple[str, int], str] = {
+    ("walker", 0): "/ceph/sharedfs/work/IDLAB/zhizhongz895253/zsrl-t65/runs/soft_fb_walker_s0/agents/soft_fb/saved_models/local-run-Y-11-30-08-25-18",
+    ("walker", 1): "/ceph/sharedfs/work/IDLAB/zhizhongz895253/zsrl-t65/runs/soft_fb_walker_s1/agents/soft_fb/saved_models/local-run-Y-11-30-08-25-16",
+    ("walker", 2): "/ceph/sharedfs/work/IDLAB/zhizhongz895253/zsrl-t65/runs/soft_fb_walker_s2/agents/soft_fb/saved_models/local-run-Y-11-30-08-25-16",
+    ("walker", 3): "/ceph/sharedfs/work/IDLAB/zhizhongz895253/zsrl-t65/runs/soft_fb_walker_s3/agents/soft_fb/saved_models/local-run-Y-11-30-08-25-16",
+    ("walker", 4): "/ceph/sharedfs/work/IDLAB/zhizhongz895253/zsrl-t65/runs/soft_fb_walker_s4/agents/soft_fb/saved_models/local-run-Y-11-30-10-04-00",
+    ("quadruped", 0): "/ceph/sharedfs/work/IDLAB/zhizhongz895253/zsrl-t65/runs/soft_fb_quadruped_s0/agents/soft_fb/saved_models/local-run-Y-11-30-10-10-56",
+    ("quadruped", 1): "/ceph/sharedfs/work/IDLAB/zhizhongz895253/zsrl-t65/runs/soft_fb_quadruped_s1/agents/soft_fb/saved_models/local-run-Y-11-30-10-22-56",
+    ("quadruped", 2): "/ceph/sharedfs/work/IDLAB/zhizhongz895253/zsrl-t65/runs/soft_fb_quadruped_s2/agents/soft_fb/saved_models/local-run-Y-11-30-10-22-59",
+    ("quadruped", 3): "/ceph/sharedfs/work/IDLAB/zhizhongz895253/zsrl-t65/runs/soft_fb_quadruped_s3/agents/soft_fb/saved_models/local-run-Y-11-30-10-37-46",
+    ("quadruped", 4): "/ceph/sharedfs/work/IDLAB/zhizhongz895253/zsrl-t65/runs/soft_fb_quadruped_s4/agents/soft_fb/saved_models/local-run-Y-11-30-12-27-58",
+    ("point_mass_maze", 0): "/ceph/sharedfs/work/IDLAB/zhizhongz895253/zsrl-t65/runs/soft_fb_point_mass_maze_s0/agents/soft_fb/saved_models/local-run-Y-11-30-12-26-58",
+    ("point_mass_maze", 1): "/ceph/sharedfs/work/IDLAB/zhizhongz895253/zsrl-t65/runs/soft_fb_point_mass_maze_s1/agents/soft_fb/saved_models/local-run-Y-11-30-12-27-08",
+    ("point_mass_maze", 2): "/ceph/sharedfs/work/IDLAB/zhizhongz895253/zsrl-t65/runs/soft_fb_point_mass_maze_s2/agents/soft_fb/saved_models/local-run-Y-11-30-13-49-49",
+    ("point_mass_maze", 3): "/ceph/sharedfs/work/IDLAB/zhizhongz895253/zsrl-t65/runs/soft_fb_point_mass_maze_s3/agents/soft_fb/saved_models/local-run-Y-11-30-13-49-49",
+    ("point_mass_maze", 4): "/ceph/sharedfs/work/IDLAB/zhizhongz895253/zsrl-t65/runs/soft_fb_point_mass_maze_s4/agents/soft_fb/saved_models/local-run-Y-11-30-15-32-50",
+}
+
 ALGO_ORDER: Tuple[Tuple[str, str], ...] = (
     ("cmaes_z", "CMA-ES (full-cov)"),
     ("cem_z", "CEM"),
@@ -46,11 +71,14 @@ def select_best_step(per_step: np.ndarray, steps: Union[pd.Index, np.ndarray, Se
 
 
 def _load_stage1_runs(
-    fb_train_dir: Path, domain: str
+    train_dir: Path,
+    domain: str,
+    file_prefix: str = "eval_fb",
+    tasks_map: Dict[str, Tuple[str, ...]] = DOMAIN_TASKS,
 ) -> Tuple[List[Path], pd.Index, np.ndarray]:
     """Load per-seed Stage 1 eval CSVs for a domain into [seeds, steps, tasks]."""
-    tasks = list(DOMAIN_TASKS[domain])
-    csv_paths = sorted(fb_train_dir.glob(f"eval_fb_{domain}_s*.csv"))
+    tasks = list(tasks_map[domain])
+    csv_paths = sorted(train_dir.glob(f"{file_prefix}_{domain}_s*.csv"))
     if not csv_paths:
         return [], pd.Index([]), np.empty((0, 0, len(tasks)), dtype=np.float64)
     runs = [pd.read_csv(p).set_index("step")[tasks] for p in csv_paths]
@@ -62,12 +90,19 @@ def _load_stage1_runs(
     return csv_paths, steps, arr
 
 
-def summarize_stage1(fb_train_dir: Path) -> pd.DataFrame:
-    """Aggregate Stage 1 FB pretraining eval CSVs using Table-6 IQM."""
+def _summarize_stage1_domain(
+    train_dir: Path,
+    domain_order: Sequence[str],
+    file_prefix: str = "eval_fb",
+    tasks_map: Dict[str, Tuple[str, ...]] = DOMAIN_TASKS,
+) -> pd.DataFrame:
+    """Aggregate Stage 1 pretraining eval CSVs per domain using Table-6 IQM."""
     rows: List[Dict[str, object]] = []
-    for domain in DOMAIN_ORDER:
-        tasks = list(DOMAIN_TASKS[domain])
-        csv_paths, steps, arr = _load_stage1_runs(fb_train_dir, domain)
+    for domain in domain_order:
+        tasks = list(tasks_map[domain])
+        csv_paths, steps, arr = _load_stage1_runs(
+            train_dir, domain, file_prefix=file_prefix, tasks_map=tasks_map
+        )
         if not csv_paths:
             continue
         per_step = table6_aggregate(arr)
@@ -93,12 +128,19 @@ def summarize_stage1(fb_train_dir: Path) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
-def summarize_stage1_seeds(fb_train_dir: Path) -> pd.DataFrame:
+def _summarize_stage1_per_seed(
+    train_dir: Path,
+    domain_order: Sequence[str],
+    file_prefix: str = "eval_fb",
+    tasks_map: Dict[str, Tuple[str, ...]] = DOMAIN_TASKS,
+) -> pd.DataFrame:
     """Summarize per-seed Stage 1 scores at the domain-selected step and final step."""
     rows: List[Dict[str, object]] = []
-    for domain in DOMAIN_ORDER:
-        tasks = list(DOMAIN_TASKS[domain])
-        csv_paths, steps, arr = _load_stage1_runs(fb_train_dir, domain)
+    for domain in domain_order:
+        tasks = list(tasks_map[domain])
+        csv_paths, steps, arr = _load_stage1_runs(
+            train_dir, domain, file_prefix=file_prefix, tasks_map=tasks_map
+        )
         if not csv_paths:
             continue
         per_step = table6_aggregate(arr)
@@ -124,6 +166,200 @@ def summarize_stage1_seeds(fb_train_dir: Path) -> pd.DataFrame:
                 row[f"task{i + 1}_score"] = float(arr[s_idx, best, i])
             rows.append(row)
     return pd.DataFrame(rows)
+
+
+def summarize_stage1(fb_train_dir: Path) -> pd.DataFrame:
+    """Aggregate Stage 1 FB pretraining eval CSVs using Table-6 IQM."""
+    return _summarize_stage1_domain(fb_train_dir, DOMAIN_ORDER)
+
+
+def summarize_stage1_seeds(fb_train_dir: Path) -> pd.DataFrame:
+    """Summarize per-seed Stage 1 scores at the domain-selected step and final step."""
+    return _summarize_stage1_per_seed(fb_train_dir, DOMAIN_ORDER)
+
+
+def _dicos_softfb_checkpoint_path(domain: str, best_seed: object, selected_step: int) -> str:
+    """Resolve the DiCOS checkpoint path for a selected Soft FB (domain, seed, step)."""
+    if not isinstance(best_seed, (int, np.integer)):
+        return ""
+    model_dir = DICOS_SOFTFB_MODEL_DIRS.get((domain, int(best_seed)))
+    return f"{model_dir}/{int(selected_step)}.pt" if model_dir else ""
+
+
+def summarize_frozen_fb_references(
+    inputs_dir: Path,
+    t61_inputs_dir: Optional[Path] = Path("tasks/T6.1-ood-fuzzy/data/inputs"),
+) -> pd.DataFrame:
+    """Collect Frozen FB (z_r) reference IQMs per domain with source, device, and eval protocol."""
+    rows: List[Dict[str, object]] = []
+
+    def _append_ref(
+        domain: str,
+        label: str,
+        checkpoint: str,
+        iqm_val: float,
+        task_vals: Sequence[float],
+        source: str,
+        device: str,
+        protocol: str,
+        is_primary: bool,
+    ) -> None:
+        tasks = list(ALL_DOMAIN_TASKS[domain])
+        row: Dict[str, object] = {
+            "domain": domain,
+            "reference": label,
+            "checkpoint": checkpoint,
+            "all_task_iqm": float(iqm_val),
+            "source": source,
+            "device": device,
+            "protocol": protocol,
+            "is_primary": is_primary,
+        }
+        for i, t in enumerate(tasks):
+            row[f"task{i + 1}_name"] = t
+            row[f"task{i + 1}_score"] = float(task_vals[i])
+        rows.append(row)
+
+    walker_bls_csv = inputs_dir / "walker" / "bls" / "main" / "eval_episodes.csv"
+    if walker_bls_csv.exists():
+        df_wb = pd.read_csv(walker_bls_csv)
+        t_iqms = [
+            float(iqm(df_wb[(df_wb["task"] == t) & (df_wb["method"] == "z_r")]["return"].to_numpy(dtype=np.float64)))
+            for t in WALKER_TASKS
+        ]
+        all_iqm = float(table6_aggregate(np.asarray(t_iqms, dtype=np.float64).reshape(1, 1, len(WALKER_TASKS)))[0])
+        _append_ref(
+            "walker",
+            "Frozen FB (z_r) (T6.5 BLS)",
+            "660000.pt (T4.1.3.1 zero-shot-rl-297)",
+            all_iqm,
+            t_iqms,
+            "data/inputs/walker/bls/main/eval_episodes.csv",
+            "idlab1 GPU0 (cuda)",
+            "zero_shot_rl.eval.bls_z (20 envs seeds 5..24, batch 2)",
+            True,
+        )
+
+    if t61_inputs_dir is not None:
+        t61_csv = t61_inputs_dir / "frozen_fb" / "clean" / "frozen_fb_clean" / "table6.csv"
+        if t61_csv.exists():
+            t61_df = pd.read_csv(t61_csv).set_index("step")[list(WALKER_TASKS)]
+            t_vals = t61_df.iloc[0].to_numpy(dtype=np.float64)
+            all_iqm = float(table6_aggregate(t_vals.reshape(1, 1, len(WALKER_TASKS)))[0])
+            _append_ref(
+                "walker",
+                "Frozen FB (z_r) (T6.1)",
+                "660000.pt (T4.1.3.1 zero-shot-rl-297)",
+                all_iqm,
+                t_vals.tolist(),
+                str(t61_csv),
+                "idlab (unrecorded in config_resolved.yaml)",
+                "zero_shot_rl.finetune.anfis_z --eval_zr_only (20 envs seeds 5..24, batch 1)",
+                False,
+            )
+
+    for domain, ckpt_name in (
+        ("quadruped", "quadruped_s3_220000.pt"),
+        ("point_mass_maze", "point_mass_maze_s2_840000.pt"),
+    ):
+        tasks = list(DOMAIN_TASKS[domain])
+        for cond, label, device, protocol, is_primary in (
+            (
+                "lola_z",
+                "Frozen FB (z_r) (Stage 1.5 LoLA baseline)",
+                "idlab1 GPU0 (cuda)",
+                "zero_shot_rl.finetune.anfis_z baseline_table6 (20 envs seeds 5..24, batch 1)",
+                True,
+            ),
+            (
+                "cmaes_z",
+                "Frozen FB (z_r) (Stage 1.5 CMA-ES/CEM/BLS baseline)",
+                "idlab1 CPU (--device cpu)",
+                "zero_shot_rl.finetune.anfis_z baseline_table6 (20 envs seeds 5..24, batch 1)",
+                False,
+            ),
+        ):
+            seed_dirs = sorted((inputs_dir / domain / cond).glob("ft*"))
+            base_runs = [
+                pd.read_csv(d / "baseline_table6.csv").set_index("step")[tasks]
+                for d in seed_dirs
+                if (d / "baseline_table6.csv").exists()
+            ]
+            if not base_runs:
+                continue
+            base_arr = np.stack([b.to_numpy(dtype=np.float64) for b in base_runs])
+            all_iqm = float(table6_aggregate(base_arr)[0])
+            t_means = base_arr.mean(axis=0)[0].tolist()
+            _append_ref(
+                domain,
+                label,
+                ckpt_name,
+                all_iqm,
+                t_means,
+                f"data/inputs/{domain}/{cond}/ft*/baseline_table6.csv",
+                device,
+                protocol,
+                is_primary,
+            )
+
+    return pd.DataFrame(rows)
+
+
+def summarize_softfb_stage1(
+    softfb_train_dir: Path,
+    inputs_dir: Optional[Path] = None,
+    t61_inputs_dir: Optional[Path] = Path("tasks/T6.1-ood-fuzzy/data/inputs"),
+) -> pd.DataFrame:
+    """Aggregate Stage 1 Soft FB pretraining CSVs using Table-6 IQM across all 3 domains."""
+    df = _summarize_stage1_domain(
+        softfb_train_dir,
+        SOFTFB_DOMAIN_ORDER,
+        file_prefix="eval_soft_fb",
+        tasks_map=ALL_DOMAIN_TASKS,
+    )
+    if df.empty:
+        return df
+
+    df["dicos_checkpoint_path"] = [
+        _dicos_softfb_checkpoint_path(str(r["domain"]), r["best_seed"], int(r["selected_step"]))
+        for _, r in df.iterrows()
+    ]
+
+    refs = summarize_frozen_fb_references(inputs_dir, t61_inputs_dir) if inputs_dir else pd.DataFrame()
+    primary_map: Dict[str, pd.Series] = {}
+    if not refs.empty:
+        for _, r in refs[refs["is_primary"]].iterrows():
+            primary_map[str(r["domain"])] = r
+
+    ref_iqms, ref_sources, ref_devices, ref_protocols = [], [], [], []
+    for _, r in df.iterrows():
+        ref = primary_map.get(str(r["domain"]))
+        if ref is None:
+            ref_iqms.append(float("nan"))
+            ref_sources.append("")
+            ref_devices.append("")
+            ref_protocols.append("")
+        else:
+            ref_iqms.append(float(ref["all_task_iqm"]))
+            ref_sources.append(str(ref["source"]))
+            ref_devices.append(str(ref["device"]))
+            ref_protocols.append(str(ref["protocol"]))
+
+    df["frozen_fb_zr_iqm"] = ref_iqms
+    df["frozen_fb_zr_source"] = ref_sources
+    df["frozen_fb_zr_device"] = ref_devices
+    df["frozen_fb_zr_protocol"] = ref_protocols
+    return df
+
+
+def summarize_softfb_stage1_seeds(softfb_train_dir: Path) -> pd.DataFrame:
+    """Summarize per-seed Soft FB Stage 1 scores at the domain-selected step and final step."""
+    return _summarize_stage1_per_seed(
+        softfb_train_dir,
+        SOFTFB_DOMAIN_ORDER,
+        file_prefix="eval_soft_fb",
+        tasks_map=ALL_DOMAIN_TASKS,
+    )
 
 
 def summarize_stage15(inputs_dir: Path) -> pd.DataFrame:
@@ -239,14 +475,18 @@ def to_markdown_stage1(df: pd.DataFrame) -> str:
     return "\n".join(lines) + "\n"
 
 
-def to_markdown_stage1_seeds(df: pd.DataFrame) -> str:
+def _format_stage1_seeds_md(
+    df: pd.DataFrame,
+    domain_order: Sequence[str],
+    tasks_map: Dict[str, Tuple[str, ...]],
+) -> str:
     """Format Stage 1 per-seed DataFrame as per-domain Markdown tables."""
     sections: List[str] = []
-    for domain in DOMAIN_ORDER:
+    for domain in domain_order:
         sub = df[df["domain"] == domain]
         if sub.empty:
             continue
-        tasks = list(DOMAIN_TASKS[domain])
+        tasks = list(tasks_map[domain])
         sel_step = int(sub.iloc[0]["selected_step"])
         header = (
             f"### {domain} (selected step {sel_step:,})\n\n"
@@ -265,6 +505,11 @@ def to_markdown_stage1_seeds(df: pd.DataFrame) -> str:
             )
         sections.append("\n".join(lines))
     return "\n\n".join(sections) + ("\n" if sections else "")
+
+
+def to_markdown_stage1_seeds(df: pd.DataFrame) -> str:
+    """Format Stage 1 per-seed DataFrame as per-domain Markdown tables."""
+    return _format_stage1_seeds_md(df, DOMAIN_ORDER, DOMAIN_TASKS)
 
 
 def to_markdown_stage15(df: pd.DataFrame) -> str:
@@ -586,12 +831,65 @@ def to_markdown_walker_bls_trace(df: pd.DataFrame) -> str:
     return "\n".join(lines) + "\n"
 
 
+def to_markdown_softfb_stage1(
+    df: pd.DataFrame,
+    df_refs: Optional[pd.DataFrame] = None,
+    df_seeds: Optional[pd.DataFrame] = None,
+) -> str:
+    """Format Soft FB Stage 1 selection, Frozen FB (z_r) references, and per-seed breakdown."""
+    sections: List[str] = [
+        "## Soft FB Stage-1 Selection",
+        "",
+        "| Domain | Seeds | Selected step | 5-seed IQM | Final step IQM (1M) | Best seed | Best seed IQM | Frozen FB (z_r) ref IQM | DiCOS checkpoint path |",
+        "|---|---:|---:|---:|---:|---:|---:|---:|---|",
+    ]
+    for _, r in df.iterrows():
+        ref_val = r.get("frozen_fb_zr_iqm", float("nan"))
+        ref_str = f"{ref_val:.1f}" if pd.notna(ref_val) else "—"
+        ckpt = r.get("dicos_checkpoint_path", "") or "—"
+        sections.append(
+            f"| {r['domain']} | {int(r['n_seeds'])} | {int(r['selected_step']):,} | "
+            f"{r['select_iqm']:.1f} | {r['final_step_iqm']:.1f} | "
+            f"{r['best_seed']} | {r['best_seed_iqm']:.1f} | {ref_str} | `{ckpt}` |"
+        )
+
+    if df_refs is not None and not df_refs.empty:
+        sections.extend([
+            "",
+            "## Frozen FB (z_r) References (Expected Result 8 Comparison)",
+            "",
+            "| Domain | Reference | Checkpoint | All-task IQM | Device | Eval protocol | Source |",
+            "|---|---|---|---:|---|---|---|",
+        ])
+        for _, r in df_refs.iterrows():
+            tag = " (primary GPU match)" if bool(r["is_primary"]) else ""
+            sections.append(
+                f"| {r['domain']} | {r['reference']}{tag} | `{r['checkpoint']}` | "
+                f"{r['all_task_iqm']:.1f} | {r['device']} | {r['protocol']} | `{r['source']}` |"
+            )
+
+    if df_seeds is not None and not df_seeds.empty:
+        sections.extend([
+            "",
+            "## Soft FB Stage-1 Per-Seed Breakdown",
+            "",
+            _format_stage1_seeds_md(df_seeds, SOFTFB_DOMAIN_ORDER, ALL_DOMAIN_TASKS).rstrip("\n"),
+        ])
+
+    return "\n".join(sections) + "\n"
+
+
 def main() -> None:
     parser = ArgumentParser(description=__doc__)
     parser.add_argument(
         "--fb_train_dir",
         type=Path,
         default=Path("tasks/T6.5-more-env/data/fb_train"),
+    )
+    parser.add_argument(
+        "--softfb_train_dir",
+        type=Path,
+        default=Path("tasks/T6.5-more-env/data/softfb_train"),
     )
     parser.add_argument(
         "--inputs_dir",
@@ -620,6 +918,18 @@ def main() -> None:
         (args.out_dir / "summary_stage1_seeds.md").write_text(to_markdown_stage1_seeds(df1_seeds))
         print("=== Stage 1 (per-seed) ===")
         print(to_markdown_stage1_seeds(df1_seeds))
+
+    df_softfb = summarize_softfb_stage1(args.softfb_train_dir, inputs_dir=args.inputs_dir)
+    if not df_softfb.empty:
+        df_softfb_refs = summarize_frozen_fb_references(args.inputs_dir)
+        df_softfb_seeds = summarize_softfb_stage1_seeds(args.softfb_train_dir)
+        df_softfb.to_csv(args.out_dir / "summary_softfb_stage1.csv", index=False)
+        softfb_md = to_markdown_softfb_stage1(
+            df_softfb, df_refs=df_softfb_refs, df_seeds=df_softfb_seeds
+        )
+        (args.out_dir / "summary_softfb_stage1.md").write_text(softfb_md)
+        print("=== Soft FB Stage 1 ===")
+        print(softfb_md)
 
     df15 = summarize_stage15(args.inputs_dir)
     if not df15.empty:
