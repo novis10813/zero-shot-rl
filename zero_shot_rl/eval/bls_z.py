@@ -6,11 +6,15 @@ transitions, 10,000 inference samples, seed 42, discount 0.98), computes the
 anchor latent (``z_r`` via ``weighted_z``, or ``z_goal`` for ``point_mass_maze``)
 and the BLS-refined latent ``z_BLS`` per task, and evaluates both with
 ``evaluate_zs`` on the same evaluation seeds (default: 20 envs, seeds 5..24).
+``--dynamics <yaml>`` (``zero_shot_rl.env.dynamics``; walker, quadruped,
+point_mass_maze) runs every evaluation rollout in the shifted environment; BLS
+inference is unchanged. Without it the stock environment is used.
 
 Outputs written via ``no_clobber`` to ``<out_dir>``:
     - ``eval_episodes.csv``: rows ``(task, method, episode_seed, return)``
     - ``task_summary.csv``: per-task ``(task, anchor, lam, cos, num_g, num_n, degenerate_rewards, target_unreachable, not_converged)``
-    - ``bls_latents.npz``: ``z_anchor``, ``z_bls``, ``lam``, ``cos``, and flags per task
+    - ``bls_latents.npz``: ``z_anchor``, ``z_bls``, ``lam``, ``cos``, and flags per task;
+      with ``--dynamics``, also ``dynamics`` (the yaml path)
     - When ``--trace_every > 0``:
       - ``bls_trace.csv``: optimization trace per task and traced step
       - ``bls_bisect.csv``: lambda bisection history per task
@@ -42,6 +46,7 @@ import torch.nn.functional as F
 from agents.base import load_agent
 from agents.fb.agent import FB
 from custom_dmc_tasks.point_mass_maze import GOALS as POINT_MASS_MAZE_GOALS
+from zero_shot_rl.env.dynamics import load_dynamics
 from zero_shot_rl.env.sensors import DOMAIN_TASKS
 from zero_shot_rl.finetune.anfis_updaters import evaluate_zs
 from zero_shot_rl.finetune.anfis_z import collect_reference_set, iqm
@@ -119,6 +124,12 @@ def build_parser() -> ArgumentParser:
     parser.add_argument("--eval_seed_start", type=int, default=5)
     parser.add_argument("--device", type=str, default=None, help="torch device (default: cuda if available else cpu)")
     parser.add_argument(
+        "--dynamics",
+        type=str,
+        default=None,
+        help="Shifted dynamics YAML for the evaluation rollouts only (default: stock environment)",
+    )
+    parser.add_argument(
         "--trace_every",
         type=int,
         default=0,
@@ -158,6 +169,8 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
         raise ValueError(f"--trace_every must be non-negative, got {args.trace_every}")
     if args.eval_snapshots and args.trace_every <= 0:
         raise ValueError("--eval_snapshots requires --trace_every > 0")
+
+    dynamics = load_dynamics(args.dynamics) if args.dynamics else None
 
     tasks = list(args.tasks) if args.tasks is not None else list(DOMAIN_TASKS[args.domain])
     eval_seeds = [int(args.eval_seed_start) + i for i in range(int(args.eval_episodes))]
@@ -230,6 +243,8 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
         "anchor_method": np.asarray(args.anchor),
         "eval_seeds": np.asarray(eval_seeds, dtype=np.int64),
     }
+    if args.dynamics:
+        npz_payload["dynamics"] = np.asarray(args.dynamics)
     snapshots_payload: Dict[str, Any] = {
         "tasks": np.asarray(tasks),
     }
@@ -260,7 +275,7 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
         )
 
         zs = torch.stack([z_anchor, bls_res.z], dim=0)
-        rets = evaluate_zs(agent, zs, eval_seeds, reward_fns[task], domain=args.domain)
+        rets = evaluate_zs(agent, zs, eval_seeds, reward_fns[task], domain=args.domain, dynamics=dynamics)
         anchor_rets, bls_rets = rets[0], rets[1]
 
         for s_id, r_anchor, r_bls in zip(eval_seeds, anchor_rets, bls_rets):
@@ -321,7 +336,9 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
 
             if args.eval_snapshots and bls_res.snapshots:
                 snap_zs = torch.stack(bls_res.snapshots, dim=0)
-                snap_rets = evaluate_zs(agent, snap_zs, eval_seeds, reward_fns[task], domain=args.domain)
+                snap_rets = evaluate_zs(
+                    agent, snap_zs, eval_seeds, reward_fns[task], domain=args.domain, dynamics=dynamics
+                )
                 parts = []
                 for snap_step, rets_for_step in zip(tr_steps, snap_rets):
                     parts.append(f"{snap_step} -> {float(rets_for_step.mean()):.1f}")

@@ -288,7 +288,7 @@ class TestBLSEvalCLI(unittest.TestCase):
                 patch.object(
                     bls_z,
                     "evaluate_zs",
-                    side_effect=lambda agent, zs, seeds, rfn, domain: np.ones((zs.shape[0], len(seeds))),
+                    side_effect=lambda agent, zs, seeds, rfn, domain, dynamics=None: np.ones((zs.shape[0], len(seeds))),
                 ),
             ):
                 bls_z.main(
@@ -401,7 +401,7 @@ class TestBLSEvalCLI(unittest.TestCase):
                 patch.object(
                     bls_z,
                     "evaluate_zs",
-                    side_effect=lambda agent, zs, seeds, rfn, domain: np.ones((zs.shape[0], len(seeds))),
+                    side_effect=lambda agent, zs, seeds, rfn, domain, dynamics=None: np.ones((zs.shape[0], len(seeds))),
                 ),
             ):
                 bls_z.main(
@@ -538,7 +538,7 @@ class TestBLSEvalCLI(unittest.TestCase):
         def _run_cli(out_dir: Path, extra_args: list[str]) -> list[float]:
             seen_rng_draws: list[float] = []
 
-            def _fake_eval(agent, zs, seeds, rfn, domain):
+            def _fake_eval(agent, zs, seeds, rfn, domain, dynamics=None):
                 seen_rng_draws.append(float(torch.rand(1).item()))
                 seen_rng_draws.append(float(np.random.rand()))
                 return np.ones((zs.shape[0], len(seeds)))
@@ -615,6 +615,84 @@ class TestBLSEvalCLI(unittest.TestCase):
                 list(se_rows[0].keys()),
                 ["task", "step", "episode_seed", "return"],
             )
+
+
+class _OneStepEnv:
+    """Stand-in env whose episode ends after one step."""
+
+    class _Step:
+        def __init__(self, last):
+            self.observation = {"observations": np.zeros(6, dtype=np.float32)}
+            self._last = last
+
+        def last(self):
+            return self._last
+
+    physics = None
+
+    def reset(self):
+        return self._Step(False)
+
+    def step(self, action):
+        return self._Step(True)
+
+    def close(self):
+        pass
+
+
+class TestBLSDynamicsFlag(unittest.TestCase):
+    def _run(self, out_dir, extra_args):
+        torch.manual_seed(10)
+        obs = torch.randn(60, 6)
+        tasks = ["stand", "walk"]
+        rewards = {t: torch.rand(60, 1) for t in tasks}
+        reward_fns = {t: (lambda p: 1.0) for t in tasks}
+        built = []
+
+        def _fake_make_env(domain, seed, dynamics=None):
+            built.append((domain, seed, dynamics))
+            return _OneStepEnv()
+
+        with (
+            patch.object(bls_z, "load_agent", return_value=_FakeFBAgent(d_z=8)),
+            patch.object(bls_z, "collect_reference_set", return_value=(obs, None, rewards, reward_fns)),
+            patch("zero_shot_rl.finetune.anfis_updaters.make_domain_env", side_effect=_fake_make_env),
+            patch(
+                "zero_shot_rl.finetune.anfis_updaters.policy",
+                side_effect=lambda agent, s, z: torch.zeros(s.shape[0], 6),
+            ),
+        ):
+            bls_z.main(
+                [
+                    "--domain", "walker", "--tasks", *tasks, "--lam", "0.5", "--steps", "10",
+                    "--eval_episodes", "2", "--checkpoint", "fake.pt", "--dataset_path", "fake.npz",
+                    "--out_dir", str(out_dir), "--device", "cpu", *extra_args,
+                ]
+            )
+        return built
+
+    def test_dynamics_reaches_every_eval_env(self):
+        from zero_shot_rl.env.dynamics import load_dynamics
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            yaml_path = Path(tmpdir) / "shift.yaml"
+            yaml_path.write_text("base:\n  geom_friction: {all: 0.1}\n")
+            built = self._run(
+                Path(tmpdir) / "shifted", ["--dynamics", str(yaml_path), "--trace_every", "5", "--eval_snapshots"]
+            )
+            # anchor + BLS per task, then 3 snapshots (steps 0, 5, 10) per task, 2 env seeds each
+            self.assertEqual(len(built), 2 * (2 + 3) * 2)
+            for domain, _, dynamics in built:
+                self.assertEqual(domain, "walker")
+                self.assertEqual(dynamics, load_dynamics(yaml_path))
+            with np.load(Path(tmpdir) / "shifted" / "bls_latents.npz") as data:
+                self.assertEqual(str(data["dynamics"]), str(yaml_path))
+
+            built = self._run(Path(tmpdir) / "stock", [])
+            self.assertTrue(built)
+            self.assertTrue(all(dynamics is None for _, _, dynamics in built))
+            with np.load(Path(tmpdir) / "stock" / "bls_latents.npz") as data:
+                self.assertNotIn("dynamics", data)
 
 
 if __name__ == "__main__":
