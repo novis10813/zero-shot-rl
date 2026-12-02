@@ -1,0 +1,16 @@
+# Calibration candidate (actuator low): gear of every quadruped actuator at x0.76 of the compiled
+# model (all 12 gears are 1.0; yaw acts on a hinge, lift and extend on tendons).
+base:
+  actuator_gear:
+    yaw_front_left: 0.76
+    lift_front_left: 0.76
+    extend_front_left: 0.76
+    yaw_front_right: 0.76
+    lift_front_right: 0.76
+    extend_front_right: 0.76
+    yaw_back_right: 0.76
+    lift_back_right: 0.76
+    extend_back_right: 0.76
+    yaw_back_left: 0.76
+    lift_back_left: 0.76
+    extend_back_left: 0.76

@@ -16,6 +16,8 @@ T6.2 已證明在 Walker 的 OOD 動力學偏移下，於 800,000 步預算內�
 - **Soft FB（後來補充，執行前定案）**：以 `agents/soft_fb/config.yaml`（Soft FB 隱式版本，arXiv:2602.06769）取代 FB 作為 backbone，其餘完全比照第一階段與 T4.1.3.1：`walker`、`quadruped`、`point_mass_maze` 各訓練 5 個 seeds（`0..4`），1,000,000 learning steps，每 20,000 步評估（每任務 10 rollouts）並存檔，以 `analysis.table6_aggregate` 選出 5-seed 全任務 IQM 最高的步數與該步最佳 seed。選出的 checkpoint 以 Frozen $z_r$（20 個評估環境 `seeds 5..24`，每環境 1 episode）評估，與 Frozen FB（$z_r$）比較。訓練於 DiCOS 執行（V100 使用同版 torch `2.7.1` 的 cu126 build，A100/B6000 使用 cu128），最終 Frozen 評估於 `idlab1` GPU0。
 - **OpTI-BFM（後來補充，執行前定案）**：階段 1.5 加入 OpTI-BFM（Rupf et al., 2026）的 UCB（`optibfm`：$\beta=0.001$、$\lambda=1$、$\sigma=1$、128 個候選、對 F heads 取最小值）與 Thompson sampling（`optibfm_ts`：$\sigma=0.1$）兩種版本，belief 從先驗開始（`init: prior`，不使用離線獎勵資訊），每個 env step 以 $(\phi(s'), r)$ 更新。協議與其他 $z$ 搜尋相同：每任務 800,000 env steps、每 40,000 步於 `seeds 5..24` 評估、10 個微調 seeds（`1000..1090`），環境為 `walker`、`quadruped`、`point_mass_maze`。評估的 $z$ 為後驗平均映射至 $\sqrt{d}$ 球面；後驗平均為零時改評估當下用於互動的 $w$（不回退至 $z_r$）。於 DiCOS CPU 節點執行（`--device cpu`）。
 - **select IQM 定義（後來補充）**：select IQM 為 10 個微調 seeds 的全任務 IQM 在 40k..800k 評估步中的最大值，不含 step 0（step 0 即未更新的 $z_r$）；第一階段 FB checkpoint 挑選不受影響。
+- **Walker OOD 延伸：OpTI-BFM UCB 與 BLS（後來補充，執行前定案）**：在 T6.2 的 Walker OOD 偏移 `friction_mild`（摩擦 0.1）、`friction_high_mild`（摩擦 1.5）與 `actuator_mild`（gear 76%）上，凍結 Walker RND FB（`660k`），執行 OpTI-BFM UCB（`init: prior`，超參數與 clean 相同）與 BLS（與 clean Walker 相同的預設設定）。協議與 T6.2 相同：800,000 env steps、每 40,000 步於 `seeds 5..24` 評估、10 個微調 seeds（`1000..1090`）；BLS 每個偏移只跑 1 次。於 `idlab1` GPU0 執行，與 T6.2 在相同偏移上的各方法比較。`actuator_high_mild` 不使用，因為只有較弱致動器的偏移有意義。
+- **第二階段偏移設計（後來補充，執行前定案）**：`quadruped` 使用 friction low mild、friction high mild 與 actuator low mild；`point_mass_maze` 使用 body_mass high。幅度由校準決定：在候選幅度（`quadruped` 全部 geom 摩擦 ×0.5、×0.25、×0.1 與 ×2、×3，全部 actuator gear ×0.9、×0.76、×0.6；`point_mass_maze` 質點質量 ×2、×3、×5）下評估 Frozen $z_r$（20 個評估環境 `seeds 5..24`、全部任務、不微調），選出使 Frozen $z_r$ 下降比例與 Walker mild 偏移相近的幅度（Walker clean $z_r$ `410.5`，`friction_mild` `188.5`）。`point_mass_maze` 的 $z_r$ 全任務 IQM 為 0，因此校準改用 $z_r$ 的 `reach_top_left` 與 $z_{\text{goal}}$ 的全任務分數（nominal `240.8`）。
 
 **關鍵設定**
 
@@ -35,6 +37,8 @@ T6.2 已證明在 Walker 的 OOD 動力學偏移下，於 800,000 步預算內�
 8. （Soft FB 執行前補充）Soft FB 的 Frozen $z_r$ 全任務 IQM 在 `walker`、`quadruped`、`point_mass_maze` 三個環境皆不低於 Frozen FB（$z_r$）。
 9. （OpTI-BFM 執行前補充）OpTI-BFM（UCB 與 TS，`init: prior`，不使用離線獎勵資訊）在 `walker`、`quadruped`、`point_mass_maze` 的 `select IQM` 不低於 $z_r$，但低於以 $z_r$ 為起點的 CMA-ES。
 10. （ReLA-warm start 執行前補充）在 quadruped 上，ReLA-warm start（warmup 5000、UTD 1）於 seeds 1000 與 1030 的全任務 IQM 不會在更新開始後大幅掉落；800k 時不低於 $z_r$，且高於同 seed 的論文主設定 ReLA。
+11. （Walker OOD OpTI-BFM 執行前補充）在每個 Walker OOD 偏移（`friction_mild`、`friction_high_mild`、`actuator_mild`）上，OpTI-BFM UCB 的 `select IQM` 不低於同偏移的 Frozen $z_r$，但低於 T6.2 在該偏移上的 `CMA-ES (z)`。
+12. （Walker OOD BLS 執行前補充）在 Walker OOD 偏移上，BLS 的全任務 IQM 低於同偏移的 Frozen $z_r$，與 clean Walker 的結果相同。
 
 ## 結論
 
@@ -54,6 +58,8 @@ T6.2 已證明在 Walker 的 OOD 動力學偏移下，於 800,000 步預算內�
 - **預期結果 8（Soft FB，尚未進行）**：尚未執行。
 - **預期結果 9（OpTI-BFM，尚未進行）**：尚未執行。
 - **預期結果 10（ReLA-warm start，尚未進行）**：尚未執行。
+- **預期結果 11（Walker OOD OpTI-BFM，尚未進行）**：尚未執行。
+- **預期結果 12（Walker OOD BLS，尚未進行）**：尚未執行。
 - **限制**：
   - `quadruped` 三種演算法雖使用相同微調 seeds（`1000..1090`），但執行裝置不同：同一凍結 checkpoint 的 zero-shot $z_r$ baseline 在 CPU（`CMA-ES`、`CEM`：`538.8`）與 GPU（`LoLA`：`697.6`）評估結果不同。
   - `select IQM` 在評估種子（`5..24`）上挑選最佳評估步數，數值偏樂觀（例如 `quadruped` 的 `LoLA` 由 `select IQM` `768.8` 降至 `800k` 步的 `720.2`，`CMA-ES` 與 `CEM` 亦分別由 `798.6`、`796.5` 降至 `790.6`、`788.3`）。

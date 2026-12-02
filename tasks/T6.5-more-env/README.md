@@ -365,3 +365,54 @@ OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 PYTHONPATH=. MUJOCO_GL=disabled uv run pytho
 4. **單一訓練環境與 milestone 同步**：依論文與 T4.1 設定，每個任務於單一訓練環境（種子 `seed + train_seed_offset`）每 1000 步 reset 並逐 step 選取 $w$ 與更新 belief；僅在跨越 `eval_every_env_steps` milestone（與 episode 結尾）時將後驗平均 $\hat z$ 投影至 $\sqrt{d}\,\hat z / \|\hat z\|$ 寫入 `DirectZLatent` 並執行確定性評估（若 $\|\hat z\| \le 10^{-8}$ 則保留目前 `DirectZLatent`）。
 5. **計算成本（CPU 微基準）**：以 512 寬假 FB 網路（`d=50`）於 CPU 量測，UCB-128 約為 `4.88 ms/env_step`（比批次評估的 `cmaes` 約 `0.020 ms/env_step` 慢約 `245x`），因每步須對 128 個候選 $w$ 呼叫 `actor` 與雙頭 `forward_representation` 並做 Cholesky 分解。
 
+
+## Walker OOD 延伸與第二階段偏移校準（後來補充）
+
+### 程式變更
+
+- `zero_shot_rl/env/dynamics.py`：`ShiftedEnv`（原 `ShiftedWalkerEnv`）與 `make_shifted_domain_env` 支援 `walker`、`quadruped`（`jump` env）與 `point_mass_maze`（`reach_*` env）。YAML 格式與欄位不變，list 長度與元素名稱取自各 domain 編譯後的 MuJoCo model。`make_domain_env(domain, seed, dynamics=...)` 與 `anfis_z --dynamics` 接受這三個 domain；`dynamics=None` 時仍走原本的 `cdmc.make` 路徑。
+- `point_mass_maze` 的評估對四個任務都使用 `reach_bottom_left` env（四個 XML 只差不碰撞的 `target` geom，reward 由 `reward_fn(env.physics)` 計算），所以 dynamics 對四個任務都生效。
+- `point_mass_maze` 每個 control step 只有 1 個 physics step，event 的效果比 walker、quadruped 晚 1 個 control step 出現在 observation（`base` 偏移不受影響）。
+- `zero_shot_rl/eval/bls_z.py --dynamics <yaml>`：只有評估 rollout 使用偏移環境，BLS 推論不變；路徑記錄在 `bls_latents.npz` 的 `dynamics`。
+- 測試：`tests/test_dynamics_domains.py`、`tests/test_bls.py`（`TestBLSDynamicsFlag`）。
+
+### 編譯後 model 的名稱（寫 dynamics YAML 用）
+
+- `quadruped`：geom `floor`、`eye_r`、`eye_l`、`torso`、`{thigh,shin,foot,toe}_{front_left,front_right,back_right,back_left}`，滑動摩擦 `toe_*` 1.5、其他 1.0，全部 geom 都可與 `floor` 碰撞；actuator `{yaw,lift,extend}_<leg>`，gear 皆 1.0；joint `root`（free，6 dofs，damping 0）與 `{yaw,pitch,knee,ankle}_<leg>`（damping 30）；body `torso` 67.858、`hip_<leg>` 4.285、`knee_<leg>` 2.922、`ankle_<leg>` 1.536、`toe_<leg>` 1.072。
+- `point_mass_maze`：geom `ground`、`wall_x`、`wall_y`、`wall_neg_x`、`wall_neg_y`、`maze_y`、`maze_x`、`target`（不碰撞）、`pointmass`，摩擦皆 1.0；actuator `t1`、`t2`，gear 0.1；joint `root_x`、`root_y`（slide，damping 1）；body `pointmass` 0.3。
+
+### Walker OOD：OpTI-BFM UCB（`idlab1` GPU0，10 seeds）
+
+偏移 YAML 直接引用既有檔案：`friction_mild` 與 `actuator_mild` 在 `tasks/T3.2-ood-robustness/configs/`，`friction_high_mild` 在 `tasks/T4.1.2-dynamic-shift-detection/configs/`。`vram` 待 pilot 後填入 sweep 檔。
+
+```bash
+lab sweep tasks/T6.5-more-env/configs/sweep_optibfm_z_walker_friction_mild.yaml
+lab sweep tasks/T6.5-more-env/configs/sweep_optibfm_z_walker_friction_high_mild.yaml
+lab sweep tasks/T6.5-more-env/configs/sweep_optibfm_z_walker_actuator_mild.yaml
+```
+
+### Walker OOD：BLS（`idlab1` GPU0，每個偏移 1 次，與 clean Walker 相同預設設定）
+
+```bash
+for s in tasks/T3.2-ood-robustness/configs/friction_mild.yaml \
+         tasks/T4.1.2-dynamic-shift-detection/configs/friction_high_mild.yaml \
+         tasks/T3.2-ood-robustness/configs/actuator_mild.yaml; do
+  n=$(basename "$s" .yaml)
+  lab run --on idlab1 --gpu-indices 0 -- "PYTHONPATH=. MUJOCO_GL=egl uv run python -m zero_shot_rl.eval.bls_z --domain walker --checkpoint \$HOME/zsrl-artifacts/T4.1.3.1-residual-soft-q/zero-shot-rl-297/660000.pt --dataset_path \$HOME/zsrl-datasets/walker/rnd/dataset.npz --dynamics $s --out_dir out/bls_walker_$n --device cuda"
+done
+```
+
+### 第二階段偏移校準（Frozen FB，不微調，`idlab1` GPU0）
+
+候選 YAML 在 `configs/ood/`：`quadruped_friction_x{0.5,0.25,0.1,2,3}.yaml`、`quadruped_actuator_x{0.9,0.76,0.6}.yaml`、`point_mass_maze_mass_x{2,3,5}.yaml`。`run_calibration.sh` 依序評估 nominal 與每個候選：$z_r$ 用 `anfis_z --eval_zr_only`（`configs/zr_eval_<domain>.yaml`，輸出 `out/calib_<domain>/<shift>/zr/table6.csv`）；`point_mass_maze` 另以 `bls_z --anchor z_goal` 評估 $z_{\text{goal}}$（使用 `out/calib_point_mass_maze/<shift>/zgoal/eval_episodes.csv` 中 `method=z_goal` 的列）。`vram` 沿用 `configs/eval_softfb_zr.yaml` 的同一評估路徑。
+
+```bash
+lab run --on idlab1 --gpu-indices 0 --vram 28G -- bash tasks/T6.5-more-env/run_calibration.sh quadruped
+lab run --on idlab1 --gpu-indices 0 --vram 12G -- bash tasks/T6.5-more-env/run_calibration.sh point_mass_maze
+```
+
+### 測試
+
+```bash
+PYTHONPATH=. MUJOCO_GL=egl uv run python -m unittest tests.test_dynamics_domains tests.test_dynamics tests.test_bls
+```
