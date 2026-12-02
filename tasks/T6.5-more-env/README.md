@@ -411,6 +411,8 @@ lab run --on idlab1 --gpu-indices 0 --vram 28G -- bash tasks/T6.5-more-env/run_c
 lab run --on idlab1 --gpu-indices 0 --vram 12G -- bash tasks/T6.5-more-env/run_calibration.sh point_mass_maze
 ```
 
+第 2 個參數可選，為候選名稱的 shell glob（預設 `*`），只評估 nominal 與 `configs/ood/<domain>_<glob>.yaml`，例如 `bash tasks/T6.5-more-env/run_calibration.sh quadruped 'friction_*'`。若 `out/calib_<domain>/nominal/zr/table6.csv` 已存在則跳過 nominal，其他偏移仍拒絕覆寫。
+
 ### 測試
 
 ```bash

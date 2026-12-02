@@ -5,11 +5,15 @@
 #   z_r     zero_shot_rl.finetune.anfis_z --eval_zr_only -> <out>/<shift>/zr/table6.csv
 #   z_goal  (point_mass_maze only) zero_shot_rl.eval.bls_z --anchor z_goal; the z_goal rows of
 #           <out>/<shift>/zgoal/eval_episodes.csv (the bls rows are not used)
-# Runs serially. Usage (repo root):
-#   bash tasks/T6.5-more-env/run_calibration.sh quadruped|point_mass_maze
+# Runs serially. The optional 2nd argument is a shell glob for candidate names (default `*`):
+# only configs/ood/<domain>_<glob>.yaml are evaluated. Nominal is skipped if
+# <out>/nominal/zr/table6.csv already exists; every other shift refuses to overwrite.
+# Usage (repo root):
+#   bash tasks/T6.5-more-env/run_calibration.sh quadruped|point_mass_maze ['friction_*']
 set -euo pipefail
 
 domain=$1
+pattern=${2:-*}
 case $domain in
   quadruped) ckpt=$HOME/zsrl-artifacts/T6.5-more-env/quadruped_s3_220000.pt ;;
   point_mass_maze) ckpt=$HOME/zsrl-artifacts/T6.5-more-env/point_mass_maze_s2_840000.pt ;;
@@ -21,8 +25,20 @@ out=out/calib_$domain
 export OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 PYTHONPATH=. MUJOCO_GL=egl
 
 echo "commit $(git rev-parse HEAD)"
-shifts=(nominal)
-for f in "$task_dir"/configs/ood/"$domain"_*.yaml; do
+shifts=()
+if [ -e "$out/nominal/zr/table6.csv" ]; then
+  echo "nominal exists in $out/nominal, skipped"
+else
+  shifts+=(nominal)
+fi
+shopt -s nullglob
+candidates=("$task_dir"/configs/ood/"$domain"_$pattern.yaml)
+shopt -u nullglob
+if [ ${#candidates[@]} -eq 0 ]; then
+  echo "no candidates match configs/ood/${domain}_$pattern.yaml" >&2
+  exit 1
+fi
+for f in "${candidates[@]}"; do
   shifts+=("$(basename "$f" .yaml)")
 done
 
