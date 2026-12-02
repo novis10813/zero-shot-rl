@@ -218,6 +218,48 @@ class TestOptiBfmUpdaterAndAnfisZ(unittest.TestCase):
                 for got_z, exp_z in zip(seen_eval_zs[2:], expected_milestone_zs):
                     torch.testing.assert_close(got_z, exp_z, atol=1e-5, rtol=1e-5)
 
+    def test_dynamics_reaches_training_and_eval_envs(self):
+        dynamics = {"base": {"geom_friction": {"all": 0.5}}, "events": []}
+        for domain, obs_dim, act_dim, z_dim in (("quadruped", 78, 12, 50), ("point_mass_maze", 4, 2, 100)):
+            agent = _FakeFBAgent(obs_dim=obs_dim, act_dim=act_dim, z_dim=z_dim)
+            fb_model = FBModel(agent, torch.randn(256, obs_dim))
+            cfg = self._cfg(algo="optibfm", domain=domain, max_steps=10, eval_every=5, ep_steps=5)
+            built, evaluated = [], []
+
+            def fake_make_env(d, s, dynamics=None, obs_dim=obs_dim):
+                built.append((d, dynamics))
+                return _FakeEnv(obs_dim, s)
+
+            def fake_eval_zs(ag, zs, env_seeds, rfn, domain="walker", dynamics=None, steps=None):
+                evaluated.append((domain, dynamics))
+                return np.full((zs.shape[0], len(env_seeds)), 1.0)
+
+            with (
+                tempfile.TemporaryDirectory() as tmp,
+                patch.object(anfis_z, "evaluate_zs", side_effect=fake_eval_zs),
+                patch.object(updaters, "make_domain_env", side_effect=fake_make_env),
+            ):
+                train_task(
+                    task=DOMAIN_TASKS[domain][0],
+                    task_index=0,
+                    domain=domain,
+                    agent=agent,
+                    features=None,
+                    backward_repr=agent.FB.backward_representation(torch.randn(16, obs_dim)),
+                    target_rewards=torch.ones(16, 1),
+                    reward_fn=lambda p: 0.0,
+                    cfg=cfg,
+                    dynamics=dynamics,
+                    out_dir=Path(tmp),
+                    device=torch.device("cpu"),
+                    fb_model=fb_model,
+                )
+            self.assertTrue(built)
+            self.assertTrue(evaluated)
+            for d, dyn in built + evaluated:
+                self.assertEqual(d, domain)
+                self.assertIs(dyn, dynamics)
+
     def test_zero_rewards_prior_evaluates_acting_w_and_records_source(self):
         obs_dim, act_dim, z_dim = 24, 6, 50
         for algo in ("optibfm", "optibfm_ts"):

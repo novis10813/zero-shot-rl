@@ -1,7 +1,8 @@
-# Calibration candidate (actuator low): gear of every quadruped actuator at x0.9 of the compiled
-# model (all 12 gears are 1.0; yaw acts on a hinge, lift and extend on tendons).
+# Calibration candidate (actuator low): servo gain of every quadruped actuator at x0.9.
+# The 12 actuators are position servos (gainprm 1000, biasprm 0 -1000 0), so actuator_gain
+# scales the stiffness to 0.9 x 1000 and keeps the servo target; gear is unchanged.
 base:
-  actuator_gear:
+  actuator_gain:
     yaw_front_left: 0.9
     lift_front_left: 0.9
     extend_front_left: 0.9

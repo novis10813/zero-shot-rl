@@ -129,6 +129,45 @@ class DomainDynamicsTests(unittest.TestCase):
                     for k, v in nominal.items():
                         np.testing.assert_array_equal(model_values(env)[k], v, err_msg=k)
 
+    def test_actuator_gain_scales_servo_and_reset_restores(self):
+        stock = make_domain_env("quadruped", 3)
+        gain0 = stock.physics.model.actuator_gainprm.copy()
+        bias0 = stock.physics.model.actuator_biasprm.copy()
+        for value, k in (
+            (0.76, np.full(12, 0.76)),
+            ([0.5] * 6 + [1.0] * 6, np.r_[np.full(6, 0.5), np.ones(6)]),
+            ({"yaw_front_left": 0.6, "lift_back_right": 0.9}, np.r_[0.6, np.ones(6), 0.9, np.ones(4)]),
+        ):
+            with self.subTest(value=value):
+                env = make_domain_env("quadruped", 3, dynamics={"base": {"actuator_gain": value}})
+                env.reset()
+                m = env.physics.model
+                np.testing.assert_allclose(m.actuator_gainprm[:, 0], gain0[:, 0] * k)
+                np.testing.assert_allclose(m.actuator_biasprm[:, 1:3], bias0[:, 1:3] * k[:, None])
+                np.testing.assert_array_equal(m.actuator_gainprm[:, 1:], gain0[:, 1:])
+                np.testing.assert_array_equal(m.actuator_biasprm[:, [0, *range(3, bias0.shape[1])]],
+                                              bias0[:, [0, *range(3, bias0.shape[1])]])
+                # position servo: force = k * 1000 * (ctrl - length), so the target ctrl = length is unchanged
+                np.testing.assert_allclose(m.actuator_biasprm[:, 1] / m.actuator_gainprm[:, 0],
+                                           bias0[:, 1] / gain0[:, 0])
+                np.testing.assert_array_equal(m.actuator_gear, stock.physics.model.actuator_gear)
+                self.assertFalse(np.array_equal(rollout(env), rollout(stock)))
+
+        env = make_domain_env("quadruped", 3, dynamics={"events": [{"step": 2, "set": {"actuator_gain": 0.6}}]})
+        rollout(env, 5)
+        np.testing.assert_allclose(env.physics.model.actuator_gainprm[:, 0], gain0[:, 0] * 0.6)
+        env.reset()
+        np.testing.assert_array_equal(env.physics.model.actuator_gainprm, gain0)
+        np.testing.assert_array_equal(env.physics.model.actuator_biasprm, bias0)
+
+    def test_actuator_gain_scales_motor_force(self):
+        stock = make_domain_env("point_mass_maze", 3)
+        env = make_domain_env("point_mass_maze", 3, dynamics={"base": {"actuator_gain": {"t1": 0.5}}})
+        env.reset()
+        np.testing.assert_allclose(env.physics.model.actuator_gainprm[:, 0], [0.5, 1.0])
+        np.testing.assert_array_equal(env.physics.model.actuator_biasprm, stock.physics.model.actuator_biasprm)
+        self.assertFalse(np.array_equal(rollout(env), rollout(stock)))
+
     def test_free_joint_damping_covers_its_dofs(self):
         env = make_domain_env("quadruped", 0, dynamics={"base": {"dof_damping": {"root": 2.0}}})
         np.testing.assert_array_equal(env.physics.model.dof_damping[:6], 2.0)
@@ -152,6 +191,10 @@ class DomainDynamicsTests(unittest.TestCase):
             ("quadruped", {"base": {"geom_friction": {"nope": 0.5}}}),
             ("quadruped", {"base": {"actuator_gear": {"right_hip": 1}}}),
             ("quadruped", {"base": {"actuator_gear": [1] * 6}}),
+            ("quadruped", {"base": {"actuator_gain": {"right_hip": 0.5}}}),
+            ("quadruped", {"base": {"actuator_gain": [0.5] * 6}}),
+            ("quadruped", {"base": {"actuator_gain": -0.5}}),
+            ("point_mass_maze", {"events": [{"step": 1, "set": {"actuator_gain": {"t3": 0.5}}}]}),
             ("quadruped", {"base": {"dof_damping": [1] * 9}}),
             ("quadruped", {"events": [{"step": 1, "set": {"body_mass": {"pelvis": 1}}}]}),
             ("point_mass_maze", {"base": {"body_mass": {"torso": 1}}}),

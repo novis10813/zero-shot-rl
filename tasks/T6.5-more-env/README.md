@@ -370,15 +370,16 @@ OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 PYTHONPATH=. MUJOCO_GL=disabled uv run pytho
 
 ### 程式變更
 
-- `zero_shot_rl/env/dynamics.py`：`ShiftedEnv`（原 `ShiftedWalkerEnv`）與 `make_shifted_domain_env` 支援 `walker`、`quadruped`（`jump` env）與 `point_mass_maze`（`reach_*` env）。YAML 格式與欄位不變，list 長度與元素名稱取自各 domain 編譯後的 MuJoCo model。`make_domain_env(domain, seed, dynamics=...)` 與 `anfis_z --dynamics` 接受這三個 domain；`dynamics=None` 時仍走原本的 `cdmc.make` 路徑。
+- `zero_shot_rl/env/dynamics.py`：`ShiftedEnv`（原 `ShiftedWalkerEnv`）與 `make_shifted_domain_env` 支援 `walker`、`quadruped`（`jump` env）與 `point_mass_maze`（`reach_*` env）。YAML 格式與既有欄位不變，新增欄位 `actuator_gain`（純量、長度 `model.nu` 的 list 或 `{actuator 名稱: 純量}`，把 XML 的 `gainprm[0]`、`biasprm[1]`、`biasprm[2]` 乘上倍率 $k$；position servo 的目標不變、剛性 ×$k$，無 bias 的 motor 則與 gear 一樣縮放力量）。list 長度與元素名稱取自各 domain 編譯後的 MuJoCo model。`make_domain_env(domain, seed, dynamics=...)` 與 `anfis_z --dynamics` 接受這三個 domain；`dynamics=None` 時仍走原本的 `cdmc.make` 路徑。
 - `point_mass_maze` 的評估對四個任務都使用 `reach_bottom_left` env（四個 XML 只差不碰撞的 `target` geom，reward 由 `reward_fn(env.physics)` 計算），所以 dynamics 對四個任務都生效。
 - `point_mass_maze` 每個 control step 只有 1 個 physics step，event 的效果比 walker、quadruped 晚 1 個 control step 出現在 observation（`base` 偏移不受影響）。
 - `zero_shot_rl/eval/bls_z.py --dynamics <yaml>`：只有評估 rollout 使用偏移環境，BLS 推論不變；路徑記錄在 `bls_latents.npz` 的 `dynamics`。
-- 測試：`tests/test_dynamics_domains.py`、`tests/test_bls.py`（`TestBLSDynamicsFlag`）。
+- `bls_z` 與 `anfis_z` 一樣，在載入任何資料前檢查 `--dynamics` 的 domain。
+- 測試：`tests/test_dynamics_domains.py`、`tests/test_bls.py`（`TestBLSDynamicsFlag`）、`tests/test_optibfm_anfis_z.py`（`test_dynamics_reaches_training_and_eval_envs`）。
 
 ### 編譯後 model 的名稱（寫 dynamics YAML 用）
 
-- `quadruped`：geom `floor`、`eye_r`、`eye_l`、`torso`、`{thigh,shin,foot,toe}_{front_left,front_right,back_right,back_left}`，滑動摩擦 `toe_*` 1.5、其他 1.0，全部 geom 都可與 `floor` 碰撞；actuator `{yaw,lift,extend}_<leg>`，gear 皆 1.0；joint `root`（free，6 dofs，damping 0）與 `{yaw,pitch,knee,ankle}_<leg>`（damping 30）；body `torso` 67.858、`hip_<leg>` 4.285、`knee_<leg>` 2.922、`ankle_<leg>` 1.536、`toe_<leg>` 1.072。
+- `quadruped`：geom `floor`、`eye_r`、`eye_l`、`torso`、`{thigh,shin,foot,toe}_{front_left,front_right,back_right,back_left}`，滑動摩擦 `toe_*` 1.5、其他 1.0，全部 geom 都可與 `floor` 碰撞；actuator `{yaw,lift,extend}_<leg>`，gear 皆 1.0，皆為 position servo（`gainprm` 1000、`biasprm` 0 -1000 0，縮小致動器用 `actuator_gain`，不要用 gear）；joint `root`（free，6 dofs，damping 0）與 `{yaw,pitch,knee,ankle}_<leg>`（damping 30）；body `torso` 67.858、`hip_<leg>` 4.285、`knee_<leg>` 2.922、`ankle_<leg>` 1.536、`toe_<leg>` 1.072。
 - `point_mass_maze`：geom `ground`、`wall_x`、`wall_y`、`wall_neg_x`、`wall_neg_y`、`maze_y`、`maze_x`、`target`（不碰撞）、`pointmass`，摩擦皆 1.0；actuator `t1`、`t2`，gear 0.1；joint `root_x`、`root_y`（slide，damping 1）；body `pointmass` 0.3。
 
 ### Walker OOD：OpTI-BFM UCB（`idlab1` GPU0，10 seeds）
@@ -404,7 +405,7 @@ done
 
 ### 第二階段偏移校準（Frozen FB，不微調，`idlab1` GPU0）
 
-候選 YAML 在 `configs/ood/`：`quadruped_friction_x{0.5,0.25,0.1,2,3}.yaml`、`quadruped_actuator_x{0.9,0.76,0.6}.yaml`、`point_mass_maze_mass_x{2,3,5}.yaml`。`run_calibration.sh` 依序評估 nominal 與每個候選：$z_r$ 用 `anfis_z --eval_zr_only`（`configs/zr_eval_<domain>.yaml`，輸出 `out/calib_<domain>/<shift>/zr/table6.csv`）；`point_mass_maze` 另以 `bls_z --anchor z_goal` 評估 $z_{\text{goal}}$（使用 `out/calib_point_mass_maze/<shift>/zgoal/eval_episodes.csv` 中 `method=z_goal` 的列）。下降比例以同次執行的 `nominal`（`out/calib_<domain>/nominal/`）為基準計算，`point_mass_maze` 的 $z_r$（`reach_top_left`）與 $z_{\text{goal}}$（全任務）也一樣，不使用第一階段 log 的 `240.8`。`vram` 沿用 `configs/eval_softfb_zr.yaml` 的同一評估路徑。
+候選 YAML 在 `configs/ood/`：`quadruped_friction_x{0.5,0.25,0.1,2,3}.yaml`、`quadruped_actuator_x{0.9,0.76,0.6}.yaml`（`actuator_gain`）、`point_mass_maze_mass_x{2,3,5}.yaml`。`run_calibration.sh` 依序評估 nominal 與每個候選：$z_r$ 用 `anfis_z --eval_zr_only`（`configs/zr_eval_<domain>.yaml`，輸出 `out/calib_<domain>/<shift>/zr/table6.csv`）；`point_mass_maze` 另以 `bls_z --anchor z_goal` 評估 $z_{\text{goal}}$（使用 `out/calib_point_mass_maze/<shift>/zgoal/eval_episodes.csv` 中 `method=z_goal` 的列）。下降比例以同次執行的 `nominal`（`out/calib_<domain>/nominal/`）為基準計算，`point_mass_maze` 的 $z_r$（`reach_top_left`）與 $z_{\text{goal}}$（全任務）也一樣，不使用第一階段 log 的 `240.8`。`vram` 沿用 `configs/eval_softfb_zr.yaml` 的同一評估路徑。
 
 ```bash
 lab run --on idlab1 --gpu-indices 0 --vram 28G -- bash tasks/T6.5-more-env/run_calibration.sh quadruped

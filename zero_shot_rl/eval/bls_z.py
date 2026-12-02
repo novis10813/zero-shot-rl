@@ -46,7 +46,7 @@ import torch.nn.functional as F
 from agents.base import load_agent
 from agents.fb.agent import FB
 from custom_dmc_tasks.point_mass_maze import GOALS as POINT_MASS_MAZE_GOALS
-from zero_shot_rl.env.dynamics import load_dynamics
+from zero_shot_rl.env.dynamics import SHIFTED_DOMAINS, load_dynamics
 from zero_shot_rl.env.sensors import DOMAIN_TASKS
 from zero_shot_rl.finetune.anfis_updaters import evaluate_zs
 from zero_shot_rl.finetune.anfis_z import collect_reference_set, iqm
@@ -165,6 +165,8 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
     args = build_parser().parse_args(argv)
     if args.anchor == "z_goal" and args.domain != "point_mass_maze":
         raise ValueError(f"--anchor z_goal is only supported for 'point_mass_maze', got {args.domain!r}")
+    if args.dynamics and args.domain not in SHIFTED_DOMAINS:
+        raise ValueError(f"--dynamics is only supported for domains {SHIFTED_DOMAINS}, got {args.domain!r}")
     if args.trace_every < 0:
         raise ValueError(f"--trace_every must be non-negative, got {args.trace_every}")
     if args.eval_snapshots and args.trace_every <= 0:

@@ -671,6 +671,22 @@ class TestBLSDynamicsFlag(unittest.TestCase):
             )
         return built
 
+    def test_dynamics_rejected_for_unsupported_domain_before_loading(self):
+        with (
+            patch.object(bls_z, "SHIFTED_DOMAINS", ("walker",)),
+            patch.object(bls_z, "load_agent") as load_agent,
+            patch.object(bls_z, "load_dynamics") as load_dynamics,
+            self.assertRaises(ValueError),
+        ):
+            bls_z.main(
+                [
+                    "--domain", "quadruped", "--dynamics", "shift.yaml", "--checkpoint", "c.pt",
+                    "--dataset_path", "d.npz", "--out_dir", "out",
+                ]
+            )
+        load_agent.assert_not_called()
+        load_dynamics.assert_not_called()
+
     def test_dynamics_reaches_every_eval_env(self):
         from zero_shot_rl.env.dynamics import load_dynamics
 

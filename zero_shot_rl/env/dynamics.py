@@ -25,6 +25,12 @@ the free `root` joint has 6; point_mass_maze: 2 actuators, 2 dofs):
     geom_friction    sliding friction: scalar or {geom name | all: scalar}; a list of 3 or
                      {geom name | all: list of 3} sets sliding, torsional and rolling friction
     actuator_gear    scalar, list of model.nu, or {actuator name: scalar}; the first gear column
+    actuator_gain    scalar, list of model.nu, or {actuator name: scalar}; a non-negative factor
+                     k on the XML values of gainprm[0], biasprm[1] and biasprm[2]. For a
+                     position servo (quadruped: gain 1000, bias 0 -1000 0) the servo target is
+                     unchanged and its stiffness scales by k, while actuator_gear would move the
+                     target and scale the stiffness by k^2. For a motor without bias it scales
+                     the force like actuator_gear.
     dof_damping      scalar, list of model.nv, or {joint name: scalar}; a scalar covers the
                      root joint too, and a joint name sets every dof of that joint
     opt.gravity      list of 3
@@ -48,10 +54,11 @@ import custom_dmc_tasks.point_mass_maze as cpm
 import custom_dmc_tasks.quadruped as cq
 import custom_dmc_tasks.walker as cw
 
-FIELDS = ("geom_friction", "actuator_gear", "dof_damping", "opt.gravity", "body_mass")
+FIELDS = ("geom_friction", "actuator_gear", "actuator_gain", "dof_damping", "opt.gravity", "body_mass")
 _NAME_TYPES = {
     "geom_friction": mujoco.mjtObj.mjOBJ_GEOM,
     "actuator_gear": mujoco.mjtObj.mjOBJ_ACTUATOR,
+    "actuator_gain": mujoco.mjtObj.mjOBJ_ACTUATOR,
     "dof_damping": mujoco.mjtObj.mjOBJ_JOINT,
     "body_mass": mujoco.mjtObj.mjOBJ_BODY,
 }
@@ -128,6 +135,14 @@ def _apply_field(physics, field, value, nominal):
         model.opt.gravity[:] = gravity
         return
 
+    if field == "actuator_gain":
+        if isinstance(value, dict):
+            for name, i in _element_ids(model, field, value).items():
+                _set_gains(model, np.array([i]), np.array([float(value[name])]), nominal)
+        else:
+            _set_gains(model, np.arange(model.nu), _values(value, model.nu, field), nominal)
+        return
+
     if field == "geom_friction":
         target = model.geom_friction
     elif field == "actuator_gear":
@@ -176,6 +191,15 @@ def _set_element(model, field, target, i, value, nominal):
         _set_masses(model, np.array([i]), np.array([float(value)]), nominal)
 
 
+def _set_gains(model, actuators, factors, nominal):
+    """Scale gainprm[0], biasprm[1] and biasprm[2] of each actuator by its factor over the XML values."""
+    for a, k in zip(actuators, factors):
+        if k < 0:
+            raise ValueError("actuator_gain: factors must be non-negative")
+        model.actuator_gainprm[a, 0] = nominal["actuator_gainprm"][a, 0] * k
+        model.actuator_biasprm[a, 1:3] = nominal["actuator_biasprm"][a, 1:3] * k
+
+
 def _set_masses(model, bodies, masses, nominal):
     """Scale each body's inertia by new mass over XML mass, and refresh derived constants."""
     for b, m in zip(bodies, masses):
@@ -195,6 +219,8 @@ class ShiftedEnv(control.Environment):
         self._nominal = {
             "geom_friction": model.geom_friction.copy(),
             "actuator_gear": model.actuator_gear.copy(),
+            "actuator_gainprm": model.actuator_gainprm.copy(),
+            "actuator_biasprm": model.actuator_biasprm.copy(),
             "dof_damping": model.dof_damping.copy(),
             "opt.gravity": model.opt.gravity.copy(),
             "body_mass": model.body_mass.copy(),
@@ -217,6 +243,8 @@ class ShiftedEnv(control.Environment):
         model = self.physics.model
         model.geom_friction[:] = self._nominal["geom_friction"]
         model.actuator_gear[:] = self._nominal["actuator_gear"]
+        model.actuator_gainprm[:] = self._nominal["actuator_gainprm"]
+        model.actuator_biasprm[:] = self._nominal["actuator_biasprm"]
         model.dof_damping[:] = self._nominal["dof_damping"]
         model.opt.gravity[:] = self._nominal["opt.gravity"]
         changed_mass = not np.array_equal(model.body_mass, self._nominal["body_mass"])
