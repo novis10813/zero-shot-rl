@@ -404,7 +404,7 @@ done
 
 ### 第二階段偏移校準（Frozen FB，不微調，`idlab1` GPU0）
 
-候選 YAML 在 `configs/ood/`：`quadruped_friction_x{0.5,0.25,0.1,2,3}.yaml`、`quadruped_actuator_x{0.9,0.76,0.6}.yaml`、`point_mass_maze_mass_x{2,3,5}.yaml`。`run_calibration.sh` 依序評估 nominal 與每個候選：$z_r$ 用 `anfis_z --eval_zr_only`（`configs/zr_eval_<domain>.yaml`，輸出 `out/calib_<domain>/<shift>/zr/table6.csv`）；`point_mass_maze` 另以 `bls_z --anchor z_goal` 評估 $z_{\text{goal}}$（使用 `out/calib_point_mass_maze/<shift>/zgoal/eval_episodes.csv` 中 `method=z_goal` 的列）。`vram` 沿用 `configs/eval_softfb_zr.yaml` 的同一評估路徑。
+候選 YAML 在 `configs/ood/`：`quadruped_friction_x{0.5,0.25,0.1,2,3}.yaml`、`quadruped_actuator_x{0.9,0.76,0.6}.yaml`、`point_mass_maze_mass_x{2,3,5}.yaml`。`run_calibration.sh` 依序評估 nominal 與每個候選：$z_r$ 用 `anfis_z --eval_zr_only`（`configs/zr_eval_<domain>.yaml`，輸出 `out/calib_<domain>/<shift>/zr/table6.csv`）；`point_mass_maze` 另以 `bls_z --anchor z_goal` 評估 $z_{\text{goal}}$（使用 `out/calib_point_mass_maze/<shift>/zgoal/eval_episodes.csv` 中 `method=z_goal` 的列）。下降比例以同次執行的 `nominal`（`out/calib_<domain>/nominal/`）為基準計算，`point_mass_maze` 的 $z_r$（`reach_top_left`）與 $z_{\text{goal}}$（全任務）也一樣，不使用第一階段 log 的 `240.8`。`vram` 沿用 `configs/eval_softfb_zr.yaml` 的同一評估路徑。
 
 ```bash
 lab run --on idlab1 --gpu-indices 0 --vram 28G -- bash tasks/T6.5-more-env/run_calibration.sh quadruped
