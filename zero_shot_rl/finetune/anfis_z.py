@@ -51,7 +51,7 @@ from agents.base import load_agent
 from agents.fb.agent import FB
 from agents.fb.replay_buffer import FBReplayBuffer
 from rewards import RewardFunctionConstructor
-from zero_shot_rl.env.dynamics import load_dynamics
+from zero_shot_rl.env.dynamics import SHIFTED_DOMAINS, load_dynamics
 from zero_shot_rl.env.sensors import (
     DOMAIN_TASKS,
     extract_sensors,
@@ -777,7 +777,7 @@ def main():
     parser.add_argument("--checkpoint", type=str, required=True, help="Frozen FB checkpoint (.pt)")
     parser.add_argument("--dataset_path", type=str, default=None, help="Offline ExORL dataset (.npz)")
     parser.add_argument("--out_dir", type=str, required=True, help="Output directory (refuses to overwrite existing table6.csv)")
-    parser.add_argument("--dynamics", type=str, default=None, help="Optional shifted dynamics YAML (Walker only)")
+    parser.add_argument("--dynamics", type=str, default=None, help="Optional shifted dynamics YAML (walker, quadruped, point_mass_maze)")
     parser.add_argument("--tasks", nargs="+", default=None, help="Override eval.tasks from config")
     parser.add_argument("--seed", type=int, default=None, help="Override algorithm seed from config")
     parser.add_argument(
@@ -864,8 +864,8 @@ def main():
         sensor_names = []
         dry_model = None
 
-    if args.dynamics and domain != "walker":
-        raise ValueError(f"--dynamics is only supported for domain 'walker', got {domain!r}")
+    if args.dynamics and domain not in SHIFTED_DOMAINS:
+        raise ValueError(f"--dynamics is only supported for domains {SHIFTED_DOMAINS}, got {domain!r}")
     if algo in ("optibfm", "optibfm_ts") and param_type != "z":
         raise ValueError(f"--algo {algo} requires --param z, got {param_type!r}")
 

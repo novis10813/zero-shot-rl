@@ -11,6 +11,7 @@ import numpy as np
 
 import custom_dmc_tasks as cdmc
 from zero_shot_rl.env import dmc
+from zero_shot_rl.env.dynamics import SHIFTED_DOMAINS, make_shifted_domain_env
 from zero_shot_rl.env.walker import make_env as make_walker_env
 
 Extractor = Callable[[Any], float]
@@ -213,13 +214,20 @@ def extract_sensors(physics: Any, domain: str, sensor_names: Sequence[str]) -> n
 
 
 def make_domain_env(domain: str, seed: int, dynamics=None):
-    """Instantiate a flat-observation DMC environment for `domain`."""
+    """Instantiate a flat-observation DMC environment for `domain`.
+
+    `dynamics` (a config of zero_shot_rl.env.dynamics) is supported for walker, quadruped and
+    point_mass_maze; None gives the stock environment. Rewards of every task are computed from
+    `env.physics`, so the point_mass_maze env of `_DEFAULT_DOMAIN_TASK` serves all four reach
+    tasks (their XMLs differ only in the non-colliding `target` geom)."""
     if domain not in SENSOR_REGISTRY:
         raise ValueError(f"unknown domain {domain!r}; choose from {SUPPORTED_DOMAINS}")
     if domain == "walker":
         return make_walker_env(seed, dynamics=dynamics)
     if dynamics is not None:
-        raise ValueError(f"shifted dynamics YAML is only supported for domain 'walker', got {domain!r}")
+        if domain not in SHIFTED_DOMAINS:
+            raise ValueError(f"shifted dynamics YAML is only supported for domains {SHIFTED_DOMAINS}, got {domain!r}")
+        return make_shifted_domain_env(domain, _DEFAULT_DOMAIN_TASK[domain], seed, dynamics)
     if domain == "jaco":
         return dmc.make(name=f"jaco_{_DEFAULT_DOMAIN_TASK['jaco']}", seed=seed)
     return cdmc.make(

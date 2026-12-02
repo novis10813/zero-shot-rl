@@ -1,10 +1,13 @@
-"""Walker environment with simulator parameters set from a config.
+"""DMC environments (walker, quadruped, point_mass_maze) with simulator parameters set from a config.
 
 A config has a `base` mapping, loaded at construction and on every reset, and an `events`
 list. Each event has a `step` and a `set` mapping, and `set` is applied right before the
 `step`-th `env.step` call of the episode (control steps counted from 0 after reset). An event
 overwrites only the fields it lists, so later events stack on earlier ones. A reset restores
 every field to `base`, and fields that `base` does not list to the values of the XML model.
+In point_mass_maze, which runs one physics step per control step, an event shows in the
+observations one control step later than in walker and quadruped, because MuJoCo reads the
+changed values in mj_step1, which the legacy dm_control step runs at the end of a step.
 
     base:
       geom_friction: {all: 0.7}
@@ -14,17 +17,24 @@ every field to `base`, and fields that `base` does not list to the values of the
         set:
           geom_friction: {all: 0.2}
 
-Fields and the values they accept (a scalar, a full list, or a mapping from element name):
+Fields and the values they accept (a scalar, a full list, or a mapping from element name).
+List sizes and element names come from the domain's compiled MuJoCo model (`model.nu`,
+`model.nv`, `model.nbody`; walker: 6 actuators, 9 dofs; quadruped: 12 actuators, 22 dofs,
+the free `root` joint has 6; point_mass_maze: 2 actuators, 2 dofs):
 
     geom_friction    sliding friction: scalar or {geom name | all: scalar}; a list of 3 or
                      {geom name | all: list of 3} sets sliding, torsional and rolling friction
-    actuator_gear    scalar, list of 6, or {actuator name: scalar}; the first gear column
-    dof_damping      scalar, list of 9, or {joint name: scalar}; a scalar covers the root too
+    actuator_gear    scalar, list of model.nu, or {actuator name: scalar}; the first gear column
+    dof_damping      scalar, list of model.nv, or {joint name: scalar}; a scalar covers the
+                     root joint too, and a joint name sets every dof of that joint
     opt.gravity      list of 3
-    body_mass        scalar, list, or {body name: scalar}; the inertia is scaled with the mass
+    body_mass        scalar, list of model.nbody, or {body name: scalar}; the inertia is
+                     scaled with the mass
 
 Unknown fields, names and shapes raise ValueError. `load_dynamics(path)` reads a yaml file
-whose top level is such a config. The task reward is computed outside the environment from
+whose top level is such a config. `make_shifted_env(seed, dynamics)` builds the shifted
+walker, `make_shifted_domain_env(domain, task, seed, dynamics)` the shifted environment of
+any supported domain. The task reward is computed outside the environment from
 `env.physics`, so these parameters cannot change it.
 """
 
@@ -32,7 +42,10 @@ import mujoco
 import numpy as np
 import yaml
 from dm_control.rl import control
+from dm_control.suite import common
 
+import custom_dmc_tasks.point_mass_maze as cpm
+import custom_dmc_tasks.quadruped as cq
 import custom_dmc_tasks.walker as cw
 
 FIELDS = ("geom_friction", "actuator_gear", "dof_damping", "opt.gravity", "body_mass")
@@ -42,6 +55,15 @@ _NAME_TYPES = {
     "dof_damping": mujoco.mjtObj.mjOBJ_JOINT,
     "body_mass": mujoco.mjtObj.mjOBJ_BODY,
 }
+
+# dofs per joint type (free, ball, slide, hinge)
+_JOINT_DOFS = {
+    int(mujoco.mjtJoint.mjJNT_FREE): 6,
+    int(mujoco.mjtJoint.mjJNT_BALL): 3,
+    int(mujoco.mjtJoint.mjJNT_SLIDE): 1,
+    int(mujoco.mjtJoint.mjJNT_HINGE): 1,
+}
+SHIFTED_DOMAINS = ("walker", "quadruped", "point_mass_maze")
 
 
 def load_dynamics(path):
@@ -148,7 +170,8 @@ def _set_element(model, field, target, i, value, nominal):
     elif field == "actuator_gear":
         target[i, 0] = float(value)
     elif field == "dof_damping":
-        target[model.jnt_dofadr[i]] = float(value)
+        start = model.jnt_dofadr[i]
+        target[start : start + _JOINT_DOFS[int(model.jnt_type[i])]] = float(value)
     else:
         _set_masses(model, np.array([i]), np.array([float(value)]), nominal)
 
@@ -162,7 +185,7 @@ def _set_masses(model, bodies, masses, nominal):
         model.body_inertia[b] = nominal["body_inertia"][b] * m / nominal["body_mass"][b]
 
 
-class ShiftedWalkerEnv(control.Environment):
+class ShiftedEnv(control.Environment):
     """dm_control environment whose simulator parameters follow a dynamics config."""
 
     def __init__(self, physics, task, dynamics=None, **kwargs):
@@ -226,7 +249,7 @@ def make_shifted_env(seed, dynamics):
     """The flip walker of cdmc.make("walker", "flip") with flat observations and `dynamics`."""
     physics = cw.Physics.from_xml_string(*cw.get_model_and_assets())
     task = cw.PlanarWalker(move_speed=cw._RUN_SPEED, flip=True, random=seed)  # pylint: disable=protected-access
-    return ShiftedWalkerEnv(
+    return ShiftedEnv(
         physics,
         task,
         dynamics=dynamics,
@@ -234,3 +257,33 @@ def make_shifted_env(seed, dynamics):
         control_timestep=cw._CONTROL_TIMESTEP,  # pylint: disable=protected-access
         flat_observation=True,
     )
+
+
+def make_shifted_domain_env(domain, task, seed, dynamics):
+    """The environment of cdmc.make(domain, task) with flat observations and `dynamics`.
+
+    Builds the same physics, task, time limit and control timestep as the suite functions of
+    custom_dmc_tasks. Supported: walker flip, quadruped jump and every point_mass_maze reach
+    task (the four maze XMLs differ only in the non-colliding `target` geom)."""
+    if domain == "walker" and task == "flip":
+        return make_shifted_env(seed, dynamics)
+    if domain == "quadruped" and task == "jump":
+        xml = cq.make_model(floor_size=cq._DEFAULT_TIME_LIMIT * cq._WALK_SPEED)  # pylint: disable=protected-access
+        return ShiftedEnv(
+            cq.Physics.from_xml_string(xml, common.ASSETS),
+            cq.Jump(desired_height=cq._JUMP_HEIGHT, random=seed),  # pylint: disable=protected-access
+            dynamics=dynamics,
+            time_limit=cq._DEFAULT_TIME_LIMIT,  # pylint: disable=protected-access
+            control_timestep=cq._CONTROL_TIMESTEP,  # pylint: disable=protected-access
+            flat_observation=True,
+        )
+    maze_tasks = [name for name, _ in cpm.TASKS]
+    if domain == "point_mass_maze" and task in maze_tasks:
+        return ShiftedEnv(
+            cpm.Physics.from_xml_string(*cpm.get_model_and_assets(task)),
+            cpm.MultiTaskPointMassMaze(target_id=maze_tasks.index(task), random=seed),
+            dynamics=dynamics,
+            time_limit=cpm._DEFAULT_TIME_LIMIT,  # pylint: disable=protected-access
+            flat_observation=True,
+        )
+    raise ValueError(f"shifted dynamics are not supported for {domain!r} task {task!r}")
