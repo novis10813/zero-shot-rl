@@ -23,6 +23,7 @@ from analyze.summarize import (
     summarize_stage15,
     summarize_v2_tables,
     summarize_v3_tables,
+    summarize_v4_table,
     to_markdown_clean_table,
     to_markdown_maze_baselines,
     to_markdown_ood_table,
@@ -34,6 +35,7 @@ from analyze.summarize import (
     to_markdown_v2_main,
     to_markdown_v3_in_progress,
     to_markdown_v3_main,
+    to_markdown_v4_table,
 )
 
 
@@ -448,6 +450,15 @@ class T65SummarizeTest(unittest.TestCase):
             self.assertIn("| Frozen FB z_r | 680.0 | — | — | — |", md_v3_main)
             self.assertIn("| LoLA | 720.0 | 740.0 | [720.0, 720.0] | +40.0 |", md_v3_main)
             self.assertIn("| Clean quadruped | ReLA | 2 | 450.0 | 500.0 | [450.0, 450.0] | -230.0 |", md_v3_inp)
+
+            # v4: single IQM table (Frozen FB = 680.0, LoLA = select IQM 740.0, ReLA n=2 -> '-')
+            df_v4 = summarize_v4_table(
+                inputs_dir, root / "missing.csv", root / "missing2.csv", t61_inputs_dir=None
+            )
+            md_v4 = to_markdown_v4_table(df_v4)
+            self.assertIn("| Frozen FB |  |  |  |  | 680.0 |  |  |", md_v4)
+            self.assertIn("| ReLA |  |  |  |  | - |  |  |", md_v4)
+            self.assertIn("| LoLA |  |  |  |  | 740.0 |  |  |", md_v4)
 
 
 if __name__ == "__main__":

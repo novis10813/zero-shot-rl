@@ -1673,6 +1673,100 @@ def to_markdown_v3_in_progress(df_inp: pd.DataFrame) -> str:
     return "\n".join(lines) + "\n"
 
 
+V4_ROW_ORDER: Tuple[str, ...] = (
+    "Frozen FB",
+    "Soft FB",
+    "BLS",
+    "OpTI-BFM (UCB)",
+    "ReLA",
+    "LoLA",
+)
+V4_COLUMNS: Tuple[Tuple[str, str], ...] = (
+    ("walker / clean", "Clean walker"),
+    ("walker / friction_mild", "OOD walker friction_mild"),
+    ("walker / friction_high_mild", "OOD walker friction_high_mild"),
+    ("walker / actuator_mild", "OOD walker actuator_mild"),
+    ("quadruped / clean", "Clean quadruped"),
+    ("point_mass_maze / clean", "Clean point_mass_maze"),
+    ("point_mass_maze / clean (z_goal)", ""),
+)
+
+
+def summarize_v4_table(
+    inputs_dir: Path,
+    t62_ref_csv: Path,
+    t62_seeds_csv: Path,
+    t61_inputs_dir: Optional[Path] = Path("tasks/T6.1-ood-fuzzy/data/inputs"),
+) -> pd.DataFrame:
+    """Build single-IQM main comparison table (v4) across all active settings."""
+    df_v3_main, df_v3_inp, _ = summarize_v3_tables(
+        inputs_dir, t62_ref_csv, t62_seeds_csv, t61_inputs_dir=t61_inputs_dir
+    )
+    df_v3 = pd.concat([df_v3_main, df_v3_inp], ignore_index=True)
+
+    method_map = {
+        "Frozen FB z_r": "Frozen FB",
+        "Soft FB z_r (frozen)": "Soft FB",
+        "BLS": "BLS",
+        "OpTI-BFM UCB": "OpTI-BFM (UCB)",
+        "ReLA": "ReLA",
+        "LoLA": "LoLA",
+    }
+
+    rows: List[Dict[str, object]] = []
+    for col_label, v3_sec in V4_COLUMNS:
+        if col_label == "point_mass_maze / clean (z_goal)":
+            goal_csv = inputs_dir / "point_mass_maze" / "bls" / "z_goal" / "eval_episodes.csv"
+            tasks = ALL_DOMAIN_TASKS["point_mass_maze"]
+            fb_goal = _aggregate_eval_episodes_iqm(goal_csv, tasks, "z_goal")
+            bls_goal = _aggregate_eval_episodes_iqm(goal_csv, tasks, "bls")
+            for m in V4_ROW_ORDER:
+                val = fb_goal if m == "Frozen FB" else (bls_goal if m == "BLS" else None)
+                cell = "" if val is None else f"{val:.1f}"
+                rows.append({
+                    "method": m,
+                    "column": col_label,
+                    "iqm": val if val is not None else np.nan,
+                    "n_seeds": np.nan,
+                    "cell": cell,
+                })
+            continue
+
+        sub = df_v3[df_v3["section"] == v3_sec]
+        by_m = {method_map[str(r["method"])]: r for _, r in sub.iterrows() if str(r["method"]) in method_map}
+        for m in V4_ROW_ORDER:
+            if m not in by_m:
+                rows.append({"method": m, "column": col_label, "iqm": np.nan, "n_seeds": np.nan, "cell": ""})
+                continue
+            r = by_m[m]
+            n_seeds = r["n_seeds"]
+            if pd.notna(n_seeds) and int(n_seeds) < 10:
+                rows.append({
+                    "method": m,
+                    "column": col_label,
+                    "iqm": np.nan,
+                    "n_seeds": int(n_seeds),
+                    "cell": "-",
+                })
+            else:
+                val = float(r["final_iqm"]) if m in ("Frozen FB", "Soft FB", "BLS") else float(r["select_iqm"])
+                rows.append({
+                    "method": m,
+                    "column": col_label,
+                    "iqm": val,
+                    "n_seeds": n_seeds,
+                    "cell": f"{val:.1f}",
+                })
+
+    return pd.DataFrame(rows)
+
+
+def to_markdown_v4_table(df_v4: pd.DataFrame) -> str:
+    """Format v4 single-IQM main table as Markdown."""
+    cols = [c for c, _ in V4_COLUMNS]
+    return _pivot_table_markdown(df_v4, V4_ROW_ORDER, cols, "column")
+
+
 def main() -> None:
     parser = ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -1830,6 +1924,13 @@ def main() -> None:
         print(to_markdown_v3_in_progress(df_v3_inp))
     if not df_v3_cands.empty:
         df_v3_cands.to_csv(args.out_dir / "summary_v3_zr_candidates.csv", index=False)
+
+    df_v4 = summarize_v4_table(args.inputs_dir, args.t62_ref_csv, args.t62_seeds_csv)
+    if not df_v4.empty:
+        df_v4.to_csv(args.out_dir / "summary_v4.csv", index=False)
+        (args.out_dir / "summary_v4.md").write_text(to_markdown_v4_table(df_v4))
+        print("=== Main Table (v4) ===")
+        print(to_markdown_v4_table(df_v4))
 
 
 if __name__ == "__main__":
