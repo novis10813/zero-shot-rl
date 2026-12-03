@@ -8,6 +8,7 @@ import numpy as np
 import pandas as pd
 
 from analyze.summarize import (
+    bootstrap_iqm_ci,
     format_result_cell,
     select_best_step,
     summarize_bls_vs_zsearch,
@@ -20,6 +21,7 @@ from analyze.summarize import (
     summarize_stage1,
     summarize_stage1_seeds,
     summarize_stage15,
+    summarize_v2_tables,
     to_markdown_clean_table,
     to_markdown_maze_baselines,
     to_markdown_ood_table,
@@ -27,6 +29,8 @@ from analyze.summarize import (
     to_markdown_stage1,
     to_markdown_stage1_seeds,
     to_markdown_stage15,
+    to_markdown_v2_in_progress,
+    to_markdown_v2_main,
 )
 
 
@@ -337,6 +341,98 @@ class T65SummarizeTest(unittest.TestCase):
             self.assertIn("| Frozen FB z_r | 188.5 |", md_ood)
             self.assertIn("| CMA-ES (full-cov) | 616.6 / 615.1 |", md_ood)
             self.assertIn("| OpTI-BFM UCB | 300.0 / 250.0 (1) |", md_ood)
+
+    def test_bootstrap_iqm_ci_and_v2_own_zr_delta(self) -> None:
+        # Bootstrap CI should be deterministic and bracket the point IQM.
+        arr_final = np.array([
+            [[100.0, 200.0, 300.0, 400.0]],
+            [[200.0, 300.0, 400.0, 500.0]],
+            [[300.0, 400.0, 500.0, 600.0]],
+        ])
+        lo1, hi1 = bootstrap_iqm_ci(arr_final, n_resamples=500, seed=0)
+        lo2, hi2 = bootstrap_iqm_ci(arr_final, n_resamples=500, seed=0)
+        self.assertEqual((lo1, hi1), (lo2, hi2))
+        self.assertLessEqual(lo1, 350.0)
+        self.assertGreaterEqual(hi1, 350.0)
+
+        # Delta must use each method's own same-run z_r, not another row's z_r.
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            inputs_dir = root / "inputs"
+            # CEM (CPU, 10 seeds) with z_r=500, final=700 -> delta = +200.0
+            for i in range(10):
+                d = inputs_dir / "quadruped" / "cem_z" / f"ft{1000 + i * 10}"
+                d.mkdir(parents=True)
+                pd.DataFrame({
+                    "step": [0],
+                    "stand": [500.0],
+                    "jump": [500.0],
+                    "roll": [500.0],
+                    "roll_fast": [500.0],
+                }).to_csv(d / "baseline_table6.csv", index=False)
+                pd.DataFrame({
+                    "step": [0, 40000, 80000],
+                    "stand": [500.0, 750.0, 700.0],
+                    "jump": [500.0, 750.0, 700.0],
+                    "roll": [500.0, 750.0, 700.0],
+                    "roll_fast": [500.0, 750.0, 700.0],
+                }).to_csv(d / "table6.csv", index=False)
+
+            # LoLA (GPU, 10 seeds) with z_r=680, final=720 -> delta = +40.0 (not +220.0)
+            for i in range(10):
+                d = inputs_dir / "quadruped" / "lola_z" / f"ft{1000 + i * 10}"
+                d.mkdir(parents=True)
+                pd.DataFrame({
+                    "step": [0],
+                    "stand": [680.0],
+                    "jump": [680.0],
+                    "roll": [680.0],
+                    "roll_fast": [680.0],
+                }).to_csv(d / "baseline_table6.csv", index=False)
+                pd.DataFrame({
+                    "step": [0, 40000, 80000],
+                    "stand": [680.0, 740.0, 720.0],
+                    "jump": [680.0, 740.0, 720.0],
+                    "roll": [680.0, 740.0, 720.0],
+                    "roll_fast": [680.0, 740.0, 720.0],
+                }).to_csv(d / "table6.csv", index=False)
+
+            # ReLA (GPU, 2 seeds, n < 10) with disagreeing z_r (600 vs 700) -> in-progress + flagged
+            for seed, zr_v in ((1000, 600.0), (1030, 700.0)):
+                d = inputs_dir / "quadruped" / "rela_z" / f"ft{seed}"
+                d.mkdir(parents=True)
+                pd.DataFrame({
+                    "step": [0],
+                    "stand": [zr_v],
+                    "jump": [zr_v],
+                    "roll": [zr_v],
+                    "roll_fast": [zr_v],
+                }).to_csv(d / "baseline_table6.csv", index=False)
+                pd.DataFrame({
+                    "step": [0, 40000, 80000],
+                    "stand": [zr_v, 500.0, 450.0],
+                    "jump": [zr_v, 500.0, 450.0],
+                    "roll": [zr_v, 500.0, 450.0],
+                    "roll_fast": [zr_v, 500.0, 450.0],
+                }).to_csv(d / "table6.csv", index=False)
+
+            df_main, df_inp = summarize_v2_tables(inputs_dir, root / "missing.csv", root / "missing2.csv")
+            cem_row = df_main[(df_main["section"] == "Clean quadruped") & (df_main["method"] == "CEM")].iloc[0]
+            lola_row = df_main[(df_main["section"] == "Clean quadruped") & (df_main["method"] == "LoLA")].iloc[0]
+            self.assertAlmostEqual(float(cem_row["delta_vs_zr"]), 200.0, places=5)
+            self.assertAlmostEqual(float(lola_row["delta_vs_zr"]), 40.0, places=5)
+
+            rela_row = df_inp[(df_inp["section"] == "Clean quadruped") & (df_inp["method"] == "ReLA")].iloc[0]
+            self.assertEqual(int(rela_row["n_seeds"]), 2)
+            self.assertTrue(bool(rela_row["zr_disagree"]))
+            self.assertAlmostEqual(float(rela_row["zr_iqm"]), 650.0, places=5)
+            self.assertAlmostEqual(float(rela_row["delta_vs_zr"]), -200.0, places=5)
+
+            md_main = to_markdown_v2_main(df_main)
+            md_inp = to_markdown_v2_in_progress(df_inp)
+            self.assertIn("| CEM | 10 | 500.0 (CPU) | 700.0 | +200.0 |", md_main)
+            self.assertIn("| LoLA | 10 | 680.0 (GPU) | 720.0 | +40.0 |", md_main)
+            self.assertIn("| Clean quadruped | ReLA | 2 | 650.0* (GPU) | 450.0 | -200.0 |", md_inp)
 
 
 if __name__ == "__main__":

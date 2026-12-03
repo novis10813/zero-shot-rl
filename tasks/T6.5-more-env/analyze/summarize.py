@@ -1181,6 +1181,331 @@ def to_markdown_ood_table(df: pd.DataFrame) -> str:
     return _pivot_table_markdown(df, OOD_TABLE_METHODS, [c for c, _ in OOD_TABLE_COLUMNS], "column")
 
 
+def bootstrap_iqm_ci(
+    arr_final: np.ndarray,
+    n_resamples: int = 10000,
+    seed: int = 0,
+) -> Tuple[float, float]:
+    """Compute 95% percentile bootstrap CI of all-task IQM over fine-tune seeds."""
+    if arr_final.ndim == 2:
+        arr_final = arr_final[:, np.newaxis, :]
+    n_seeds = arr_final.shape[0]
+    if n_seeds == 0:
+        raise ValueError("Cannot bootstrap empty seed array")
+    rng = np.random.default_rng(seed)
+    idx = rng.integers(0, n_seeds, size=(n_resamples, n_seeds))
+    boot = np.array(
+        [table6_aggregate(arr_final[idx[i]])[0] for i in range(n_resamples)],
+        dtype=np.float64,
+    )
+    return float(np.percentile(boot, 2.5)), float(np.percentile(boot, 97.5))
+
+
+def _aggregate_ft_runs_v2(
+    algo_dir: Path,
+    tasks: Sequence[str],
+    device: str,
+    source_label: str,
+) -> Optional[Dict[str, object]]:
+    """Aggregate ft* runs with same-run z_r, delta vs z_r, and 95% bootstrap CI."""
+    if not algo_dir.exists():
+        return None
+    seed_dirs = sorted(algo_dir.glob("ft*"))
+    valid_dirs = [d for d in seed_dirs if (d / "table6.csv").exists()]
+    if not valid_dirs:
+        return None
+    runs = [pd.read_csv(d / "table6.csv").set_index("step")[list(tasks)] for d in valid_dirs]
+    steps = runs[0].index
+    assert all(r.index.equals(steps) for r in runs), (
+        f"{algo_dir}: runs must share eval steps"
+    )
+    arr = np.stack([r.to_numpy(dtype=np.float64) for r in runs])
+    per_step = table6_aggregate(arr)
+    best = select_best_step(per_step, steps)
+    final_iqm = float(per_step[-1])
+    select_iqm = float(per_step[best])
+    ci_low, ci_high = bootstrap_iqm_ci(arr[:, -1:, :])
+
+    zr_vals: List[float] = []
+    for d in valid_dirs:
+        b_csv = d / "baseline_table6.csv"
+        if b_csv.exists():
+            b_arr = pd.read_csv(b_csv).set_index("step")[list(tasks)].to_numpy(dtype=np.float64)
+            zr_vals.append(float(table6_aggregate(b_arr.reshape(1, 1, len(tasks)))[0]))
+
+    zr_iqm = float(np.mean(zr_vals)) if len(zr_vals) == len(valid_dirs) else float("nan")
+    zr_disagree = len({round(v, 4) for v in zr_vals}) > 1 if zr_vals else False
+    delta = float(final_iqm - zr_iqm) if pd.notna(zr_iqm) else float("nan")
+    return {
+        "n_seeds": len(valid_dirs),
+        "zr_iqm": zr_iqm,
+        "zr_device": device,
+        "zr_disagree": zr_disagree,
+        "final_iqm": final_iqm,
+        "delta_vs_zr": delta,
+        "ci_low": ci_low,
+        "ci_high": ci_high,
+        "select_iqm": select_iqm,
+        "source": source_label,
+    }
+
+
+def _aggregate_t62_seeds_v2(
+    df_t62: pd.DataFrame,
+    shift: str,
+    cond: str,
+    algo_label: str,
+    device: str,
+) -> Optional[Dict[str, object]]:
+    """Aggregate per-seed T6.2 reference rows with same-run z_r, delta, and 95% CI."""
+    sub = df_t62[(df_t62["dynamics"] == shift) & (df_t62["condition"] == cond)]
+    if sub.empty:
+        return None
+    seeds = sorted(sub["seed"].unique())
+    runs = [
+        sub[sub["seed"] == s].sort_values("step")[list(WALKER_TASKS)].to_numpy(dtype=np.float64)
+        for s in seeds
+    ]
+    steps = sub[sub["seed"] == seeds[0]].sort_values("step")["step"].to_numpy()
+    arr = np.stack(runs)
+    per_step = table6_aggregate(arr)
+    best = select_best_step(per_step, steps)
+    final_iqm = float(per_step[-1])
+    select_iqm = float(per_step[best])
+    ci_low, ci_high = bootstrap_iqm_ci(arr[:, -1:, :])
+    zr_vals = [float(sub[sub["seed"] == s]["z_r_iqm"].iloc[0]) for s in seeds]
+    zr_iqm = float(np.mean(zr_vals))
+    zr_disagree = len({round(v, 4) for v in zr_vals}) > 1
+    return {
+        "method": algo_label,
+        "n_seeds": len(seeds),
+        "zr_iqm": zr_iqm,
+        "zr_device": device,
+        "zr_disagree": zr_disagree,
+        "final_iqm": final_iqm,
+        "delta_vs_zr": float(final_iqm - zr_iqm),
+        "ci_low": ci_low,
+        "ci_high": ci_high,
+        "select_iqm": select_iqm,
+        "source": f"T6.2 ({device})",
+    }
+
+
+def _make_zeroshot_v2_row(
+    section: str,
+    kind: str,
+    method: str,
+    final_iqm: float,
+    zr_iqm: Optional[float],
+    zr_device: str,
+    source: str,
+    is_baseline: bool = False,
+) -> Dict[str, object]:
+    """Build a zero-shot row for the v2 per-setting tables."""
+    delta = (
+        float("nan")
+        if is_baseline or zr_iqm is None or pd.isna(zr_iqm)
+        else float(final_iqm - zr_iqm)
+    )
+    return {
+        "section": section,
+        "kind": kind,
+        "method": method,
+        "n_seeds": np.nan,
+        "zr_iqm": float(zr_iqm) if zr_iqm is not None else float("nan"),
+        "zr_device": zr_device,
+        "zr_disagree": False,
+        "final_iqm": float(final_iqm),
+        "delta_vs_zr": delta,
+        "ci_low": float("nan"),
+        "ci_high": float("nan"),
+        "select_iqm": float("nan"),
+        "source": source,
+        "in_progress": False,
+    }
+
+
+def summarize_v2_tables(
+    inputs_dir: Path,
+    t62_ref_csv: Path,
+    t62_seeds_csv: Path,
+) -> Tuple[pd.DataFrame, pd.DataFrame]:
+    """Build per-setting v2 main tables (n=10 or zero-shot) and in-progress table (n<10)."""
+    rows: List[Dict[str, object]] = []
+
+    def _append_ft(section: str, kind: str, method: str, agg: Optional[Dict[str, object]]) -> None:
+        if agg is None:
+            return
+        n = int(agg["n_seeds"])
+        rows.append({
+            "section": section,
+            "kind": kind,
+            "method": method,
+            **agg,
+            "in_progress": n < 10,
+        })
+
+    # --- Clean sections ---
+    clean_specs = (
+        ("Clean walker", "walker", inputs_dir / "walker" / "bls" / "main" / "eval_episodes.csv", "GPU"),
+        ("Clean quadruped", "quadruped", inputs_dir / "quadruped" / "bls" / "z_r" / "eval_episodes.csv", "CPU"),
+        ("Clean point_mass_maze", "point_mass_maze", inputs_dir / "point_mass_maze" / "bls" / "z_r" / "eval_episodes.csv", "CPU"),
+    )
+    clean_search_specs = {
+        "walker": (
+            ("OpTI-BFM UCB", "optibfm_z", "CPU"),
+        ),
+        "quadruped": (
+            ("CEM", "cem_z", "CPU"),
+            ("CMA-ES (full-cov)", "cmaes_z", "CPU"),
+            ("LoLA", "lola_z", "GPU"),
+            ("ReLA", "rela_z", "GPU"),
+            ("ReLA-warm", "rela_warm_z", "GPU"),
+            ("OpTI-BFM UCB", "optibfm_z", "CPU"),
+        ),
+        "point_mass_maze": (
+            ("CEM", "cem_z", "CPU"),
+            ("CMA-ES (full-cov)", "cmaes_z", "CPU"),
+            ("LoLA", "lola_z", "GPU"),
+            ("ReLA", "rela_z", "GPU"),
+            ("OpTI-BFM UCB", "optibfm_z", "CPU"),
+        ),
+    }
+
+    for section, domain, bls_csv, bls_dev in clean_specs:
+        tasks = ALL_DOMAIN_TASKS[domain]
+        zr_val = _aggregate_eval_episodes_iqm(bls_csv, tasks, "z_r")
+        if zr_val is not None:
+            rows.append(_make_zeroshot_v2_row(
+                section, "clean", "Frozen FB z_r", zr_val, zr_val, bls_dev, f"T6.5 ({bls_dev})", is_baseline=True
+            ))
+        if domain == "point_mass_maze":
+            goal_csv = inputs_dir / "point_mass_maze" / "bls" / "z_goal" / "eval_episodes.csv"
+            goal_val = _aggregate_eval_episodes_iqm(goal_csv, tasks, "z_goal")
+            if goal_val is not None:
+                rows.append(_make_zeroshot_v2_row(
+                    section, "clean", "Frozen FB z_goal", goal_val, goal_val, "CPU", "T6.5 (CPU)", is_baseline=True
+                ))
+        bls_val = _aggregate_eval_episodes_iqm(bls_csv, tasks, "bls")
+        if bls_val is not None:
+            rows.append(_make_zeroshot_v2_row(
+                section, "clean", "BLS (z_r anchor)", bls_val, zr_val, bls_dev, f"T6.5 ({bls_dev})"
+            ))
+        if domain == "point_mass_maze":
+            goal_csv = inputs_dir / "point_mass_maze" / "bls" / "z_goal" / "eval_episodes.csv"
+            bls_goal = _aggregate_eval_episodes_iqm(goal_csv, tasks, "bls")
+            goal_val = _aggregate_eval_episodes_iqm(goal_csv, tasks, "z_goal")
+            if bls_goal is not None:
+                rows.append(_make_zeroshot_v2_row(
+                    section, "clean", "BLS (z_goal anchor)", bls_goal, goal_val, "CPU", "T6.5 (CPU)"
+                ))
+
+        for m_label, cond, dev in clean_search_specs[domain]:
+            _append_ft(section, "clean", m_label, _aggregate_ft_runs_v2(inputs_dir / domain / cond, tasks, dev, f"T6.5 ({dev})"))
+
+        sfb_val = _aggregate_single_table6(inputs_dir / domain / "soft_fb_zr" / "table6.csv", tasks)
+        if sfb_val is not None:
+            rows.append(_make_zeroshot_v2_row(
+                section, "clean", "Soft FB z_r (frozen)", sfb_val, None, "GPU", "T6.5 (GPU)", is_baseline=True
+            ))
+
+    # --- OOD Walker sections ---
+    t62_ref_df = pd.read_csv(t62_ref_csv) if t62_ref_csv.exists() else pd.DataFrame()
+    t62_seeds_df = pd.read_csv(t62_seeds_csv) if t62_seeds_csv.exists() else pd.DataFrame()
+
+    for shift in ("friction_mild", "friction_high_mild", "actuator_mild"):
+        section = f"OOD walker {shift}"
+        if not t62_ref_df.empty:
+            fb_sub = t62_ref_df[(t62_ref_df["dynamics"] == shift) & (t62_ref_df["condition"] == "t61_frozen_fb_zr")]
+            if not fb_sub.empty:
+                v = float(fb_sub["final_step_iqm"].iloc[0])
+                rows.append(_make_zeroshot_v2_row(
+                    section, "ood", "Frozen FB z_r", v, v, "GPU", "T6.1 (GPU)", is_baseline=True
+                ))
+
+        bls_csv = inputs_dir / "walker" / f"bls_{shift}" / "eval_episodes.csv"
+        bls_zr = _aggregate_eval_episodes_iqm(bls_csv, WALKER_TASKS, "z_r")
+        bls_val = _aggregate_eval_episodes_iqm(bls_csv, WALKER_TASKS, "bls")
+        if bls_val is not None:
+            rows.append(_make_zeroshot_v2_row(
+                section, "ood", "BLS", bls_val, bls_zr, "GPU", "T6.5 (GPU)"
+            ))
+
+        if not t62_seeds_df.empty:
+            for cond, m_label, dev in (
+                ("cem_z", "CEM", "CPU"),
+                ("cmaes_z", "CMA-ES (full-cov)", "CPU"),
+                ("lola_z", "LoLA", "GPU"),
+                ("rela_z", "ReLA", "GPU"),
+            ):
+                agg = _aggregate_t62_seeds_v2(t62_seeds_df, shift, cond, m_label, dev)
+                _append_ft(section, "ood", m_label, agg)
+
+        ucb_agg = _aggregate_ft_runs_v2(inputs_dir / "walker" / f"optibfm_z_{shift}", WALKER_TASKS, "GPU", "T6.5 (GPU)")
+        _append_ft(section, "ood", "OpTI-BFM UCB", ucb_agg)
+
+    df_all = pd.DataFrame(rows)
+    if df_all.empty:
+        return df_all, df_all
+    return df_all[~df_all["in_progress"]].copy(), df_all[df_all["in_progress"]].copy()
+
+
+def _format_v2_row_cells(r: pd.Series) -> Tuple[str, str, str, str, str, str]:
+    """Format (n, z_r, 800k, delta, ci, select) strings for a v2 summary row."""
+    n_str = "—" if pd.isna(r["n_seeds"]) else str(int(r["n_seeds"]))
+    if pd.isna(r["zr_iqm"]):
+        zr_str = f"— ({r['zr_device']})" if r["zr_device"] else "n/a"
+    else:
+        flag = "*" if bool(r["zr_disagree"]) else ""
+        zr_str = f"{float(r['zr_iqm']):.1f}{flag} ({r['zr_device']})"
+    iqm_800k = f"{float(r['final_iqm']):.1f}"
+    delta_str = "—" if pd.isna(r["delta_vs_zr"]) else f"{float(r['delta_vs_zr']):+.1f}"
+    ci_str = (
+        "—"
+        if pd.isna(r["ci_low"]) or pd.isna(r["ci_high"])
+        else f"[{float(r['ci_low']):.1f}, {float(r['ci_high']):.1f}]"
+    )
+    sel_str = "—" if pd.isna(r["select_iqm"]) else f"{float(r['select_iqm']):.1f}"
+    return n_str, zr_str, iqm_800k, delta_str, ci_str, sel_str
+
+
+def to_markdown_v2_main(df_main: pd.DataFrame) -> str:
+    """Format per-setting v2 main tables as Markdown sections."""
+    sections: List[str] = []
+    for section, sub in df_main.groupby("section", sort=False):
+        include_source = str(sub["kind"].iloc[0]) == "ood"
+        header = "| Method | n | z_r (same run, device) | 800k IQM | Δ vs z_r | 95% CI of 800k IQM | select IQM |"
+        align = "|---|---:|---:|---:|---:|---:|---:|"
+        if include_source:
+            header += " Source |"
+            align += "---|"
+        lines = [f"### {section}", "", header, align]
+        for _, r in sub.iterrows():
+            n_s, zr_s, i_s, d_s, ci_s, sel_s = _format_v2_row_cells(r)
+            row_s = f"| {r['method']} | {n_s} | {zr_s} | {i_s} | {d_s} | {ci_s} | {sel_s} |"
+            if include_source:
+                row_s += f" {r['source']} |"
+            lines.append(row_s)
+        sections.append("\n".join(lines))
+    return "\n\n".join(sections) + ("\n" if sections else "")
+
+
+def to_markdown_v2_in_progress(df_inp: pd.DataFrame) -> str:
+    """Format in-progress (n < 10) rows as a single Markdown table."""
+    if df_inp.empty:
+        return ""
+    lines = [
+        "| Setting | Method | n | z_r (same run, device) | 800k IQM | Δ vs z_r | 95% CI of 800k IQM | select IQM | Source |",
+        "|---|---|---:|---:|---:|---:|---:|---:|---|",
+    ]
+    for _, r in df_inp.iterrows():
+        n_s, zr_s, i_s, d_s, ci_s, sel_s = _format_v2_row_cells(r)
+        lines.append(
+            f"| {r['section']} | {r['method']} | {n_s} | {zr_s} | {i_s} | {d_s} | {ci_s} | {sel_s} | {r['source']} |"
+        )
+    return "\n".join(lines) + "\n"
+
+
 def main() -> None:
     parser = ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -1207,6 +1532,11 @@ def main() -> None:
         "--t62_ref_csv",
         type=Path,
         default=Path("tasks/T6.5-more-env/data/t62_walker_ood_z_ref.csv"),
+    )
+    parser.add_argument(
+        "--t62_seeds_csv",
+        type=Path,
+        default=Path("tasks/T6.5-more-env/data/t62_walker_ood_z_seeds.csv"),
     )
     args = parser.parse_args()
 
@@ -1299,6 +1629,22 @@ def main() -> None:
         (args.out_dir / "summary_ood.md").write_text(to_markdown_ood_table(df_ood))
         print("=== OOD Dynamics ===")
         print(to_markdown_ood_table(df_ood))
+
+    df_v2_main, df_v2_inp = summarize_v2_tables(
+        args.inputs_dir, args.t62_ref_csv, args.t62_seeds_csv
+    )
+    if not df_v2_main.empty:
+        df_v2_main.to_csv(args.out_dir / "summary_v2_main.csv", index=False)
+        (args.out_dir / "summary_v2_main.md").write_text(to_markdown_v2_main(df_v2_main))
+        print("=== Main Tables (v2) ===")
+        print(to_markdown_v2_main(df_v2_main))
+    if not df_v2_inp.empty:
+        df_v2_inp.to_csv(args.out_dir / "summary_v2_in_progress.csv", index=False)
+        (args.out_dir / "summary_v2_in_progress.md").write_text(
+            to_markdown_v2_in_progress(df_v2_inp)
+        )
+        print("=== In Progress (v2, n < 10) ===")
+        print(to_markdown_v2_in_progress(df_v2_inp))
 
 
 if __name__ == "__main__":

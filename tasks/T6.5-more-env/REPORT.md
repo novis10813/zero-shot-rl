@@ -70,44 +70,102 @@ T6.2 已證明在 Walker 的 OOD 動力學偏移下，於 800,000 步預算內�
 
 ## 結果
 
-### Clean 環境
+定義：**Clean** 為凍結 FB backbone 於原始（無偏移）環境微調 $z$；**OOD** 為同一凍結 FB backbone 於動力學偏移環境微調 $z$。`Δ vs z_r` 一律相對於該列自身同次執行的 `z_r`（`baseline_table6.csv` 或同次 `eval_episodes.csv`），不跨裝置或跨列比較；`95% CI` 為對微調種子以 `rng=0` 重抽樣 10,000 次之百分位 bootstrap（`analysis.table6_aggregate`）。
 
-資料來源：`data/summary_clean.csv`、`data/summary_clean.md`
+### Clean walker
 
-| Method | walker | quadruped | point_mass_maze |
-|---|---:|---:|---:|
-| Frozen FB z_r | 410.5 | 697.6 | 0.0 |
-| Frozen FB z_goal |  |  | 240.8 |
-| BLS (z_r anchor) | 275.3 | 539.0 | 0.0 |
-| BLS (z_goal anchor) |  |  | 2.9 |
-| CEM |  | 796.5 / 788.3 | 552.3 / 541.0 |
-| CMA-ES (full-cov) |  | 798.6 / 790.6 | 705.5 / 672.4 |
-| LoLA |  | 768.8 / 720.2 | 463.1 / 463.1 |
-| ReLA |  | 346.5 / 300.4 (2) | 16.6 / 0.0 (9) |
-| ReLA-warm |  | 533.8 / 381.0 (2) |  |
-| OpTI-BFM UCB | 339.3 / 334.4 | 744.3 / 736.2 (9) | 0.0 / 0.0 (6) |
-| OpTI-BFM TS |  |  |  |
-| Soft FB z_r (frozen) | 407.5 | 344.9 | 37.7 |
+資料來源：`data/summary_v2_main.csv`、`data/summary_v2_main.md`
 
-格式為 `select IQM / 800k IQM (n)`（均為 `analysis.table6_aggregate` 全任務 IQM；`n=10` 時省略，zero-shot 僅列單一數值，未完成者留空）。
+| Method | n | z_r (same run, device) | 800k IQM | Δ vs z_r | 95% CI of 800k IQM | select IQM |
+|---|---:|---:|---:|---:|---:|---:|
+| Frozen FB z_r | — | 410.5 (GPU) | 410.5 | — | — | — |
+| BLS (z_r anchor) | — | 410.5 (GPU) | 275.3 | -135.2 | — | — |
+| OpTI-BFM UCB | 10 | 306.8 (CPU) | 334.4 | +27.6 | [304.7, 357.2] | 339.3 |
+| Soft FB z_r (frozen) | — | — (GPU) | 407.5 | — | — | — |
 
-### OOD 動力學
+### Clean quadruped
 
-資料來源：`data/summary_ood.csv`、`data/summary_ood.md`；Walker 之 `Frozen FB z_r`、`CEM`、`CMA-ES (full-cov)`、`LoLA`、`ReLA` 取自 T6.2（`origin/task/T6.2-faster-update-algo:tasks/T6.2-faster-update-algo/data/summary.csv`，已存於 `data/t62_walker_ood_z_ref.csv`）
+資料來源：`data/summary_v2_main.csv`、`data/summary_v2_main.md`
 
-| Method | walker friction_mild | walker friction_high_mild | walker actuator_mild | quadruped friction low | quadruped friction high | quadruped actuator low | point_mass_maze body_mass high |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| Frozen FB z_r | 188.5 | 277.0 | 180.9 |  |  |  |  |
-| BLS | 197.1 | 251.2 | 143.8 |  |  |  |  |
-| CEM | 519.4 / 511.2 | 530.3 / 530.1 | 428.7 / 423.2 |  |  |  |  |
-| CMA-ES (full-cov) | 616.6 / 615.1 | 656.5 / 643.9 | 549.3 / 543.7 |  |  |  |  |
-| LoLA | 553.1 / 553.1 | 604.7 / 604.2 | 514.2 / 493.5 |  |  |  |  |
-| ReLA | 677.4 / 664.0 | 686.9 / 686.9 | 651.5 / 646.8 |  |  |  |  |
-| OpTI-BFM UCB | 319.3 / 304.1 (1) | 273.6 / 248.2 (8) | 208.8 / 208.8 (7) |  |  |  |  |
-| OpTI-BFM TS |  |  |  |  |  |  |  |
-| Soft FB z_r (frozen) |  |  |  |  |  |  |  |
+| Method | n | z_r (same run, device) | 800k IQM | Δ vs z_r | 95% CI of 800k IQM | select IQM |
+|---|---:|---:|---:|---:|---:|---:|
+| Frozen FB z_r | — | 538.8 (CPU) | 538.8 | — | — | — |
+| BLS (z_r anchor) | — | 538.8 (CPU) | 539.0 | +0.2 | — | — |
+| CEM | 10 | 538.8 (CPU) | 788.3 | +249.5 | [777.4, 798.9] | 796.5 |
+| CMA-ES (full-cov) | 10 | 538.8 (CPU) | 790.6 | +251.8 | [777.0, 802.8] | 798.6 |
+| LoLA | 10 | 697.6 (GPU) | 720.2 | +22.6 | [661.4, 766.4] | 768.8 |
+| Soft FB z_r (frozen) | — | — (GPU) | 344.9 | — | — | — |
 
-格式為 `select IQM / 800k IQM (n)`（均為 `analysis.table6_aggregate` 全任務 IQM；`n=10` 時省略，zero-shot 僅列單一數值，未完成或幅度未定者留空）。
+### Clean point_mass_maze
+
+資料來源：`data/summary_v2_main.csv`、`data/summary_v2_main.md`
+
+| Method | n | z_r (same run, device) | 800k IQM | Δ vs z_r | 95% CI of 800k IQM | select IQM |
+|---|---:|---:|---:|---:|---:|---:|
+| Frozen FB z_r | — | 0.0 (CPU) | 0.0 | — | — | — |
+| Frozen FB z_goal | — | 125.4 (CPU) | 125.4 | — | — | — |
+| BLS (z_r anchor) | — | 0.0 (CPU) | 0.0 | +0.0 | — | — |
+| BLS (z_goal anchor) | — | 125.4 (CPU) | 2.9 | -122.6 | — | — |
+| CEM | 10 | 0.0 (CPU) | 541.0 | +541.0 | [461.6, 617.1] | 552.3 |
+| CMA-ES (full-cov) | 10 | 0.0 (CPU) | 672.4 | +672.4 | [633.3, 717.8] | 705.5 |
+| LoLA | 10 | 0.0 (GPU) | 463.1 | +463.1 | [374.2, 579.1] | 463.1 |
+| Soft FB z_r (frozen) | — | — (GPU) | 37.7 | — | — | — |
+
+### OOD walker friction_mild
+
+資料來源：`data/summary_v2_main.csv`、`data/t62_walker_ood_z_ref.csv`、`data/t62_walker_ood_z_seeds.csv`
+
+| Method | n | z_r (same run, device) | 800k IQM | Δ vs z_r | 95% CI of 800k IQM | select IQM | Source |
+|---|---:|---:|---:|---:|---:|---:|---|
+| Frozen FB z_r | — | 188.5 (GPU) | 188.5 | — | — | — | T6.1 (GPU) |
+| BLS | — | 218.1 (GPU) | 197.1 | -21.1 | — | — | T6.5 (GPU) |
+| CEM | 10 | 180.7 (CPU) | 511.2 | +330.5 | [487.0, 533.6] | 519.4 | T6.2 (CPU) |
+| CMA-ES (full-cov) | 10 | 180.7 (CPU) | 615.1 | +434.4 | [593.4, 635.5] | 616.6 | T6.2 (CPU) |
+| LoLA | 10 | 188.5 (GPU) | 553.1 | +364.6 | [537.6, 570.5] | 553.1 | T6.2 (GPU) |
+| ReLA | 10 | 188.5 (GPU) | 664.0 | +475.5 | [623.2, 683.9] | 677.4 | T6.2 (GPU) |
+
+### OOD walker friction_high_mild
+
+資料來源：`data/summary_v2_main.csv`、`data/t62_walker_ood_z_ref.csv`、`data/t62_walker_ood_z_seeds.csv`
+
+| Method | n | z_r (same run, device) | 800k IQM | Δ vs z_r | 95% CI of 800k IQM | select IQM | Source |
+|---|---:|---:|---:|---:|---:|---:|---|
+| Frozen FB z_r | — | 277.0 (GPU) | 277.0 | — | — | — | T6.1 (GPU) |
+| BLS | — | 307.7 (GPU) | 251.2 | -56.4 | — | — | T6.5 (GPU) |
+| CEM | 10 | 324.1 (CPU) | 530.1 | +206.0 | [506.9, 553.9] | 530.3 | T6.2 (CPU) |
+| CMA-ES (full-cov) | 10 | 324.1 (CPU) | 643.9 | +319.8 | [624.1, 663.6] | 656.5 | T6.2 (CPU) |
+| LoLA | 10 | 277.0 (GPU) | 604.2 | +327.2 | [582.3, 623.2] | 604.7 | T6.2 (GPU) |
+| ReLA | 10 | 277.0 (GPU) | 686.9 | +409.9 | [649.6, 701.8] | 686.9 | T6.2 (GPU) |
+
+### OOD walker actuator_mild
+
+資料來源：`data/summary_v2_main.csv`、`data/t62_walker_ood_z_ref.csv`、`data/t62_walker_ood_z_seeds.csv`
+
+| Method | n | z_r (same run, device) | 800k IQM | Δ vs z_r | 95% CI of 800k IQM | select IQM | Source |
+|---|---:|---:|---:|---:|---:|---:|---|
+| Frozen FB z_r | — | 180.9 (GPU) | 180.9 | — | — | — | T6.1 (GPU) |
+| BLS | — | 190.0 (GPU) | 143.8 | -46.3 | — | — | T6.5 (GPU) |
+| CEM | 10 | 180.9 (CPU) | 423.3 | +242.4 | [389.0, 454.3] | 428.7 | T6.2 (CPU) |
+| CMA-ES (full-cov) | 10 | 180.9 (CPU) | 543.7 | +362.8 | [527.2, 558.8] | 549.3 | T6.2 (CPU) |
+| LoLA | 10 | 180.9 (GPU) | 493.5 | +312.6 | [468.3, 514.0] | 514.2 | T6.2 (GPU) |
+| ReLA | 10 | 180.9 (GPU) | 646.8 | +466.0 | [605.4, 664.4] | 651.5 | T6.2 (GPU) |
+| OpTI-BFM UCB | 10 | 190.5 (GPU) | 181.8 | -8.6 | [154.3, 206.6] | 181.8 | T6.5 (GPU) |
+
+### 進行中（n < 10）
+
+資料來源：`data/summary_v2_in_progress.csv`、`data/summary_v2_in_progress.md`
+
+| Setting | Method | n | z_r (same run, device) | 800k IQM | Δ vs z_r | 95% CI of 800k IQM | select IQM | Source |
+|---|---|---:|---:|---:|---:|---:|---:|---|
+| Clean quadruped | ReLA | 2 | 697.6 (GPU) | 300.4 | -397.2 | [300.4, 329.3] | 346.5 | T6.5 (GPU) |
+| Clean quadruped | ReLA-warm | 2 | 697.6 (GPU) | 381.0 | -316.6 | [330.4, 431.6] | 533.8 | T6.5 (GPU) |
+| Clean quadruped | OpTI-BFM UCB | 9 | 545.3* (CPU) | 736.2 | +190.9 | [714.5, 756.8] | 744.3 | T6.5 (CPU) |
+| Clean point_mass_maze | ReLA | 9 | 0.0 (GPU) | 0.0 | +0.0 | [0.0, 0.0] | 16.6 | T6.5 (GPU) |
+| Clean point_mass_maze | OpTI-BFM UCB | 6 | 0.0 (CPU) | 0.0 | +0.0 | [0.0, 0.0] | 0.0 | T6.5 (CPU) |
+| OOD walker friction_mild | OpTI-BFM UCB | 1 | 245.6 (GPU) | 304.1 | +58.4 | [304.1, 304.1] | 319.3 | T6.5 (GPU) |
+| OOD walker friction_high_mild | OpTI-BFM UCB | 8 | 293.2 (GPU) | 248.2 | -45.0 | [202.9, 290.5] | 273.6 | T6.5 (GPU) |
+
+`*`：`Clean quadruped` 的 `OpTI-BFM UCB` 9 個種子之 `z_r` 不完全一致（8 個種子為 `538.8`，1 個種子為 `597.1`），表中列平均值 `545.3`。`quadruped` 與 `point_mass_maze` 之 OOD 偏移幅度尚未選定，故無 OOD 表。
 
 ### 第一階段：FB 預訓練 checkpoint 挑選
 
@@ -121,40 +179,18 @@ T6.2 已證明在 Walker 的 OOD 動力學偏移下，於 800,000 步預算內�
 - 兩環境皆在中途達到最佳 5-seed IQM，而於 1,000,000 步末期明顯退化。
 - 下游階段 1.5 分別採用 `point_mass_maze` seed `2`（step `840,000`）與 `quadruped` seed `3`（step `220,000`）作為凍結 backbone。
 
-### 階段 1.5：Clean 環境潛向量 $z$ 搜尋（全任務 IQM）
+## 附錄
 
-資料來源：`data/summary_stage15.csv`、`data/summary_maze_baselines.csv`
-
-| 環境 | 算法 | seeds | select IQM | 800k |
-|---|---|---:|---:|---:|
-| `point_mass_maze` | Frozen FB（$z_r$） | — | 0.0 | 0.0 |
-| `point_mass_maze` | Frozen FB（$z_{\text{goal}}$） | — | 240.8 | 240.8 |
-| `point_mass_maze` | `CMA-ES (full-cov)` | 10 | 705.5 | 672.4 |
-| `point_mass_maze` | `CEM` | 10 | 552.3 | 541.0 |
-| `point_mass_maze` | `LoLA` | 10 | 463.1 | 463.1 |
-| `quadruped` | Frozen FB（$z_r$） | — | 697.6 | 697.6 |
-| `quadruped` | `CMA-ES (full-cov)` | 10 | 798.6 | 790.6 |
-| `quadruped` | `CEM` | 10 | 796.5 | 788.3 |
-| `quadruped` | `LoLA` | 10 | 768.8 | 720.2 |
-
-Frozen FB 不做微調，兩欄皆為 zero-shot 分數。quadruped 的 Frozen FB 取 GPU 評估（與 LoLA 同裝置）；CPU 評估為 538.8，見限制。所有微調皆從 $z_r$ 開始；數值均為全任務 IQM（`analysis.table6_aggregate`）。
-
-- `point_mass_maze` 上三種演算法均大幅超越 $z_r$（`0.0`）與 $z_{\text{goal}}$（`240.8`），排序為 `CMA-ES (full-cov)` > `CEM` > `LoLA`。
-- `quadruped` 上三種演算法的 `select IQM` 均高於各自環境下的 $z_r$ baseline，其中 `LoLA` 在 800k 步時降至 `720.2`。
-- `quadruped` 完整 10 seeds 下，依 `select IQM` 排序為 `CMA-ES (full-cov)` ≈ `CEM` > `LoLA`（`798.6` vs `796.5` vs `768.8`）。
-
-### Clean Walker 離線推論比較（BLS vs 凍結 FB $z_r$）
+### Clean Walker BLS 各任務分數與最佳化軌跡
 
 資料來源：`data/summary_walker_bls.csv`、`data/summary_walker_bls_trace.csv`；T6.1 參考列由 `tasks/T6.1-ood-fuzzy/data/inputs/` 依同程式重算
 
-| 方法 | `stand` | `walk` | `run` | `flip` | All-task IQM | 來源 |
-|---|---:|---:|---:|---:|---:|---|
-| `Frozen FB (z_r)` | 587.6 | 467.1 | 161.0 | 353.8 | 410.5 | `data/summary_walker_bls.csv`（20 eval seeds） |
-| `BLS` | 462.8 | 239.6 | 60.9 | 310.9 | 275.3 | `data/summary_walker_bls.csv`（20 eval seeds） |
-| `Frozen FB (z_r)（參考，T6.1）` | 619.5 | 383.7 | 142.4 | 343.4 | 363.5 | `tasks/T6.1-ood-fuzzy/data/inputs/frozen_fb/clean/frozen_fb_clean/table6.csv` |
-| `ANFIS-z（參考，T6.1）` | 615.3 | 462.8 | 165.6 | 368.3 | 415.6 | `tasks/T6.1-ood-fuzzy/data/inputs/clean/baseline`（10 seeds，step 40） |
-
-註：T6.5 BLS 的 `z_r`（`410.5`）與 T6.1 的 `z_r`（`363.5`）來自同一 `660k` checkpoint 與相同 20 個評估環境（`seeds 5..24`）但數值不同；裝置紀錄上，BLS（lab job 242）於 `idlab1` GPU0（`cuda`）執行，T6.1 僅記錄主機為 `idlab`（`config_resolved.yaml` 未記錄評估裝置）。因此僅能透過各自與同組 $z_r$ 的差值比較 BLS 與 `ANFIS-z`（BLS 相對自身 $z_r$ 為 `-135.2`，T6.1 `ANFIS-z` 相對自身 $z_r$ 為 `+52.0`）。本分支無 clean Walker 的線上 $z$ 搜尋（`CMA-ES`、`CEM`、`LoLA`）結果可供並列。
+| 方法 | `stand` | `walk` | `run` | `flip` | 來源 |
+|---|---:|---:|---:|---:|---|
+| `Frozen FB (z_r)` | 587.6 | 467.1 | 161.0 | 353.8 | `data/summary_walker_bls.csv`（20 eval seeds） |
+| `BLS` | 462.8 | 239.6 | 60.9 | 310.9 | `data/summary_walker_bls.csv`（20 eval seeds） |
+| `Frozen FB (z_r)（參考，T6.1）` | 619.5 | 383.7 | 142.4 | 343.4 | `tasks/T6.1-ood-fuzzy/data/inputs/frozen_fb/clean/frozen_fb_clean/table6.csv` |
+| `ANFIS-z（參考，T6.1）` | 615.3 | 462.8 | 165.6 | 368.3 | `tasks/T6.1-ood-fuzzy/data/inputs/clean/baseline`（10 seeds，step 40） |
 
 BLS 最佳化軌跡與快照評估摘要（`data/summary_walker_bls_trace.csv`，快照回報為 20 環境平均）：
 
@@ -165,10 +201,7 @@ BLS 最佳化軌跡與快照評估摘要（`data/summary_walker_bls_trace.csv`�
 | `run` | 0.884 | 0.946 | 0.949 | 133.2 | 122.9 | 66.3 | 40 |
 | `flip` | 0.869 | 0.929 | 0.925 | 331.4 | 256.9 | 306.5 | 30 |
 
-- BLS 在四項任務上皆低於凍結 FB $z_r$（All-task IQM 下降 `135.2`）。
-- 最佳化於第 `30..40` 步已收斂且推論與 held-out AUC 皆顯著提升，但 rollout 回報在早期即下跌並停在低於 $z_r$ 的水準。
-
-### Quadruped 與 Point Mass Maze 離線推論比較（BLS vs 同次執行錨點）
+### Quadruped 與 Point Mass Maze 離線推論各任務明細與 `target_unreachable`
 
 資料來源：`data/summary_bls_ext.csv`
 
@@ -178,46 +211,39 @@ BLS 最佳化軌跡與快照評估摘要（`data/summary_walker_bls_trace.csv`�
 | `quadruped` | `z_r` | `jump` | 485.7 | 528.7 | +43.0 | 0.96 | 0.951 | 500 | — |
 | `quadruped` | `z_r` | `roll` | 591.9 | 546.8 | -45.1 | 1.06 | 0.950 | 500 | — |
 | `quadruped` | `z_r` | `roll_fast` | 381.7 | 531.2 | +149.5 | 1.15 | 0.949 | 500 | — |
-| `quadruped` | `z_r` | **All-task IQM** | **538.8** | **539.0** | **+0.2** | — | — | — | — |
 | `point_mass_maze` | `z_r` | `reach_top_left` | 929.7 | 50.5 | -879.2 | 1.0e+06 | 0.925 | 500 | `target_unreachable` |
 | `point_mass_maze` | `z_r` | `reach_top_right` | 0.0 | 0.0 | +0.0 | 1.0e+06 | 0.854 | 500 | `target_unreachable` |
 | `point_mass_maze` | `z_r` | `reach_bottom_left` | 0.0 | 0.0 | +0.0 | 1.0e+06 | 0.906 | 500 | `target_unreachable` |
 | `point_mass_maze` | `z_r` | `reach_bottom_right` | 0.0 | 0.0 | +0.0 | 35.23 | 0.950 | 228 | — |
-| `point_mass_maze` | `z_r` | **All-task IQM** | **0.0** | **0.0** | **+0.0** | — | — | — | — |
 | `point_mass_maze` | `z_goal` | `reach_top_left` | 102.4 | 5.7 | -96.7 | 1.0e+06 | 0.884 | 500 | `target_unreachable` |
 | `point_mass_maze` | `z_goal` | `reach_top_right` | 771.5 | 717.1 | -54.4 | 103.66 | 0.951 | 500 | — |
 | `point_mass_maze` | `z_goal` | `reach_bottom_left` | 148.5 | 0.0 | -148.5 | 1.0e+06 | 0.858 | 500 | `target_unreachable` |
 | `point_mass_maze` | `z_goal` | `reach_bottom_right` | 0.0 | 0.0 | -0.0 | 108.43 | 0.951 | 228 | — |
-| `point_mass_maze` | `z_goal` | **All-task IQM** | **125.4** | **2.9** | **-122.6** | — | — | — | — |
 
-- `quadruped` 上四任務皆成功校準至 $\cos \approx 0.95$，全任務 IQM 與 $z_r$ 持平（`539.0` vs `538.8`）。
-- `point_mass_maze` 的 `reach_bottom_right` 僅有 `228` 筆非零獎勵樣本（未滿 5% 的 500 筆），其餘任務均為 `500` 筆；$z_r$ 組 3 項與 $z_{\text{goal}}$ 組 2 項觸發 `target_unreachable`，實際 $\cos$ 停在 `0.854..0.925`。
-- `point_mass_maze` 上 BLS 在所有非零任務皆低於其錨點（$z_r$ 的 `reach_top_left` 降至 `50.5`；$z_{\text{goal}}$ 全任務 IQM 由 `125.4` 降至 `2.9`）。
+### BLS 與階段 1.5 線上 $z$ 搜尋各任務明細
 
-BLS 與階段 1.5 線上 $z$ 搜尋（`CMA-ES`、`CEM`）直接比較（資料來源：`data/summary_bls_vs_zsearch.csv`）：
+資料來源：`data/summary_bls_vs_zsearch.csv`
 
 **Quadruped**
 
-| 方法 | 步數 | `stand` | `jump` | `roll` | `roll_fast` | All-task IQM | 來源 |
-|---|---:|---:|---:|---:|---:|---:|---|
-| `Frozen FB (z_r)`（同次 BLS 執行） | — | 667.1 | 485.7 | 591.9 | 381.7 | 538.8 | `data/inputs/quadruped/bls/z_r/eval_episodes.csv` |
-| `BLS`（$z_r$ 錨點） | — | 619.1 | 528.7 | 546.8 | 531.2 | 539.0 | `data/inputs/quadruped/bls/z_r/eval_episodes.csv` |
-| `CMA-ES (full-cov)`（select） | 760,000 | 898.7 | 718.9 | 878.3 | 544.5 | 798.6 | `data/inputs/quadruped/cmaes_z/ft*`（10 seeds） |
-| `CMA-ES (full-cov)`（800k） | 800,000 | 903.3 | 712.8 | 868.3 | 547.1 | 790.6 | `data/inputs/quadruped/cmaes_z/ft*`（10 seeds） |
-| `CEM`（select） | 280,000 | 925.3 | 703.4 | 889.7 | 530.5 | 796.5 | `data/inputs/quadruped/cem_z/ft*`（10 seeds） |
-| `CEM`（800k） | 800,000 | 928.1 | 697.2 | 879.4 | 530.4 | 788.3 | `data/inputs/quadruped/cem_z/ft*`（10 seeds） |
+| 方法 | 步數 | `stand` | `jump` | `roll` | `roll_fast` | 來源 |
+|---|---:|---:|---:|---:|---:|---|
+| `Frozen FB (z_r)`（同次 BLS 執行） | — | 667.1 | 485.7 | 591.9 | 381.7 | `data/inputs/quadruped/bls/z_r/eval_episodes.csv` |
+| `BLS`（$z_r$ 錨點） | — | 619.1 | 528.7 | 546.8 | 531.2 | `data/inputs/quadruped/bls/z_r/eval_episodes.csv` |
+| `CMA-ES (full-cov)`（select） | 760,000 | 898.7 | 718.9 | 878.3 | 544.5 | `data/inputs/quadruped/cmaes_z/ft*`（10 seeds） |
+| `CMA-ES (full-cov)`（800k） | 800,000 | 903.3 | 712.8 | 868.3 | 547.1 | `data/inputs/quadruped/cmaes_z/ft*`（10 seeds） |
+| `CEM`（select） | 280,000 | 925.3 | 703.4 | 889.7 | 530.5 | `data/inputs/quadruped/cem_z/ft*`（10 seeds） |
+| `CEM`（800k） | 800,000 | 928.1 | 697.2 | 879.4 | 530.4 | `data/inputs/quadruped/cem_z/ft*`（10 seeds） |
 
 **Point Mass Maze**
 
-| 方法 | 步數 | `reach_top_left` | `reach_top_right` | `reach_bottom_left` | `reach_bottom_right` | All-task IQM | 來源 |
-|---|---:|---:|---:|---:|---:|---:|---|
-| `Frozen FB (z_r)`（同次 BLS 執行） | — | 929.7 | 0.0 | 0.0 | 0.0 | 0.0 | `data/inputs/point_mass_maze/bls/z_r/eval_episodes.csv` |
-| `BLS`（$z_r$ 錨點） | — | 50.5 | 0.0 | 0.0 | 0.0 | 0.0 | `data/inputs/point_mass_maze/bls/z_r/eval_episodes.csv` |
-| `Frozen FB (z_goal)`（同次 BLS 執行） | — | 102.4 | 771.5 | 148.5 | 0.0 | 125.4 | `data/inputs/point_mass_maze/bls/z_goal/eval_episodes.csv` |
-| `BLS`（$z_{\text{goal}}$ 錨點） | — | 5.7 | 717.1 | 0.0 | 0.0 | 2.9 | `data/inputs/point_mass_maze/bls/z_goal/eval_episodes.csv` |
-| `CMA-ES (full-cov)`（select） | 760,000 | 945.6 | 810.7 | 600.2 | 524.1 | 705.5 | `data/inputs/point_mass_maze/cmaes_z/ft*`（10 seeds） |
-| `CMA-ES (full-cov)`（800k） | 800,000 | 935.0 | 801.6 | 480.1 | 543.2 | 672.4 | `data/inputs/point_mass_maze/cmaes_z/ft*`（10 seeds） |
-| `CEM`（select） | 720,000 | 939.6 | 790.5 | 36.0 | 314.1 | 552.3 | `data/inputs/point_mass_maze/cem_z/ft*`（10 seeds） |
-| `CEM`（800k） | 800,000 | 933.8 | 766.8 | 35.6 | 315.3 | 541.0 | `data/inputs/point_mass_maze/cem_z/ft*`（10 seeds） |
-
-註：BLS、`CMA-ES` 與 `CEM` 皆於 CPU 執行，且共享相同的 $z_r$ baseline（`quadruped` `538.8`、`point_mass_maze` `0.0`），因此可直接比較；`CMA-ES` 與 `CEM` 每任務使用 `800k` 環境互動步數，BLS 不使用任何環境互動；`select IQM` 係於評估種子（`5..24`）上挑選最佳步數，數值偏樂觀。
+| 方法 | 步數 | `reach_top_left` | `reach_top_right` | `reach_bottom_left` | `reach_bottom_right` | 來源 |
+|---|---:|---:|---:|---:|---:|---|
+| `Frozen FB (z_r)`（同次 BLS 執行） | — | 929.7 | 0.0 | 0.0 | 0.0 | `data/inputs/point_mass_maze/bls/z_r/eval_episodes.csv` |
+| `BLS`（$z_r$ 錨點） | — | 50.5 | 0.0 | 0.0 | 0.0 | `data/inputs/point_mass_maze/bls/z_r/eval_episodes.csv` |
+| `Frozen FB (z_goal)`（同次 BLS 執行） | — | 102.4 | 771.5 | 148.5 | 0.0 | `data/inputs/point_mass_maze/bls/z_goal/eval_episodes.csv` |
+| `BLS`（$z_{\text{goal}}$ 錨點） | — | 5.7 | 717.1 | 0.0 | 0.0 | `data/inputs/point_mass_maze/bls/z_goal/eval_episodes.csv` |
+| `CMA-ES (full-cov)`（select） | 760,000 | 945.6 | 810.7 | 600.2 | 524.1 | `data/inputs/point_mass_maze/cmaes_z/ft*`（10 seeds） |
+| `CMA-ES (full-cov)`（800k） | 800,000 | 935.0 | 801.6 | 480.1 | 543.2 | `data/inputs/point_mass_maze/cmaes_z/ft*`（10 seeds） |
+| `CEM`（select） | 720,000 | 939.6 | 790.5 | 36.0 | 314.1 | `data/inputs/point_mass_maze/cem_z/ft*`（10 seeds） |
+| `CEM`（800k） | 800,000 | 933.8 | 766.8 | 35.6 | 315.3 | `data/inputs/point_mass_maze/cem_z/ft*`（10 seeds） |

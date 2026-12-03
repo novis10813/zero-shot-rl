@@ -85,13 +85,15 @@ sbatch --job-name=t65_optibfm \
 
 ## 彙整結果與重現
 
-從 `data/fb_train/*.csv`、`data/softfb_train/*.csv`、`data/t62_walker_ood_z_ref.csv` 與 `data/inputs/<domain>/<algo>/...` 重新計算所有報告表格與數字：
+從 `data/fb_train/*.csv`、`data/softfb_train/*.csv`、`data/t62_walker_ood_z_ref.csv`、`data/t62_walker_ood_z_seeds.csv` 與 `data/inputs/<domain>/<algo>/...` 重新計算所有報告表格與數字：
 
 ```bash
 PYTHONPATH=.:tasks/T6.5-more-env uv run python -m analyze.summarize
 ```
 
 產出：
+- `tasks/T6.5-more-env/data/summary_v2_main.csv` 與 `summary_v2_main.md`
+- `tasks/T6.5-more-env/data/summary_v2_in_progress.csv` 與 `summary_v2_in_progress.md`
 - `tasks/T6.5-more-env/data/summary_clean.csv` 與 `summary_clean.md`
 - `tasks/T6.5-more-env/data/summary_ood.csv` 與 `summary_ood.md`
 - `tasks/T6.5-more-env/data/summary_stage1.csv` 與 `summary_stage1.md`
