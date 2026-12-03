@@ -1,12 +1,12 @@
 # AGENTS.md
 
 Baselines, modified RL functions and FB latent experiments on top of the authors' zero-shot RL
-code, one report per task.
+code.
 
-The experiment process (task ids, branches, worktrees, lifecycle, archiving and `exp/` tags,
-`REPORT.md` structure, file rule, close-out, review, compute and data rules) is defined in
-`/mnt/raid1/novis/research/docs/experiment-protocol.md`. Read it before any task work. This file
-adds only what is specific to this repo.
+The experiment process (task/exp layout, branches, lifecycle, artifact collection, exp file
+structure, review, compute and data rules) is defined in the experiment protocol, whose path is
+given in every task spec. Read it before any task work. This file adds only what is specific to
+this repo.
 
 ## Where code lives
 
@@ -30,16 +30,11 @@ zero_shot_rl/                            shared code: upstream root modules and 
   provenance.py                          file hashes and no-clobber publication
 analysis/                                analysis tools used by two or more tasks
 tests/                                   component tests for zero_shot_rl/ and agents/
-tasks/T<id>-<name>/
-  REPORT.md                              question, method, conclusions, results (see the protocol)
-  README.md                              how to reproduce: commands, configs, code changes
-  configs/                               experiment configs (sources, sweeps, seeds)
-  data/                                  eval data behind every reported number
-    inputs/                              stored latents, rollouts and traces the analysis reads
-  figures/                               figures used in REPORT.md
-  run*.sh                                launch scripts for the task's experiments
-  analyze/, *.py                         analysis and visualization used only by this task
+tasks/<task>/                            layout defined by the protocol, plus:
+  data/<exp>/inputs/                     stored latents, rollouts and traces the analysis reads
+  figures/                               figures used in exp files and REPORT.md
   tests/                                 tests of this task's analysis
+tasks/T<id>-<name>/                      legacy tasks, frozen (see the protocol)
 ```
 
 Each module's docstring states what it does and how to run it.
@@ -61,23 +56,22 @@ directory on the path, e.g. `PYTHONPATH=.:tasks/T05-opt-to-pessi uv run python -
 - Stricter than the protocol, for upstream code only: a change to an upstream file, including the
   modules moved to `zero_shot_rl/`, that can alter training or evaluation results goes behind a
   new argument or config key whose default keeps the original behaviour.
-- For other existing entry modules, earlier results are reproduced from their `exp/` tags. A
-  change that alters what such a module computes by default is stated in the commit message and
-  the PR.
-- For tasks after T06, code in `tasks/T<id>-<name>/` is limited to experiment configs (yaml),
+- For other existing entry modules, earlier results are reproduced from the commit and config in
+  their exp file's 執行紀錄 (legacy tasks: their `exp/` tags). A change that alters what such a
+  module computes by default is stated in the commit message and the PR.
+- Code in `tasks/<task>/` is limited to experiment configs (yaml),
   launch scripts (`.sh`) and analysis or visualization used only by that task. Any other code
   (algorithms, environments, entry modules, libraries) goes in the shared directories, e.g.
   `zero_shot_rl/`.
-- A task's analysis code moves to `analysis/` or `zero_shot_rl/` when a second task needs it, and
-  the same commit updates the commands in earlier tasks' READMEs.
+- A task's analysis code moves to `analysis/` or `zero_shot_rl/` when a second task needs it.
 
 ## Verify
 
-If only files under `tasks/T<id>-<name>/` changed:
+If only files under `tasks/<task>/` changed:
 
 ```
 uv run ruff check
-PYTHONPATH=.:tasks/T<id>-<name> MUJOCO_GL=egl uv run python -m unittest discover -s tasks/T<id>-<name>/tests -t tasks/T<id>-<name>
+PYTHONPATH=.:tasks/<task> MUJOCO_GL=egl uv run python -m unittest discover -s tasks/<task>/tests -t tasks/<task>
 ```
 
 If shared code changed (`zero_shot_rl/`, `agents/`, `analysis/`, `rewards/`, `custom_dmc_tasks/`,
@@ -98,7 +92,7 @@ names across tasks.
 ## Research rules
 
 Scores of trained agents over seeds are aggregated with `analysis.table6_aggregate` (Table 6 of
-Jeen et al. 2024). Tasks up to T3.3.1 that used other aggregations keep them.
+Jeen et al. 2024).
 
 ## Data rules
 
