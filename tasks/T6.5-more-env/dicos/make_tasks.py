@@ -72,7 +72,30 @@ def main() -> None:
         type=Path,
         default=Path("tasks/T6.5-more-env/dicos"),
     )
+    parser.add_argument(
+        "--sweeps",
+        nargs="+",
+        type=Path,
+        default=None,
+        help="Explicit sweep YAML files to expand into --out (leaves default TSVs untouched).",
+    )
+    parser.add_argument(
+        "--out",
+        type=Path,
+        default=None,
+        help="Output TSV path when --sweeps is given.",
+    )
     args = parser.parse_args()
+
+    if (args.sweeps is None) != (args.out is None):
+        parser.error("--sweeps and --out must be given together")
+
+    if args.sweeps is not None and args.out is not None:
+        lines = expand_sweeps(args.sweeps)
+        args.out.parent.mkdir(parents=True, exist_ok=True)
+        args.out.write_text("\n".join(lines) + "\n")
+        print(f"Wrote {len(lines)} lines to {args.out}")
+        return
 
     rela_sweeps = [args.t65_configs_dir / "sweep_rela_z_point_mass_maze_clean.yaml"]
     optibfm_sweeps = [
