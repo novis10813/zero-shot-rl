@@ -10,11 +10,19 @@
 #   out_name<TAB>command args after "python"
 #
 # Submit from /dicos_ui_home/zhizhongz895253/zsrl-t65 (holding code/ and logs/):
-#   sbatch --job-name=t65_ood_evals \
-#     --partition=edr2-al9_short,intel-g4-al9_short,edr1-al9_short \
-#     --cpus-per-task=4 --mem=30G --time=01:00:00 --array=0-4 \
-#     --export=ALL,TASKS=code/tasks/T6.5-more-env/dicos/tasks_ood_cheap_evals.tsv \
-#     code/tasks/T6.5-more-env/dicos/run_cheap_evals_dicos.sh
+#   CPU BLS (3 runs):
+#     sbatch --job-name=t65_ood_bls \
+#       --partition=edr2-al9_short,intel-g4-al9_short,edr1-al9_short \
+#       --cpus-per-task=4 --mem=30G --time=01:00:00 --array=0-2 \
+#       --export=ALL,TASKS=code/tasks/T6.5-more-env/dicos/tasks_ood_cpu_bls.tsv \
+#       code/tasks/T6.5-more-env/dicos/run_cheap_evals_dicos.sh
+#
+#   GPU Soft FB Frozen z_r (2 runs):
+#     sbatch --job-name=t65_ood_softfb \
+#       --partition=v100-al9_short,v100-al9,a100-al9,b6000-al9 \
+#       --cpus-per-task=4 --mem=48G --gres=gpu:1 --time=01:00:00 --array=0-1 \
+#       --export=ALL,TASKS=code/tasks/T6.5-more-env/dicos/tasks_ood_gpu_softfb_eval.tsv \
+#       code/tasks/T6.5-more-env/dicos/run_cheap_evals_dicos.sh
 set -euo pipefail
 
 ROOT=${SLURM_SUBMIT_DIR:-$PWD}
