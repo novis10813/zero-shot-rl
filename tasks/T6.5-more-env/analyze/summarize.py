@@ -1506,6 +1506,173 @@ def to_markdown_v2_in_progress(df_inp: pd.DataFrame) -> str:
     return "\n".join(lines) + "\n"
 
 
+V3_METHOD_ORDER: Tuple[str, ...] = (
+    "Frozen FB z_r",
+    "BLS",
+    "OpTI-BFM UCB",
+    "OpTI-BFM TS",
+    "Soft FB z_r (frozen)",
+    "ReLA",
+    "LoLA",
+)
+
+
+def summarize_v3_tables(
+    inputs_dir: Path,
+    t62_ref_csv: Path,
+    t62_seeds_csv: Path,
+    t61_inputs_dir: Optional[Path] = Path("tasks/T6.1-ood-fuzzy/data/inputs"),
+) -> Tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+    """Build v3 per-setting main tables, in-progress table, and z_r candidate log."""
+    df_v2_main, df_v2_inp = summarize_v2_tables(inputs_dir, t62_ref_csv, t62_seeds_csv)
+    df_v2 = pd.concat([df_v2_main, df_v2_inp], ignore_index=True)
+    if df_v2.empty:
+        return df_v2, df_v2, df_v2
+
+    # Optional T6.1 clean walker z_r candidate
+    t61_clean_zr: Optional[float] = None
+    if t61_inputs_dir is not None:
+        t61_csv = t61_inputs_dir / "frozen_fb" / "clean" / "frozen_fb_clean" / "table6.csv"
+        if t61_csv.exists():
+            t61_clean_zr = _aggregate_single_table6(t61_csv, WALKER_TASKS)
+
+    cand_rows: List[Dict[str, object]] = []
+    main_rows: List[Dict[str, object]] = []
+    inp_rows: List[Dict[str, object]] = []
+
+    for section, sub in df_v2.groupby("section", sort=False):
+        cands: List[Tuple[float, str, str, str]] = []
+        for _, r in sub.iterrows():
+            if pd.notna(r["zr_iqm"]) and str(r["method"]) not in ("Frozen FB z_goal", "BLS (z_goal anchor)"):
+                m_name = "BLS" if str(r["method"]) == "BLS (z_r anchor)" else str(r["method"])
+                cands.append((float(r["zr_iqm"]), m_name, str(r["source"]), str(r["zr_device"])))
+        if section == "Clean walker" and t61_clean_zr is not None:
+            cands.append((t61_clean_zr, "Frozen FB z_r (T6.1)", "T6.1 (idlab)", "idlab"))
+
+        if not cands:
+            continue
+        best_zr, best_method, best_src, best_dev = max(cands, key=lambda x: x[0])
+        for val, m_name, src, dev in cands:
+            cand_rows.append({
+                "section": section,
+                "candidate_method": m_name,
+                "zr_iqm": val,
+                "source": src,
+                "device": dev,
+                "chosen": val == best_zr and m_name == best_method and src == best_src,
+            })
+
+        t62_methods = [
+            str(r["method"])
+            for _, r in sub.iterrows()
+            if str(r["method"]) in V3_METHOD_ORDER and str(r["source"]).startswith("T6.2")
+        ]
+        note = f"Frozen FB z_r 取自 {best_src.split(' ')[0]} {best_method}（{best_dev}，{best_zr:.1f}）"
+        if t62_methods:
+            note += f"；{'、'.join(t62_methods)} 取自 T6.2"
+        note += "。"
+
+        # Always add Frozen FB z_r first
+        main_rows.append({
+            "section": section,
+            "method": "Frozen FB z_r",
+            "n_seeds": np.nan,
+            "final_iqm": best_zr,
+            "select_iqm": np.nan,
+            "ci_low": np.nan,
+            "ci_high": np.nan,
+            "delta_vs_zr": np.nan,
+            "source": best_src,
+            "note": note,
+        })
+
+        row_by_method: Dict[str, pd.Series] = {}
+        for _, r in sub.iterrows():
+            m = "BLS" if str(r["method"]) == "BLS (z_r anchor)" else str(r["method"])
+            if m in V3_METHOD_ORDER and m != "Frozen FB z_r":
+                row_by_method[m] = r
+
+        for m in V3_METHOD_ORDER:
+            if m == "Frozen FB z_r" or m not in row_by_method:
+                continue
+            r = row_by_method[m]
+            is_zs = m in ("BLS", "Soft FB z_r (frozen)")
+            final_iqm = float(r["final_iqm"])
+            delta = final_iqm - best_zr
+            rec = {
+                "section": section,
+                "method": m,
+                "n_seeds": r["n_seeds"],
+                "final_iqm": final_iqm,
+                "select_iqm": np.nan if is_zs else r["select_iqm"],
+                "ci_low": np.nan if is_zs else r["ci_low"],
+                "ci_high": np.nan if is_zs else r["ci_high"],
+                "delta_vs_zr": delta,
+                "source": r["source"],
+                "note": note,
+            }
+            if bool(r["in_progress"]):
+                inp_rows.append(rec)
+            else:
+                main_rows.append(rec)
+
+    return pd.DataFrame(main_rows), pd.DataFrame(inp_rows), pd.DataFrame(cand_rows)
+
+
+def _format_v3_cells(r: pd.Series) -> Tuple[str, str, str, str]:
+    """Format (800k IQM, select IQM, 95% CI, delta) strings for a v3 row."""
+    iqm_800k = f"{float(r['final_iqm']):.1f}"
+    sel_str = "—" if pd.isna(r["select_iqm"]) else f"{float(r['select_iqm']):.1f}"
+    ci_str = (
+        "—"
+        if pd.isna(r["ci_low"]) or pd.isna(r["ci_high"])
+        else f"[{float(r['ci_low']):.1f}, {float(r['ci_high']):.1f}]"
+    )
+    if pd.isna(r["delta_vs_zr"]):
+        delta_str = "—"
+    else:
+        d_val = float(r["delta_vs_zr"])
+        if abs(d_val) < 0.05:
+            d_val = 0.0
+        delta_str = f"{d_val:+.1f}"
+    return iqm_800k, sel_str, ci_str, delta_str
+
+
+def to_markdown_v3_main(df_main: pd.DataFrame) -> str:
+    """Format per-setting v3 main tables as Markdown sections with one-line notes."""
+    sections: List[str] = []
+    for section, sub in df_main.groupby("section", sort=False):
+        lines = [
+            f"### {section}",
+            "",
+            "| Method | 800k IQM | select IQM | 95% CI of 800k IQM | Δ vs z_r |",
+            "|---|---:|---:|---:|---:|",
+        ]
+        for _, r in sub.iterrows():
+            i_s, sel_s, ci_s, d_s = _format_v3_cells(r)
+            lines.append(f"| {r['method']} | {i_s} | {sel_s} | {ci_s} | {d_s} |")
+        note = str(sub["note"].iloc[0])
+        if note:
+            lines.extend(["", f"註：{note}"])
+        sections.append("\n".join(lines))
+    return "\n\n".join(sections) + ("\n" if sections else "")
+
+
+def to_markdown_v3_in_progress(df_inp: pd.DataFrame) -> str:
+    """Format v3 in-progress (n < 10) rows as a single Markdown table."""
+    if df_inp.empty:
+        return ""
+    lines = [
+        "| Setting | Method | n | 800k IQM | select IQM | 95% CI of 800k IQM | Δ vs z_r |",
+        "|---|---|---:|---:|---:|---:|---:|",
+    ]
+    for _, r in df_inp.iterrows():
+        n_s = "—" if pd.isna(r["n_seeds"]) else str(int(r["n_seeds"]))
+        i_s, sel_s, ci_s, d_s = _format_v3_cells(r)
+        lines.append(f"| {r['section']} | {r['method']} | {n_s} | {i_s} | {sel_s} | {ci_s} | {d_s} |")
+    return "\n".join(lines) + "\n"
+
+
 def main() -> None:
     parser = ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -1638,13 +1805,31 @@ def main() -> None:
         (args.out_dir / "summary_v2_main.md").write_text(to_markdown_v2_main(df_v2_main))
         print("=== Main Tables (v2) ===")
         print(to_markdown_v2_main(df_v2_main))
-    if not df_v2_inp.empty:
+    if df_v2_inp.empty is False:
         df_v2_inp.to_csv(args.out_dir / "summary_v2_in_progress.csv", index=False)
         (args.out_dir / "summary_v2_in_progress.md").write_text(
             to_markdown_v2_in_progress(df_v2_inp)
         )
         print("=== In Progress (v2, n < 10) ===")
         print(to_markdown_v2_in_progress(df_v2_inp))
+
+    df_v3_main, df_v3_inp, df_v3_cands = summarize_v3_tables(
+        args.inputs_dir, args.t62_ref_csv, args.t62_seeds_csv
+    )
+    if not df_v3_main.empty:
+        df_v3_main.to_csv(args.out_dir / "summary_v3_main.csv", index=False)
+        (args.out_dir / "summary_v3_main.md").write_text(to_markdown_v3_main(df_v3_main))
+        print("=== Main Tables (v3) ===")
+        print(to_markdown_v3_main(df_v3_main))
+    if not df_v3_inp.empty:
+        df_v3_inp.to_csv(args.out_dir / "summary_v3_in_progress.csv", index=False)
+        (args.out_dir / "summary_v3_in_progress.md").write_text(
+            to_markdown_v3_in_progress(df_v3_inp)
+        )
+        print("=== In Progress (v3, n < 10) ===")
+        print(to_markdown_v3_in_progress(df_v3_inp))
+    if not df_v3_cands.empty:
+        df_v3_cands.to_csv(args.out_dir / "summary_v3_zr_candidates.csv", index=False)
 
 
 if __name__ == "__main__":

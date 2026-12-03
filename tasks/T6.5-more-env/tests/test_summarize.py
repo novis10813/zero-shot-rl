@@ -22,6 +22,7 @@ from analyze.summarize import (
     summarize_stage1_seeds,
     summarize_stage15,
     summarize_v2_tables,
+    summarize_v3_tables,
     to_markdown_clean_table,
     to_markdown_maze_baselines,
     to_markdown_ood_table,
@@ -31,6 +32,8 @@ from analyze.summarize import (
     to_markdown_stage15,
     to_markdown_v2_in_progress,
     to_markdown_v2_main,
+    to_markdown_v3_in_progress,
+    to_markdown_v3_main,
 )
 
 
@@ -433,6 +436,18 @@ class T65SummarizeTest(unittest.TestCase):
             self.assertIn("| CEM | 10 | 500.0 (CPU) | 700.0 | +200.0 |", md_main)
             self.assertIn("| LoLA | 10 | 680.0 (GPU) | 720.0 | +40.0 |", md_main)
             self.assertIn("| Clean quadruped | ReLA | 2 | 650.0* (GPU) | 450.0 | -200.0 |", md_inp)
+
+            # v3: picks highest per-method z_r (LoLA 680.0, not CEM 500.0 or single-seed 700.0),
+            # drops CEM/CMA-ES, computes delta vs 680.0, and routes n<10 to in-progress.
+            df_v3_main, df_v3_inp, _ = summarize_v3_tables(
+                inputs_dir, root / "missing.csv", root / "missing2.csv", t61_inputs_dir=None
+            )
+            md_v3_main = to_markdown_v3_main(df_v3_main)
+            md_v3_inp = to_markdown_v3_in_progress(df_v3_inp)
+            self.assertNotIn("CEM", md_v3_main)
+            self.assertIn("| Frozen FB z_r | 680.0 | — | — | — |", md_v3_main)
+            self.assertIn("| LoLA | 720.0 | 740.0 | [720.0, 720.0] | +40.0 |", md_v3_main)
+            self.assertIn("| Clean quadruped | ReLA | 2 | 450.0 | 500.0 | [450.0, 450.0] | -230.0 |", md_v3_inp)
 
 
 if __name__ == "__main__":

@@ -92,6 +92,9 @@ PYTHONPATH=.:tasks/T6.5-more-env uv run python -m analyze.summarize
 ```
 
 產出：
+- `tasks/T6.5-more-env/data/summary_v3_main.csv` 與 `summary_v3_main.md`
+- `tasks/T6.5-more-env/data/summary_v3_in_progress.csv` 與 `summary_v3_in_progress.md`
+- `tasks/T6.5-more-env/data/summary_v3_zr_candidates.csv`
 - `tasks/T6.5-more-env/data/summary_v2_main.csv` 與 `summary_v2_main.md`
 - `tasks/T6.5-more-env/data/summary_v2_in_progress.csv` 與 `summary_v2_in_progress.md`
 - `tasks/T6.5-more-env/data/summary_clean.csv` 與 `summary_clean.md`
