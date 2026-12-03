@@ -3,4 +3,4 @@ Zero-shot z_goal (upstream),"fb_train (seed 2, step 840000)",1,240.7775,314.7875
 Zero-shot z_r (CMA-ES (full-cov)),inputs/point_mass_maze/cmaes_z,10,0.024608500000000002,232.44934775000002,929.7481740000001,0.0,0.049217000000000004,0.0
 Zero-shot z_r (CEM),inputs/point_mass_maze/cem_z,10,0.024608500000000002,232.44934775000002,929.7481740000001,0.0,0.049217000000000004,0.0
 Zero-shot z_r (LoLA),inputs/point_mass_maze/lola_z,10,0.0,229.91186125,919.647445,0.0,0.0,0.0
-Zero-shot z_r (ReLA),inputs/point_mass_maze/rela_z,9,0.0,229.91186149999996,919.6474459999998,0.0,0.0,0.0
+Zero-shot z_r (ReLA),inputs/point_mass_maze/rela_z,10,0.0,229.91186149999993,919.6474459999997,0.0,0.0,0.0

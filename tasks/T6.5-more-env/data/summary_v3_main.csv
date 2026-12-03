@@ -2,14 +2,20 @@ section,method,n_seeds,final_iqm,select_iqm,ci_low,ci_high,delta_vs_zr,source,no
 Clean walker,Frozen FB z_r,,410.4784697756919,,,,,T6.5 (GPU),Frozen FB z_r 取自 T6.5 Frozen FB z_r（GPU，410.5）。
 Clean walker,BLS,,275.27687924569165,,,,-135.20159053000026,T6.5 (GPU),Frozen FB z_r 取自 T6.5 Frozen FB z_r（GPU，410.5）。
 Clean walker,OpTI-BFM UCB,10.0,334.43098275,339.32193605,304.70750215125,357.19552149875,-76.04748702569191,T6.5 (CPU),Frozen FB z_r 取自 T6.5 Frozen FB z_r（GPU，410.5）。
+Clean walker,OpTI-BFM TS,10.0,353.77500480000003,364.4955096,329.71834399125,373.70916479875,-56.70346497569187,T6.5 (CPU),Frozen FB z_r 取自 T6.5 Frozen FB z_r（GPU，410.5）。
 Clean walker,Soft FB z_r (frozen),,407.47728800000004,,,,-3.0011817756918617,T6.5 (GPU),Frozen FB z_r 取自 T6.5 Frozen FB z_r（GPU，410.5）。
 Clean quadruped,Frozen FB z_r,,697.59023,,,,,T6.5 (GPU),Frozen FB z_r 取自 T6.5 LoLA（GPU，697.6）。
 Clean quadruped,BLS,,539.0328782466194,,,,-158.55735175338066,T6.5 (CPU),Frozen FB z_r 取自 T6.5 LoLA（GPU，697.6）。
+Clean quadruped,OpTI-BFM UCB,10.0,741.2617409500001,748.9354536500001,719.6999976212501,761.73195170875,43.67151095000008,T6.5 (CPU),Frozen FB z_r 取自 T6.5 LoLA（GPU，697.6）。
+Clean quadruped,OpTI-BFM TS,10.0,703.1088262000001,721.68165475,680.38489600125,724.5684493275,5.518596200000047,T6.5 (CPU),Frozen FB z_r 取自 T6.5 LoLA（GPU，697.6）。
 Clean quadruped,Soft FB z_r (frozen),,344.9356425,,,,-352.65458750000005,T6.5 (GPU),Frozen FB z_r 取自 T6.5 LoLA（GPU，697.6）。
 Clean quadruped,LoLA,10.0,720.1942872,768.8318347500001,661.3505588525001,766.36187603,22.604057199999943,T6.5 (GPU),Frozen FB z_r 取自 T6.5 LoLA（GPU，697.6）。
 Clean point_mass_maze,Frozen FB z_r,,0.0246085,,,,,T6.5 (CPU),Frozen FB z_r 取自 T6.5 CEM（CPU，0.0）。
 Clean point_mass_maze,BLS,,1.8113650514716665e-119,,,,-0.0246085,T6.5 (CPU),Frozen FB z_r 取自 T6.5 CEM（CPU，0.0）。
+Clean point_mass_maze,OpTI-BFM UCB,10.0,0.0058382,1.0211242999999999,0.0,0.0174921,-0.018770299999999997,T6.5 (CPU),Frozen FB z_r 取自 T6.5 CEM（CPU，0.0）。
+Clean point_mass_maze,OpTI-BFM TS,10.0,0.0,0.0503855,0.0,0.0,-0.0246085,T6.5 (CPU),Frozen FB z_r 取自 T6.5 CEM（CPU，0.0）。
 Clean point_mass_maze,Soft FB z_r (frozen),,37.6928355,,,,37.668227,T6.5 (GPU),Frozen FB z_r 取自 T6.5 CEM（CPU，0.0）。
+Clean point_mass_maze,ReLA,10.0,0.0,14.981967500000001,0.0,0.0,-0.0246085,T6.5 (GPU),Frozen FB z_r 取自 T6.5 CEM（CPU，0.0）。
 Clean point_mass_maze,LoLA,10.0,463.07942894999996,463.07942894999996,374.16835553,579.07058643875,463.05482044999997,T6.5 (GPU),Frozen FB z_r 取自 T6.5 CEM（CPU，0.0）。
 OOD walker friction_mild,Frozen FB z_r,,245.6441855,,,,,T6.5 (GPU),Frozen FB z_r 取自 T6.5 OpTI-BFM UCB（GPU，245.6）；LoLA、ReLA 取自 T6.2。
 OOD walker friction_mild,BLS,,197.06949319649937,,,,-48.574692303500626,T6.5 (GPU),Frozen FB z_r 取自 T6.5 OpTI-BFM UCB（GPU，245.6）；LoLA、ReLA 取自 T6.2。

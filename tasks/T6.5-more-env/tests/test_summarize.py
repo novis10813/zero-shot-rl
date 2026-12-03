@@ -402,6 +402,25 @@ class T65SummarizeTest(unittest.TestCase):
                     "roll_fast": [680.0, 740.0, 720.0],
                 }).to_csv(d / "table6.csv", index=False)
 
+            # OpTI-BFM TS (CPU, 10 seeds) with z_r=500, select=730, final=710
+            for i in range(10):
+                d = inputs_dir / "quadruped" / "optibfm_ts_z" / f"ft{1000 + i * 10}"
+                d.mkdir(parents=True)
+                pd.DataFrame({
+                    "step": [0],
+                    "stand": [500.0],
+                    "jump": [500.0],
+                    "roll": [500.0],
+                    "roll_fast": [500.0],
+                }).to_csv(d / "baseline_table6.csv", index=False)
+                pd.DataFrame({
+                    "step": [0, 40000, 80000],
+                    "stand": [500.0, 730.0, 710.0],
+                    "jump": [500.0, 730.0, 710.0],
+                    "roll": [500.0, 730.0, 710.0],
+                    "roll_fast": [500.0, 730.0, 710.0],
+                }).to_csv(d / "table6.csv", index=False)
+
             # ReLA (GPU, 2 seeds, n < 10) with disagreeing z_r (600 vs 700) -> in-progress + flagged
             for seed, zr_v in ((1000, 600.0), (1030, 700.0)):
                 d = inputs_dir / "quadruped" / "rela_z" / f"ft{seed}"
@@ -457,6 +476,7 @@ class T65SummarizeTest(unittest.TestCase):
             )
             md_v4 = to_markdown_v4_table(df_v4)
             self.assertIn("| Frozen FB |  |  |  |  | 680.0 |  |  |", md_v4)
+            self.assertIn("| OpTI-BFM (TS) |  |  |  |  | 730.0 |  |  |", md_v4)
             self.assertIn("| ReLA |  |  |  |  | - |  |  |", md_v4)
             self.assertIn("| LoLA |  |  |  |  | 740.0 |  |  |", md_v4)
 

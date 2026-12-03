@@ -1354,6 +1354,7 @@ def summarize_v2_tables(
     clean_search_specs = {
         "walker": (
             ("OpTI-BFM UCB", "optibfm_z", "CPU"),
+            ("OpTI-BFM TS", "optibfm_ts_z", "CPU"),
         ),
         "quadruped": (
             ("CEM", "cem_z", "CPU"),
@@ -1362,6 +1363,7 @@ def summarize_v2_tables(
             ("ReLA", "rela_z", "GPU"),
             ("ReLA-warm", "rela_warm_z", "GPU"),
             ("OpTI-BFM UCB", "optibfm_z", "CPU"),
+            ("OpTI-BFM TS", "optibfm_ts_z", "CPU"),
         ),
         "point_mass_maze": (
             ("CEM", "cem_z", "CPU"),
@@ -1369,6 +1371,7 @@ def summarize_v2_tables(
             ("LoLA", "lola_z", "GPU"),
             ("ReLA", "rela_z", "GPU"),
             ("OpTI-BFM UCB", "optibfm_z", "CPU"),
+            ("OpTI-BFM TS", "optibfm_ts_z", "CPU"),
         ),
     }
 
@@ -1678,6 +1681,7 @@ V4_ROW_ORDER: Tuple[str, ...] = (
     "Soft FB",
     "BLS",
     "OpTI-BFM (UCB)",
+    "OpTI-BFM (TS)",
     "ReLA",
     "LoLA",
 )
@@ -1709,6 +1713,7 @@ def summarize_v4_table(
         "Soft FB z_r (frozen)": "Soft FB",
         "BLS": "BLS",
         "OpTI-BFM UCB": "OpTI-BFM (UCB)",
+        "OpTI-BFM TS": "OpTI-BFM (TS)",
         "ReLA": "ReLA",
         "LoLA": "LoLA",
     }

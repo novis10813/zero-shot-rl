@@ -9,7 +9,7 @@ LoLA,walker,False,,,,,
 ReLA,walker,False,,,,,
 ReLA-warm,walker,False,,,,,
 OpTI-BFM UCB,walker,False,10.0,339.32193605,334.43098275,339.3 / 334.4,tasks/T6.5-more-env/data/inputs/walker/optibfm_z/ft*
-OpTI-BFM TS,walker,False,,,,,
+OpTI-BFM TS,walker,False,10.0,364.4955096,353.77500480000003,364.5 / 353.8,tasks/T6.5-more-env/data/inputs/walker/optibfm_ts_z/ft*
 Soft FB z_r (frozen),walker,True,,407.47728800000004,407.47728800000004,407.5,tasks/T6.5-more-env/data/inputs/walker/soft_fb_zr/table6.csv
 Frozen FB z_r,quadruped,True,,697.59023,697.59023,697.6,frozen_fb_references (quadruped)
 Frozen FB z_goal,quadruped,True,,,,,
@@ -20,8 +20,8 @@ CMA-ES (full-cov),quadruped,False,10.0,798.57843675,790.5650753,798.6 / 790.6,ta
 LoLA,quadruped,False,10.0,768.8318347500001,720.1942872,768.8 / 720.2,tasks/T6.5-more-env/data/inputs/quadruped/lola_z/ft*
 ReLA,quadruped,False,2.0,346.50555775000004,300.36077,346.5 / 300.4 (2),tasks/T6.5-more-env/data/inputs/quadruped/rela_z/ft*
 ReLA-warm,quadruped,False,2.0,533.76599375,380.99640625,533.8 / 381.0 (2),tasks/T6.5-more-env/data/inputs/quadruped/rela_warm_z/ft*
-OpTI-BFM UCB,quadruped,False,9.0,744.2735042777779,736.1590522222223,744.3 / 736.2 (9),tasks/T6.5-more-env/data/inputs/quadruped/optibfm_z/ft*
-OpTI-BFM TS,quadruped,False,,,,,
+OpTI-BFM UCB,quadruped,False,10.0,748.9354536500001,741.2617409500001,748.9 / 741.3,tasks/T6.5-more-env/data/inputs/quadruped/optibfm_z/ft*
+OpTI-BFM TS,quadruped,False,10.0,721.68165475,703.1088262000001,721.7 / 703.1,tasks/T6.5-more-env/data/inputs/quadruped/optibfm_ts_z/ft*
 Soft FB z_r (frozen),quadruped,True,,344.9356425,344.9356425,344.9,tasks/T6.5-more-env/data/inputs/quadruped/soft_fb_zr/table6.csv
 Frozen FB z_r,point_mass_maze,True,,0.0,0.0,0.0,frozen_fb_references (point_mass_maze)
 Frozen FB z_goal,point_mass_maze,True,,240.7775,240.7775,240.8,data/fb_train
@@ -30,8 +30,8 @@ BLS (z_goal anchor),point_mass_maze,True,,2.853781898549375,2.853781898549375,2.
 CEM,point_mass_maze,False,10.0,552.319499,541.0364961500001,552.3 / 541.0,tasks/T6.5-more-env/data/inputs/point_mass_maze/cem_z/ft*
 CMA-ES (full-cov),point_mass_maze,False,10.0,705.4553246999999,672.4088485499999,705.5 / 672.4,tasks/T6.5-more-env/data/inputs/point_mass_maze/cmaes_z/ft*
 LoLA,point_mass_maze,False,10.0,463.07942894999996,463.07942894999996,463.1 / 463.1,tasks/T6.5-more-env/data/inputs/point_mass_maze/lola_z/ft*
-ReLA,point_mass_maze,False,9.0,16.638638611111112,0.0,16.6 / 0.0 (9),tasks/T6.5-more-env/data/inputs/point_mass_maze/rela_z/ft*
+ReLA,point_mass_maze,False,10.0,14.981967500000001,0.0,15.0 / 0.0,tasks/T6.5-more-env/data/inputs/point_mass_maze/rela_z/ft*
 ReLA-warm,point_mass_maze,False,,,,,
-OpTI-BFM UCB,point_mass_maze,False,6.0,0.009730333333333334,0.009730333333333334,0.0 / 0.0 (6),tasks/T6.5-more-env/data/inputs/point_mass_maze/optibfm_z/ft*
-OpTI-BFM TS,point_mass_maze,False,,,,,
+OpTI-BFM UCB,point_mass_maze,False,10.0,1.0211242999999999,0.0058382,1.0 / 0.0,tasks/T6.5-more-env/data/inputs/point_mass_maze/optibfm_z/ft*
+OpTI-BFM TS,point_mass_maze,False,10.0,0.0503855,0.0,0.1 / 0.0,tasks/T6.5-more-env/data/inputs/point_mass_maze/optibfm_ts_z/ft*
 Soft FB z_r (frozen),point_mass_maze,True,,37.6928355,37.6928355,37.7,tasks/T6.5-more-env/data/inputs/point_mass_maze/soft_fb_zr/table6.csv
