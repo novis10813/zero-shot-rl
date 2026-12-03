@@ -4,3 +4,4 @@
 | Zero-shot z_r (CMA-ES (full-cov)) | inputs/point_mass_maze/cmaes_z | 0.0 | 232.4 | 929.7 | 0.0 | 0.0 | 0.0 |
 | Zero-shot z_r (CEM) | inputs/point_mass_maze/cem_z | 0.0 | 232.4 | 929.7 | 0.0 | 0.0 | 0.0 |
 | Zero-shot z_r (LoLA) | inputs/point_mass_maze/lola_z | 0.0 | 229.9 | 919.6 | 0.0 | 0.0 | 0.0 |
+| Zero-shot z_r (ReLA) | inputs/point_mass_maze/rela_z | 0.0 | 229.9 | 919.6 | 0.0 | 0.0 | 0.0 |

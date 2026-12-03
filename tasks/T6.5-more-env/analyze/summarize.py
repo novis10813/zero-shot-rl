@@ -60,6 +60,43 @@ ALGO_ORDER: Tuple[Tuple[str, str], ...] = (
     ("rela_z", "ReLA"),
 )
 
+CLEAN_TABLE_DOMAINS: Tuple[str, ...] = ("walker", "quadruped", "point_mass_maze")
+CLEAN_TABLE_METHODS: Tuple[str, ...] = (
+    "Frozen FB z_r",
+    "Frozen FB z_goal",
+    "BLS (z_r anchor)",
+    "BLS (z_goal anchor)",
+    "CEM",
+    "CMA-ES (full-cov)",
+    "LoLA",
+    "ReLA",
+    "ReLA-warm",
+    "OpTI-BFM UCB",
+    "OpTI-BFM TS",
+    "Soft FB z_r (frozen)",
+)
+
+OOD_TABLE_COLUMNS: Tuple[Tuple[str, str], ...] = (
+    ("walker friction_mild", "friction_mild"),
+    ("walker friction_high_mild", "friction_high_mild"),
+    ("walker actuator_mild", "actuator_mild"),
+    ("quadruped friction low", ""),
+    ("quadruped friction high", ""),
+    ("quadruped actuator low", ""),
+    ("point_mass_maze body_mass high", ""),
+)
+OOD_TABLE_METHODS: Tuple[str, ...] = (
+    "Frozen FB z_r",
+    "BLS",
+    "CEM",
+    "CMA-ES (full-cov)",
+    "LoLA",
+    "ReLA",
+    "OpTI-BFM UCB",
+    "OpTI-BFM TS",
+    "Soft FB z_r (frozen)",
+)
+
 
 def select_best_step(per_step: np.ndarray, steps: Union[pd.Index, np.ndarray, Sequence[int]]) -> int:
     """Return index of max per_step among steps > 0 (excludes unchanged step 0)."""
@@ -879,6 +916,271 @@ def to_markdown_softfb_stage1(
     return "\n".join(sections) + "\n"
 
 
+def format_result_cell(
+    select_iqm: Optional[float],
+    final_iqm: Optional[float],
+    n_seeds: Optional[int],
+    zero_shot: bool = False,
+) -> str:
+    """Format a main-table cell as 'select / 800k (n)' or single zero-shot value."""
+    if select_iqm is None or pd.isna(select_iqm):
+        return ""
+    if zero_shot:
+        return f"{float(select_iqm):.1f}"
+    if final_iqm is None or pd.isna(final_iqm):
+        return ""
+    text = f"{float(select_iqm):.1f} / {float(final_iqm):.1f}"
+    if n_seeds is not None and int(n_seeds) != 10:
+        return f"{text} ({int(n_seeds)})"
+    return text
+
+
+def _aggregate_ft_dir(algo_dir: Path, tasks: Sequence[str]) -> Optional[Tuple[float, float, int]]:
+    """Aggregate ft* seed runs in algo_dir into (select_iqm, final_step_iqm, n_seeds)."""
+    if not algo_dir.exists():
+        return None
+    seed_dirs = sorted(algo_dir.glob("ft*"))
+    valid_dirs = [d for d in seed_dirs if (d / "table6.csv").exists()]
+    if not valid_dirs:
+        return None
+    runs = [pd.read_csv(d / "table6.csv").set_index("step")[list(tasks)] for d in valid_dirs]
+    steps = runs[0].index
+    assert all(r.index.equals(steps) for r in runs), (
+        f"{algo_dir}: runs must share eval steps"
+    )
+    arr = np.stack([r.to_numpy(dtype=np.float64) for r in runs])
+    per_step = table6_aggregate(arr)
+    best = select_best_step(per_step, steps)
+    return float(per_step[best]), float(per_step[-1]), len(valid_dirs)
+
+
+def _aggregate_eval_episodes_iqm(
+    eval_csv: Path,
+    tasks: Sequence[str],
+    method: str,
+) -> Optional[float]:
+    """Compute all-task IQM from a single eval_episodes.csv for a given method."""
+    if not eval_csv.exists():
+        return None
+    df = pd.read_csv(eval_csv)
+    t_iqms = [
+        float(iqm(df[(df["task"] == t) & (df["method"] == method)]["return"].to_numpy(dtype=np.float64)))
+        for t in tasks
+    ]
+    arr = np.asarray(t_iqms, dtype=np.float64).reshape(1, 1, len(tasks))
+    return float(table6_aggregate(arr)[0])
+
+
+def _aggregate_single_table6(table6_csv: Path, tasks: Sequence[str]) -> Optional[float]:
+    """Compute all-task IQM from a single-row table6.csv."""
+    if not table6_csv.exists():
+        return None
+    df = pd.read_csv(table6_csv).set_index("step")[list(tasks)]
+    arr = df.iloc[[0]].to_numpy(dtype=np.float64).reshape(1, 1, len(tasks))
+    return float(table6_aggregate(arr)[0])
+
+
+def summarize_clean_table(inputs_dir: Path, fb_train_dir: Path) -> pd.DataFrame:
+    """Build tidy summary rows for the clean environments main result table."""
+    refs = summarize_frozen_fb_references(inputs_dir)
+    primary_refs = {
+        str(r["domain"]): float(r["all_task_iqm"])
+        for _, r in refs[refs["is_primary"]].iterrows()
+    } if not refs.empty else {}
+
+    z_goal_iqm: Optional[float] = None
+    csv_paths, _, arr = _load_stage1_runs(fb_train_dir, "point_mass_maze")
+    if csv_paths:
+        per_step = table6_aggregate(arr)
+        best = int(np.argmax(per_step))
+        seed_iqms = [iqm(arr[s, best]) for s in range(len(csv_paths))]
+        z_goal_iqm = float(max(seed_iqms))
+
+    rows: List[Dict[str, object]] = []
+
+    def _add(
+        method: str,
+        domain: str,
+        zero_shot: bool,
+        select_iqm: Optional[float],
+        final_iqm: Optional[float],
+        n_seeds: Optional[int],
+        source: str,
+    ) -> None:
+        rows.append({
+            "method": method,
+            "domain": domain,
+            "zero_shot": zero_shot,
+            "n_seeds": n_seeds if n_seeds is not None else np.nan,
+            "select_iqm": select_iqm if select_iqm is not None else np.nan,
+            "final_step_iqm": final_iqm if final_iqm is not None else np.nan,
+            "cell": format_result_cell(select_iqm, final_iqm, n_seeds, zero_shot=zero_shot),
+            "source": source,
+        })
+
+    bls_zr_paths = {
+        "walker": inputs_dir / "walker" / "bls" / "main" / "eval_episodes.csv",
+        "quadruped": inputs_dir / "quadruped" / "bls" / "z_r" / "eval_episodes.csv",
+        "point_mass_maze": inputs_dir / "point_mass_maze" / "bls" / "z_r" / "eval_episodes.csv",
+    }
+    search_algos = (
+        ("CEM", "cem_z"),
+        ("CMA-ES (full-cov)", "cmaes_z"),
+        ("LoLA", "lola_z"),
+        ("ReLA", "rela_z"),
+        ("ReLA-warm", "rela_warm_z"),
+        ("OpTI-BFM UCB", "optibfm_z"),
+        ("OpTI-BFM TS", "optibfm_ts_z"),
+    )
+
+    for domain in CLEAN_TABLE_DOMAINS:
+        tasks = ALL_DOMAIN_TASKS[domain]
+
+        zr_val = primary_refs.get(domain)
+        _add("Frozen FB z_r", domain, True, zr_val, zr_val, None, f"frozen_fb_references ({domain})")
+
+        if domain == "point_mass_maze":
+            _add("Frozen FB z_goal", domain, True, z_goal_iqm, z_goal_iqm, None, "data/fb_train")
+        else:
+            _add("Frozen FB z_goal", domain, True, None, None, None, "")
+
+        bls_val = _aggregate_eval_episodes_iqm(bls_zr_paths[domain], tasks, "bls")
+        _add("BLS (z_r anchor)", domain, True, bls_val, bls_val, None, str(bls_zr_paths[domain]))
+
+        if domain == "point_mass_maze":
+            bls_goal_path = inputs_dir / "point_mass_maze" / "bls" / "z_goal" / "eval_episodes.csv"
+            bls_goal_val = _aggregate_eval_episodes_iqm(bls_goal_path, tasks, "bls")
+            _add("BLS (z_goal anchor)", domain, True, bls_goal_val, bls_goal_val, None, str(bls_goal_path))
+        else:
+            _add("BLS (z_goal anchor)", domain, True, None, None, None, "")
+
+        for method_label, cond in search_algos:
+            if method_label == "ReLA-warm" and domain != "quadruped":
+                _add(method_label, domain, False, None, None, None, "")
+                continue
+            algo_dir = inputs_dir / domain / cond
+            agg = _aggregate_ft_dir(algo_dir, tasks)
+            if agg is None:
+                _add(method_label, domain, False, None, None, None, "")
+            else:
+                sel, fin, n = agg
+                _add(method_label, domain, False, sel, fin, n, f"{algo_dir}/ft*")
+
+        sfb_path = inputs_dir / domain / "soft_fb_zr" / "table6.csv"
+        sfb_val = _aggregate_single_table6(sfb_path, tasks)
+        _add("Soft FB z_r (frozen)", domain, True, sfb_val, sfb_val, None, str(sfb_path) if sfb_val is not None else "")
+
+    return pd.DataFrame(rows)
+
+
+def summarize_ood_table(inputs_dir: Path, t62_ref_csv: Path) -> pd.DataFrame:
+    """Build tidy summary rows for the OOD dynamics main result table."""
+    ref_df = pd.read_csv(t62_ref_csv) if t62_ref_csv.exists() else pd.DataFrame()
+    t62_map: Dict[Tuple[str, str], Tuple[float, float, int]] = {}
+    if not ref_df.empty:
+        for _, r in ref_df.iterrows():
+            t62_map[(str(r["dynamics"]), str(r["condition"]))] = (
+                float(r["select_iqm"]),
+                float(r["final_step_iqm"]),
+                int(r["n_seeds"]),
+            )
+
+    t62_methods = (
+        ("Frozen FB z_r", "t61_frozen_fb_zr", True),
+        ("CEM", "cem_z", False),
+        ("CMA-ES (full-cov)", "cmaes_z", False),
+        ("LoLA", "lola_z", False),
+        ("ReLA", "rela_z", False),
+    )
+
+    rows: List[Dict[str, object]] = []
+
+    def _add(
+        method: str,
+        col_label: str,
+        zero_shot: bool,
+        select_iqm: Optional[float],
+        final_iqm: Optional[float],
+        n_seeds: Optional[int],
+        source: str,
+    ) -> None:
+        rows.append({
+            "method": method,
+            "column": col_label,
+            "zero_shot": zero_shot,
+            "n_seeds": n_seeds if n_seeds is not None else np.nan,
+            "select_iqm": select_iqm if select_iqm is not None else np.nan,
+            "final_step_iqm": final_iqm if final_iqm is not None else np.nan,
+            "cell": format_result_cell(select_iqm, final_iqm, n_seeds, zero_shot=zero_shot),
+            "source": source,
+        })
+
+    for col_label, shift in OOD_TABLE_COLUMNS:
+        if not shift:
+            for m in OOD_TABLE_METHODS:
+                _add(m, col_label, m in ("Frozen FB z_r", "BLS", "Soft FB z_r (frozen)"), None, None, None, "")
+            continue
+
+        for m_label, cond, is_zs in t62_methods:
+            vals = t62_map.get((shift, cond))
+            if vals is None:
+                _add(m_label, col_label, is_zs, None, None, None, "")
+            else:
+                _add(m_label, col_label, is_zs, vals[0], vals[1], vals[2], str(t62_ref_csv))
+
+        bls_csv = inputs_dir / "walker" / f"bls_{shift}" / "eval_episodes.csv"
+        bls_val = _aggregate_eval_episodes_iqm(bls_csv, WALKER_TASKS, "bls")
+        _add("BLS", col_label, True, bls_val, bls_val, None, str(bls_csv) if bls_val is not None else "")
+
+        ucb_dir = inputs_dir / "walker" / f"optibfm_z_{shift}"
+        ucb_agg = _aggregate_ft_dir(ucb_dir, WALKER_TASKS)
+        if ucb_agg is None:
+            _add("OpTI-BFM UCB", col_label, False, None, None, None, "")
+        else:
+            _add("OpTI-BFM UCB", col_label, False, ucb_agg[0], ucb_agg[1], ucb_agg[2], f"{ucb_dir}/ft*")
+
+        ts_dir = inputs_dir / "walker" / f"optibfm_ts_z_{shift}"
+        ts_agg = _aggregate_ft_dir(ts_dir, WALKER_TASKS)
+        if ts_agg is None:
+            _add("OpTI-BFM TS", col_label, False, None, None, None, "")
+        else:
+            _add("OpTI-BFM TS", col_label, False, ts_agg[0], ts_agg[1], ts_agg[2], f"{ts_dir}/ft*")
+
+        sfb_csv = inputs_dir / "walker" / f"soft_fb_zr_{shift}" / "table6.csv"
+        sfb_val = _aggregate_single_table6(sfb_csv, WALKER_TASKS)
+        _add("Soft FB z_r (frozen)", col_label, True, sfb_val, sfb_val, None, str(sfb_csv) if sfb_val is not None else "")
+
+    return pd.DataFrame(rows)
+
+
+def _pivot_table_markdown(
+    df: pd.DataFrame,
+    row_order: Sequence[str],
+    col_order: Sequence[str],
+    col_key: str,
+) -> str:
+    """Format a tidy (method, col_key, cell) DataFrame into a Markdown comparison table."""
+    lookup = {(str(r["method"]), str(r[col_key])): ("" if pd.isna(r["cell"]) else str(r["cell"])) for _, r in df.iterrows()}
+    lines = [
+        "| Method | " + " | ".join(col_order) + " |",
+        "|---|" + "|".join("---:" for _ in col_order) + "|",
+    ]
+    for method in row_order:
+        vals = " | ".join(lookup.get((method, col), "") for col in col_order)
+        lines.append(f"| {method} | {vals} |")
+    return "\n".join(lines) + "\n"
+
+
+def to_markdown_clean_table(df: pd.DataFrame) -> str:
+    """Format clean environments summary DataFrame as a Markdown table."""
+    return _pivot_table_markdown(df, CLEAN_TABLE_METHODS, CLEAN_TABLE_DOMAINS, "domain")
+
+
+def to_markdown_ood_table(df: pd.DataFrame) -> str:
+    """Format OOD dynamics summary DataFrame as a Markdown table."""
+    return _pivot_table_markdown(df, OOD_TABLE_METHODS, [c for c, _ in OOD_TABLE_COLUMNS], "column")
+
+
 def main() -> None:
     parser = ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -900,6 +1202,11 @@ def main() -> None:
         "--out_dir",
         type=Path,
         default=Path("tasks/T6.5-more-env/data"),
+    )
+    parser.add_argument(
+        "--t62_ref_csv",
+        type=Path,
+        default=Path("tasks/T6.5-more-env/data/t62_walker_ood_z_ref.csv"),
     )
     args = parser.parse_args()
 
@@ -978,6 +1285,20 @@ def main() -> None:
         )
         print("=== BLS vs Stage 1.5 z-search ===")
         print(to_markdown_bls_vs_zsearch(df_bls_cmp))
+
+    df_clean = summarize_clean_table(args.inputs_dir, args.fb_train_dir)
+    if not df_clean.empty:
+        df_clean.to_csv(args.out_dir / "summary_clean.csv", index=False)
+        (args.out_dir / "summary_clean.md").write_text(to_markdown_clean_table(df_clean))
+        print("=== Clean Environments ===")
+        print(to_markdown_clean_table(df_clean))
+
+    df_ood = summarize_ood_table(args.inputs_dir, args.t62_ref_csv)
+    if not df_ood.empty:
+        df_ood.to_csv(args.out_dir / "summary_ood.csv", index=False)
+        (args.out_dir / "summary_ood.md").write_text(to_markdown_ood_table(df_ood))
+        print("=== OOD Dynamics ===")
+        print(to_markdown_ood_table(df_ood))
 
 
 if __name__ == "__main__":

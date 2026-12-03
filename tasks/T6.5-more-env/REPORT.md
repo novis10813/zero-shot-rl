@@ -70,6 +70,45 @@ T6.2 已證明在 Walker 的 OOD 動力學偏移下，於 800,000 步預算內�
 
 ## 結果
 
+### Clean 環境
+
+資料來源：`data/summary_clean.csv`、`data/summary_clean.md`
+
+| Method | walker | quadruped | point_mass_maze |
+|---|---:|---:|---:|
+| Frozen FB z_r | 410.5 | 697.6 | 0.0 |
+| Frozen FB z_goal |  |  | 240.8 |
+| BLS (z_r anchor) | 275.3 | 539.0 | 0.0 |
+| BLS (z_goal anchor) |  |  | 2.9 |
+| CEM |  | 796.5 / 788.3 | 552.3 / 541.0 |
+| CMA-ES (full-cov) |  | 798.6 / 790.6 | 705.5 / 672.4 |
+| LoLA |  | 768.8 / 720.2 | 463.1 / 463.1 |
+| ReLA |  | 346.5 / 300.4 (2) | 16.6 / 0.0 (9) |
+| ReLA-warm |  | 533.8 / 381.0 (2) |  |
+| OpTI-BFM UCB | 339.3 / 334.4 | 744.3 / 736.2 (9) | 0.0 / 0.0 (6) |
+| OpTI-BFM TS |  |  |  |
+| Soft FB z_r (frozen) | 407.5 | 344.9 | 37.7 |
+
+格式為 `select IQM / 800k IQM (n)`（均為 `analysis.table6_aggregate` 全任務 IQM；`n=10` 時省略，zero-shot 僅列單一數值，未完成者留空）。
+
+### OOD 動力學
+
+資料來源：`data/summary_ood.csv`、`data/summary_ood.md`；Walker 之 `Frozen FB z_r`、`CEM`、`CMA-ES (full-cov)`、`LoLA`、`ReLA` 取自 T6.2（`origin/task/T6.2-faster-update-algo:tasks/T6.2-faster-update-algo/data/summary.csv`，已存於 `data/t62_walker_ood_z_ref.csv`）
+
+| Method | walker friction_mild | walker friction_high_mild | walker actuator_mild | quadruped friction low | quadruped friction high | quadruped actuator low | point_mass_maze body_mass high |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Frozen FB z_r | 188.5 | 277.0 | 180.9 |  |  |  |  |
+| BLS | 197.1 | 251.2 | 143.8 |  |  |  |  |
+| CEM | 519.4 / 511.2 | 530.3 / 530.1 | 428.7 / 423.2 |  |  |  |  |
+| CMA-ES (full-cov) | 616.6 / 615.1 | 656.5 / 643.9 | 549.3 / 543.7 |  |  |  |  |
+| LoLA | 553.1 / 553.1 | 604.7 / 604.2 | 514.2 / 493.5 |  |  |  |  |
+| ReLA | 677.4 / 664.0 | 686.9 / 686.9 | 651.5 / 646.8 |  |  |  |  |
+| OpTI-BFM UCB | 319.3 / 304.1 (1) | 273.6 / 248.2 (8) | 208.8 / 208.8 (7) |  |  |  |  |
+| OpTI-BFM TS |  |  |  |  |  |  |  |
+| Soft FB z_r (frozen) |  |  |  |  |  |  |  |
+
+格式為 `select IQM / 800k IQM (n)`（均為 `analysis.table6_aggregate` 全任務 IQM；`n=10` 時省略，zero-shot 僅列單一數值，未完成或幅度未定者留空）。
+
 ### 第一階段：FB 預訓練 checkpoint 挑選
 
 資料來源：`data/summary_stage1.csv`

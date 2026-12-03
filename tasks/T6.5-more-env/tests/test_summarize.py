@@ -8,16 +8,21 @@ import numpy as np
 import pandas as pd
 
 from analyze.summarize import (
+    format_result_cell,
     select_best_step,
     summarize_bls_vs_zsearch,
+    summarize_clean_table,
     summarize_frozen_fb_references,
     summarize_maze_baselines,
+    summarize_ood_table,
     summarize_softfb_stage1,
     summarize_softfb_stage1_seeds,
     summarize_stage1,
     summarize_stage1_seeds,
     summarize_stage15,
+    to_markdown_clean_table,
     to_markdown_maze_baselines,
+    to_markdown_ood_table,
     to_markdown_softfb_stage1,
     to_markdown_stage1,
     to_markdown_stage1_seeds,
@@ -232,6 +237,106 @@ class T65SummarizeTest(unittest.TestCase):
             self.assertIn("## Soft FB Stage-1 Selection", md)
             self.assertIn("## Frozen FB (z_r) References", md)
             self.assertIn("| walker | 2 | 580,000 |", md)
+
+    def test_format_result_cell(self) -> None:
+        self.assertEqual(format_result_cell(None, None, None), "")
+        self.assertEqual(format_result_cell(410.54, 410.54, None, zero_shot=True), "410.5")
+        self.assertEqual(format_result_cell(798.64, 790.61, 10), "798.6 / 790.6")
+        self.assertEqual(format_result_cell(612.34, 590.12, 9), "612.3 / 590.1 (9)")
+
+    def test_summarize_clean_and_ood_tables(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            fb_dir = root / "fb_train"
+            fb_dir.mkdir(parents=True)
+            pd.DataFrame({
+                "step": [0, 840000],
+                "reach_top_left": [0.0, 100.0],
+                "reach_top_right": [0.0, 700.0],
+                "reach_bottom_left": [0.0, 300.0],
+                "reach_bottom_right": [0.0, 0.0],
+            }).to_csv(fb_dir / "eval_fb_point_mass_maze_s2.csv", index=False)
+
+            inputs_dir = root / "inputs"
+            # Walker BLS + Soft FB
+            w_bls = inputs_dir / "walker" / "bls" / "main"
+            w_bls.mkdir(parents=True)
+            pd.DataFrame([
+                {"task": t, "method": m, "episode_seed": 5, "return": v}
+                for m, v in (("z_r", 410.0), ("bls", 275.0))
+                for t in ("stand", "walk", "run", "flip")
+            ]).to_csv(w_bls / "eval_episodes.csv", index=False)
+
+            w_sfb = inputs_dir / "walker" / "soft_fb_zr"
+            w_sfb.mkdir(parents=True)
+            pd.DataFrame({
+                "step": [0],
+                "stand": [400.0],
+                "walk": [400.0],
+                "run": [400.0],
+                "flip": [400.0],
+            }).to_csv(w_sfb / "table6.csv", index=False)
+
+            # Quadruped ReLA (2 seeds)
+            for seed in (1000, 1030):
+                q_rela = inputs_dir / "quadruped" / "rela_z" / f"ft{seed}"
+                q_rela.mkdir(parents=True)
+                pd.DataFrame({
+                    "step": [0, 40000, 80000],
+                    "stand": [500.0, 600.0, 550.0],
+                    "jump": [500.0, 600.0, 550.0],
+                    "roll": [500.0, 600.0, 550.0],
+                    "roll_fast": [500.0, 600.0, 550.0],
+                }).to_csv(q_rela / "table6.csv", index=False)
+
+            df_clean = summarize_clean_table(inputs_dir, fb_dir)
+            md_clean = to_markdown_clean_table(df_clean)
+            self.assertIn("| Frozen FB z_r | 410.0 |  |  |", md_clean)
+            self.assertIn("| Frozen FB z_goal |  |  | 200.0 |", md_clean)
+            self.assertIn("| BLS (z_r anchor) | 275.0 |  |  |", md_clean)
+            self.assertIn("| ReLA |  | 600.0 / 550.0 (2) |  |", md_clean)
+            self.assertIn("| Soft FB z_r (frozen) | 400.0 |  |  |", md_clean)
+
+            # OOD: T6.2 ref + Walker BLS + Walker OpTI-BFM UCB (1 seed)
+            t62_csv = root / "t62.csv"
+            pd.DataFrame([
+                {
+                    "dynamics": "friction_mild",
+                    "condition": "t61_frozen_fb_zr",
+                    "algo": "Frozen FB z_r (T6.1)",
+                    "search_space": "z (zero-shot)",
+                    "n_seeds": 10,
+                    "selected_step": 0,
+                    "select_iqm": 188.53,
+                    "final_step_iqm": 188.53,
+                },
+                {
+                    "dynamics": "friction_mild",
+                    "condition": "cmaes_z",
+                    "algo": "CMA-ES (full-cov)",
+                    "search_space": "z",
+                    "n_seeds": 10,
+                    "selected_step": 760000,
+                    "select_iqm": 616.64,
+                    "final_step_iqm": 615.06,
+                },
+            ]).to_csv(t62_csv, index=False)
+
+            w_ucb = inputs_dir / "walker" / "optibfm_z_friction_mild" / "ft1000"
+            w_ucb.mkdir(parents=True)
+            pd.DataFrame({
+                "step": [0, 40000, 80000],
+                "stand": [200.0, 300.0, 250.0],
+                "walk": [200.0, 300.0, 250.0],
+                "run": [200.0, 300.0, 250.0],
+                "flip": [200.0, 300.0, 250.0],
+            }).to_csv(w_ucb / "table6.csv", index=False)
+
+            df_ood = summarize_ood_table(inputs_dir, t62_csv)
+            md_ood = to_markdown_ood_table(df_ood)
+            self.assertIn("| Frozen FB z_r | 188.5 |", md_ood)
+            self.assertIn("| CMA-ES (full-cov) | 616.6 / 615.1 |", md_ood)
+            self.assertIn("| OpTI-BFM UCB | 300.0 / 250.0 (1) |", md_ood)
 
 
 if __name__ == "__main__":

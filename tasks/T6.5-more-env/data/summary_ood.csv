@@ -1,0 +1,64 @@
+method,column,zero_shot,n_seeds,select_iqm,final_step_iqm,cell,source
+Frozen FB z_r,walker friction_mild,True,10.0,188.53,188.53,188.5,tasks/T6.5-more-env/data/t62_walker_ood_z_ref.csv
+CEM,walker friction_mild,False,10.0,519.41,511.16,519.4 / 511.2,tasks/T6.5-more-env/data/t62_walker_ood_z_ref.csv
+CMA-ES (full-cov),walker friction_mild,False,10.0,616.64,615.06,616.6 / 615.1,tasks/T6.5-more-env/data/t62_walker_ood_z_ref.csv
+LoLA,walker friction_mild,False,10.0,553.08,553.08,553.1 / 553.1,tasks/T6.5-more-env/data/t62_walker_ood_z_ref.csv
+ReLA,walker friction_mild,False,10.0,677.38,663.98,677.4 / 664.0,tasks/T6.5-more-env/data/t62_walker_ood_z_ref.csv
+BLS,walker friction_mild,True,,197.06949319649937,197.06949319649937,197.1,tasks/T6.5-more-env/data/inputs/walker/bls_friction_mild/eval_episodes.csv
+OpTI-BFM UCB,walker friction_mild,False,1.0,319.3204695,304.0648445,319.3 / 304.1 (1),tasks/T6.5-more-env/data/inputs/walker/optibfm_z_friction_mild/ft*
+OpTI-BFM TS,walker friction_mild,False,,,,,
+Soft FB z_r (frozen),walker friction_mild,True,,,,,
+Frozen FB z_r,walker friction_high_mild,True,10.0,276.96,276.96,277.0,tasks/T6.5-more-env/data/t62_walker_ood_z_ref.csv
+CEM,walker friction_high_mild,False,10.0,530.27,530.1,530.3 / 530.1,tasks/T6.5-more-env/data/t62_walker_ood_z_ref.csv
+CMA-ES (full-cov),walker friction_high_mild,False,10.0,656.52,643.88,656.5 / 643.9,tasks/T6.5-more-env/data/t62_walker_ood_z_ref.csv
+LoLA,walker friction_high_mild,False,10.0,604.72,604.16,604.7 / 604.2,tasks/T6.5-more-env/data/t62_walker_ood_z_ref.csv
+ReLA,walker friction_high_mild,False,10.0,686.88,686.88,686.9 / 686.9,tasks/T6.5-more-env/data/t62_walker_ood_z_ref.csv
+BLS,walker friction_high_mild,True,,251.23651515781134,251.23651515781134,251.2,tasks/T6.5-more-env/data/inputs/walker/bls_friction_high_mild/eval_episodes.csv
+OpTI-BFM UCB,walker friction_high_mild,False,8.0,273.601516625,248.2374131875,273.6 / 248.2 (8),tasks/T6.5-more-env/data/inputs/walker/optibfm_z_friction_high_mild/ft*
+OpTI-BFM TS,walker friction_high_mild,False,,,,,
+Soft FB z_r (frozen),walker friction_high_mild,True,,,,,
+Frozen FB z_r,walker actuator_mild,True,10.0,180.86,180.86,180.9,tasks/T6.5-more-env/data/t62_walker_ood_z_ref.csv
+CEM,walker actuator_mild,False,10.0,428.74,423.25,428.7 / 423.2,tasks/T6.5-more-env/data/t62_walker_ood_z_ref.csv
+CMA-ES (full-cov),walker actuator_mild,False,10.0,549.27,543.72,549.3 / 543.7,tasks/T6.5-more-env/data/t62_walker_ood_z_ref.csv
+LoLA,walker actuator_mild,False,10.0,514.22,493.5,514.2 / 493.5,tasks/T6.5-more-env/data/t62_walker_ood_z_ref.csv
+ReLA,walker actuator_mild,False,10.0,651.49,646.84,651.5 / 646.8,tasks/T6.5-more-env/data/t62_walker_ood_z_ref.csv
+BLS,walker actuator_mild,True,,143.75637003169237,143.75637003169237,143.8,tasks/T6.5-more-env/data/inputs/walker/bls_actuator_mild/eval_episodes.csv
+OpTI-BFM UCB,walker actuator_mild,False,7.0,208.78880685714284,208.78880685714284,208.8 / 208.8 (7),tasks/T6.5-more-env/data/inputs/walker/optibfm_z_actuator_mild/ft*
+OpTI-BFM TS,walker actuator_mild,False,,,,,
+Soft FB z_r (frozen),walker actuator_mild,True,,,,,
+Frozen FB z_r,quadruped friction low,True,,,,,
+BLS,quadruped friction low,True,,,,,
+CEM,quadruped friction low,False,,,,,
+CMA-ES (full-cov),quadruped friction low,False,,,,,
+LoLA,quadruped friction low,False,,,,,
+ReLA,quadruped friction low,False,,,,,
+OpTI-BFM UCB,quadruped friction low,False,,,,,
+OpTI-BFM TS,quadruped friction low,False,,,,,
+Soft FB z_r (frozen),quadruped friction low,True,,,,,
+Frozen FB z_r,quadruped friction high,True,,,,,
+BLS,quadruped friction high,True,,,,,
+CEM,quadruped friction high,False,,,,,
+CMA-ES (full-cov),quadruped friction high,False,,,,,
+LoLA,quadruped friction high,False,,,,,
+ReLA,quadruped friction high,False,,,,,
+OpTI-BFM UCB,quadruped friction high,False,,,,,
+OpTI-BFM TS,quadruped friction high,False,,,,,
+Soft FB z_r (frozen),quadruped friction high,True,,,,,
+Frozen FB z_r,quadruped actuator low,True,,,,,
+BLS,quadruped actuator low,True,,,,,
+CEM,quadruped actuator low,False,,,,,
+CMA-ES (full-cov),quadruped actuator low,False,,,,,
+LoLA,quadruped actuator low,False,,,,,
+ReLA,quadruped actuator low,False,,,,,
+OpTI-BFM UCB,quadruped actuator low,False,,,,,
+OpTI-BFM TS,quadruped actuator low,False,,,,,
+Soft FB z_r (frozen),quadruped actuator low,True,,,,,
+Frozen FB z_r,point_mass_maze body_mass high,True,,,,,
+BLS,point_mass_maze body_mass high,True,,,,,
+CEM,point_mass_maze body_mass high,False,,,,,
+CMA-ES (full-cov),point_mass_maze body_mass high,False,,,,,
+LoLA,point_mass_maze body_mass high,False,,,,,
+ReLA,point_mass_maze body_mass high,False,,,,,
+OpTI-BFM UCB,point_mass_maze body_mass high,False,,,,,
+OpTI-BFM TS,point_mass_maze body_mass high,False,,,,,
+Soft FB z_r (frozen),point_mass_maze body_mass high,True,,,,,
