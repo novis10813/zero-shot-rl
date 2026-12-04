@@ -2315,6 +2315,338 @@ def to_markdown_main_table_delta(df: pd.DataFrame) -> str:
     return "\n".join(sections) + "\n"
 
 
+TEST_EVAL_ALL_METHODS: Tuple[str, ...] = (
+    *MAIN_DELTA_NO_ADAPT_METHODS,
+    *MAIN_DELTA_ONLINE_METHODS,
+)
+
+
+def bootstrap_mean_ci(
+    values: np.ndarray,
+    n_resamples: int = 10000,
+    seed: int = 0,
+) -> Tuple[float, float]:
+    """95% percentile bootstrap CI for the mean of 1D ``values`` across runs."""
+    arr = np.asarray(values, dtype=np.float64)
+    if arr.size == 0:
+        return (float("nan"), float("nan"))
+    if arr.size == 1:
+        v = float(arr[0])
+        return (v, v)
+    rng = np.random.default_rng(seed)
+    idx = rng.integers(0, arr.size, size=(n_resamples, arr.size))
+    means = arr[idx].mean(axis=1)
+    lo, hi = np.percentile(means, [2.5, 97.5])
+    return (float(lo), float(hi))
+
+
+def _format_test_cell(
+    method: str,
+    mean_val: float,
+    ci_low: float,
+    ci_high: float,
+    abs_mean: float,
+    zr_val: float,
+    n_runs: int,
+    is_online: bool,
+) -> str:
+    if pd.isna(mean_val):
+        return "—"
+    if method == "Frozen FB z_r":
+        return f"{abs_mean:.1f}"
+    if is_online and pd.notna(ci_low) and pd.notna(ci_high):
+        n_tag = f"; {n_runs}/10" if n_runs < 10 else ""
+        return (
+            f"{_fmt_signed(mean_val)} [{_fmt_signed(ci_low)}, {_fmt_signed(ci_high)}]"
+            f"<br>({abs_mean:.1f} vs {zr_val:.1f}{n_tag})"
+        )
+    return f"{_fmt_signed(mean_val)}<br>({abs_mean:.1f} vs {zr_val:.1f})"
+
+
+def summarize_test_eval_tables(
+    test_csv_paths: Sequence[Path],
+    n_resamples: int = 10000,
+    seed: int = 0,
+) -> Tuple[pd.DataFrame, pd.DataFrame]:
+    """Build 7 per-environment tables and 1 overview table from held-out test-seed CSVs.
+
+    Each input CSV has per-episode rows written by ``analyze.test_eval`` with columns:
+    ``column, domain, shift, method, run_id, task, episode_seed, return``.
+
+    Aggregation rule:
+      - Per ``(column, method, run_id, task)``, compute the 25% trimmed mean IQM
+        across the test episode seeds (e.g. ``25..44``).
+      - ``Frozen FB z_r`` provides the same-test-seed reference IQM per ``(column, task)``.
+      - Online methods: per task, mean over runs of ``(run_task_iqm - zr_task_iqm)``
+        with 95% percentile bootstrap CI over runs; ``avg`` column is the mean over
+        runs of each run's cross-task mean delta, with 95% bootstrap CI over runs.
+      - Non-online methods (``BLS``, ``Soft FB``): single-run delta ``(iqm - zr_iqm)``
+        per task and cross-task mean delta.
+      - Overview table: rows = methods, columns = the 7 environments, values = ``avg``.
+    """
+    frames = [pd.read_csv(p) for p in test_csv_paths]
+    if not frames:
+        return pd.DataFrame(), pd.DataFrame()
+    raw = pd.concat(frames, ignore_index=True)
+    if raw.empty:
+        return pd.DataFrame(), pd.DataFrame()
+
+    # Compute per-(column, method, run_id, task) test IQM and record test seed sets.
+    grouped_iqm: Dict[Tuple[str, str, str, str], float] = {}
+    grouped_seeds: Dict[Tuple[str, str, str, str], Tuple[int, ...]] = {}
+    for (col, method, run_id, task), grp in raw.groupby(["column", "method", "run_id", "task"], sort=False):
+        key = (str(col), str(method), str(run_id), str(task))
+        grouped_iqm[key] = float(iqm(grp["return"].to_numpy(dtype=np.float64)))
+        grouped_seeds[key] = tuple(sorted(int(s) for s in grp["episode_seed"].tolist()))
+
+    online_set = set(MAIN_DELTA_ONLINE_METHODS)
+    per_env_rows: List[Dict[str, object]] = []
+    overview_rows: List[Dict[str, object]] = []
+
+    for col_label, domain, shift in MAIN_DELTA_COLUMNS:
+        tasks = ALL_DOMAIN_TASKS[domain]
+
+        # Extract Frozen FB z_r reference for this environment.
+        zr_by_task: Dict[str, float] = {}
+        zr_seeds_by_task: Dict[str, Tuple[int, ...]] = {}
+        for task in tasks:
+            zr_keys = [
+                k for k in grouped_iqm if k[0] == col_label and k[1] == "Frozen FB z_r" and k[3] == task
+            ]
+            if zr_keys:
+                # Deterministic pick if single run; average if multiple run_ids exist.
+                zr_by_task[task] = float(np.mean([grouped_iqm[k] for k in zr_keys]))
+                zr_seeds_by_task[task] = grouped_seeds[zr_keys[0]]
+
+        zr_avg = (
+            float(np.mean([zr_by_task[t] for t in tasks]))
+            if len(zr_by_task) == len(tasks)
+            else float("nan")
+        )
+
+        # Preserve canonical method ordering, plus any extra methods present in CSV.
+        present_methods = [
+            m for m in dict.fromkeys(raw[raw["column"] == col_label]["method"].astype(str).tolist())
+            if m not in TEST_EVAL_ALL_METHODS
+        ]
+        methods_order = [*TEST_EVAL_ALL_METHODS, *present_methods]
+
+        for method in methods_order:
+            is_online = method in online_set
+            run_ids = sorted(
+                {k[2] for k in grouped_iqm if k[0] == col_label and k[1] == method}
+            )
+            seed_mismatch = False
+
+            # Per-task stats
+            for task in tasks:
+                task_runs = [
+                    rid for rid in run_ids if (col_label, method, rid, task) in grouped_iqm
+                ]
+                zr_t = zr_by_task.get(task, float("nan"))
+                if not task_runs:
+                    per_env_rows.append(
+                        {
+                            "column": col_label,
+                            "domain": domain,
+                            "shift": shift,
+                            "method": method,
+                            "metric": task,
+                            "n_runs": 0,
+                            "abs_mean": np.nan,
+                            "zr_iqm": zr_t,
+                            "delta_mean": np.nan,
+                            "ci_low": np.nan,
+                            "ci_high": np.nan,
+                            "seed_mismatch": False,
+                            "cell": "—",
+                        }
+                    )
+                    continue
+
+                if task in zr_seeds_by_task:
+                    for rid in task_runs:
+                        if grouped_seeds[(col_label, method, rid, task)] != zr_seeds_by_task[task]:
+                            seed_mismatch = True
+
+                abs_vals = np.array(
+                    [grouped_iqm[(col_label, method, rid, task)] for rid in task_runs],
+                    dtype=np.float64,
+                )
+                abs_mean = float(abs_vals.mean())
+                if method == "Frozen FB z_r":
+                    delta_mean = abs_mean
+                    ci_lo, ci_hi = float("nan"), float("nan")
+                elif pd.notna(zr_t):
+                    deltas = abs_vals - zr_t
+                    delta_mean = float(deltas.mean())
+                    if is_online:
+                        ci_lo, ci_hi = bootstrap_mean_ci(deltas, n_resamples=n_resamples, seed=seed)
+                    else:
+                        ci_lo, ci_hi = float("nan"), float("nan")
+                else:
+                    delta_mean = float("nan")
+                    ci_lo, ci_hi = float("nan"), float("nan")
+
+                cell = _format_test_cell(
+                    method=method,
+                    mean_val=delta_mean,
+                    ci_low=ci_lo,
+                    ci_high=ci_hi,
+                    abs_mean=abs_mean,
+                    zr_val=zr_t,
+                    n_runs=len(task_runs),
+                    is_online=is_online,
+                )
+                per_env_rows.append(
+                    {
+                        "column": col_label,
+                        "domain": domain,
+                        "shift": shift,
+                        "method": method,
+                        "metric": task,
+                        "n_runs": len(task_runs),
+                        "abs_mean": abs_mean,
+                        "zr_iqm": zr_t,
+                        "delta_mean": delta_mean,
+                        "ci_low": ci_lo,
+                        "ci_high": ci_hi,
+                        "seed_mismatch": seed_mismatch,
+                        "cell": cell,
+                    }
+                )
+
+            # Cross-task average ("平均") over runs that have all tasks in this environment.
+            complete_runs = [
+                rid
+                for rid in run_ids
+                if all((col_label, method, rid, t) in grouped_iqm for t in tasks)
+            ]
+            if not complete_runs:
+                avg_rec: Dict[str, object] = {
+                    "column": col_label,
+                    "domain": domain,
+                    "shift": shift,
+                    "method": method,
+                    "metric": "平均",
+                    "n_runs": 0,
+                    "abs_mean": np.nan,
+                    "zr_iqm": zr_avg,
+                    "delta_mean": np.nan,
+                    "ci_low": np.nan,
+                    "ci_high": np.nan,
+                    "seed_mismatch": seed_mismatch,
+                    "cell": "—",
+                }
+            else:
+                run_abs_avgs = np.array(
+                    [
+                        np.mean([grouped_iqm[(col_label, method, rid, t)] for t in tasks])
+                        for rid in complete_runs
+                    ],
+                    dtype=np.float64,
+                )
+                abs_avg_mean = float(run_abs_avgs.mean())
+                if method == "Frozen FB z_r":
+                    avg_delta_mean = abs_avg_mean
+                    avg_ci_lo, avg_ci_hi = float("nan"), float("nan")
+                elif len(zr_by_task) == len(tasks):
+                    run_delta_avgs = np.array(
+                        [
+                            np.mean(
+                                [grouped_iqm[(col_label, method, rid, t)] - zr_by_task[t] for t in tasks]
+                            )
+                            for rid in complete_runs
+                        ],
+                        dtype=np.float64,
+                    )
+                    avg_delta_mean = float(run_delta_avgs.mean())
+                    if is_online:
+                        avg_ci_lo, avg_ci_hi = bootstrap_mean_ci(
+                            run_delta_avgs, n_resamples=n_resamples, seed=seed
+                        )
+                    else:
+                        avg_ci_lo, avg_ci_hi = float("nan"), float("nan")
+                else:
+                    avg_delta_mean = float("nan")
+                    avg_ci_lo, avg_ci_hi = float("nan"), float("nan")
+
+                avg_cell = _format_test_cell(
+                    method=method,
+                    mean_val=avg_delta_mean,
+                    ci_low=avg_ci_lo,
+                    ci_high=avg_ci_hi,
+                    abs_mean=abs_avg_mean,
+                    zr_val=zr_avg,
+                    n_runs=len(complete_runs),
+                    is_online=is_online,
+                )
+                avg_rec = {
+                    "column": col_label,
+                    "domain": domain,
+                    "shift": shift,
+                    "method": method,
+                    "metric": "平均",
+                    "n_runs": len(complete_runs),
+                    "abs_mean": abs_avg_mean,
+                    "zr_iqm": zr_avg,
+                    "delta_mean": avg_delta_mean,
+                    "ci_low": avg_ci_lo,
+                    "ci_high": avg_ci_hi,
+                    "seed_mismatch": seed_mismatch,
+                    "cell": avg_cell,
+                }
+            per_env_rows.append(avg_rec)
+            overview_rows.append(dict(avg_rec))
+
+    return pd.DataFrame(per_env_rows), pd.DataFrame(overview_rows)
+
+
+def to_markdown_test_eval_tables(
+    per_env_df: pd.DataFrame,
+    overview_df: pd.DataFrame,
+) -> str:
+    """Format the 7 per-environment tables + 1 overview table as Markdown."""
+    sections: List[str] = [
+        "# 主表：Test Seeds（25..44，M=1）重評結果",
+        "",
+        "## 總表（各環境任務差值平均）",
+        "",
+    ]
+    env_cols = [c for c, _, _ in MAIN_DELTA_COLUMNS]
+    if not overview_df.empty:
+        methods = list(dict.fromkeys(overview_df["method"].tolist()))
+        sections.append(
+            _pivot_table_markdown(overview_df, methods, env_cols, "column").rstrip("\n")
+        )
+        sections.append("")
+
+    for col_label, domain, _ in MAIN_DELTA_COLUMNS:
+        sub = per_env_df[per_env_df["column"] == col_label]
+        if sub.empty:
+            continue
+        tasks = list(ALL_DOMAIN_TASKS[domain])
+        metric_cols = [*tasks, "平均"]
+        methods = list(dict.fromkeys(sub["method"].tolist()))
+        sections.append(f"## {col_label}")
+        sections.append("")
+        sections.append(
+            _pivot_table_markdown(sub, methods, metric_cols, "metric").rstrip("\n")
+        )
+        sections.append("")
+
+    sections.extend(
+        [
+            "### 說明",
+            "",
+            "- **Frozen FB $z_r$**：同一組 test seeds（`25..44`，M=1）的絕對 test IQM。",
+            "- **BLS / Soft FB**：相對同一組 test seeds `Frozen FB z_r` 的差值（`Δ`，括號內為 `abs vs z_r`）。",
+            "- **線上適應方法**：每個 `(run, task)` 先由 validation seeds `5..24`（排除 step 0）選出最佳 $z$，再於 test seeds `25..44`（M=1）重評；每格為 10 個 run 的 test IQM 相對 `Frozen FB z_r` 差值平均，附跨 run bootstrap 95% CI（10,000 次重抽，`seed=0`）。",
+        ]
+    )
+    return "\n".join(sections) + "\n"
+
+
 def main() -> None:
     parser = ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -2351,6 +2683,13 @@ def main() -> None:
         "--t62_inputs_dir",
         type=Path,
         default=Path("tasks/T6.2-faster-update-algo/data/inputs"),
+    )
+    parser.add_argument(
+        "--test_eval_csv",
+        type=Path,
+        nargs="+",
+        default=None,
+        help="Optional held-out test-seed CSV(s) from analyze.test_eval to generate test main tables",
     )
     args = parser.parse_args()
 
@@ -2491,6 +2830,16 @@ def main() -> None:
         (args.out_dir / "main_table_delta.md").write_text(to_markdown_main_table_delta(df_delta))
         print("=== Main Table (Delta vs Same-Run z_r) ===")
         print(to_markdown_main_table_delta(df_delta))
+
+    if args.test_eval_csv:
+        df_test_env, df_test_ov = summarize_test_eval_tables(args.test_eval_csv)
+        if not df_test_env.empty:
+            df_test_env.to_csv(args.out_dir / "test_main_per_env.csv", index=False)
+            df_test_ov.to_csv(args.out_dir / "test_main_overview.csv", index=False)
+            md_test = to_markdown_test_eval_tables(df_test_env, df_test_ov)
+            (args.out_dir / "test_main_tables.md").write_text(md_test)
+            print("=== Main Table (Test Seeds 25..44) ===")
+            print(md_test)
 
 
 if __name__ == "__main__":
