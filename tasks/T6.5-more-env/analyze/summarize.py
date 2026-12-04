@@ -1772,6 +1772,549 @@ def to_markdown_v4_table(df_v4: pd.DataFrame) -> str:
     return _pivot_table_markdown(df_v4, V4_ROW_ORDER, cols, "column")
 
 
+MAIN_DELTA_COLUMNS: Tuple[Tuple[str, str, str], ...] = (
+    ("walker / clean", "walker", "clean"),
+    ("walker / friction_mild", "walker", "friction_mild"),
+    ("walker / friction_high_mild", "walker", "friction_high_mild"),
+    ("walker / actuator_mild", "walker", "actuator_mild"),
+    ("walker / actuator_high_mild", "walker", "actuator_high_mild"),
+    ("quadruped / clean", "quadruped", "clean"),
+    ("point_mass_maze / clean", "point_mass_maze", "clean"),
+)
+
+MAIN_DELTA_NO_ADAPT_SECTION = "不適應（0 次 OOD 互動）"
+MAIN_DELTA_ONLINE_SECTION = "線上適應（800k env steps）"
+
+MAIN_DELTA_NO_ADAPT_METHODS: Tuple[str, ...] = (
+    "Frozen FB z_r",
+    "BLS",
+    "Soft FB",
+)
+
+MAIN_DELTA_ONLINE_METHODS: Tuple[str, ...] = (
+    "直接搜 z (CMA-ES full-cov)",
+    "ANFIS (sep-CMA-ES)",
+    "OpTI-BFM (UCB)",
+    "OpTI-BFM (TS)",
+    "ReLA",
+    "LoLA",
+)
+
+
+def bootstrap_delta_iqm_ci(
+    arr_selected: np.ndarray,
+    base_arr: np.ndarray,
+    n_resamples: int = 10000,
+    seed: int = 0,
+) -> Tuple[float, float]:
+    """Compute 95% paired percentile bootstrap CI of (select_iqm - zr_iqm) over seeds."""
+    if arr_selected.ndim == 2:
+        arr_selected = arr_selected[:, np.newaxis, :]
+    if base_arr.ndim == 2:
+        base_arr = base_arr[:, np.newaxis, :]
+    n_seeds = arr_selected.shape[0]
+    if n_seeds == 0 or base_arr.shape[0] != n_seeds:
+        raise ValueError("arr_selected and base_arr must be non-empty with equal seed counts")
+    rng = np.random.default_rng(seed)
+    idx = rng.integers(0, n_seeds, size=(n_resamples, n_seeds))
+    boot = np.array(
+        [
+            table6_aggregate(arr_selected[idx[i]])[0] - table6_aggregate(base_arr[idx[i]])[0]
+            for i in range(n_resamples)
+        ],
+        dtype=np.float64,
+    )
+    return float(np.percentile(boot, 2.5)), float(np.percentile(boot, 97.5))
+
+
+def _aggregate_ft_delta(
+    algo_dir: Path,
+    tasks: Sequence[str],
+    n_resamples: int = 10000,
+) -> Optional[Dict[str, object]]:
+    """Aggregate ft* runs using select_best_step (>0) and paired delta vs same-run baseline_table6."""
+    if not algo_dir.exists():
+        return None
+    seed_dirs = sorted(algo_dir.glob("ft*"))
+    valid_dirs = [d for d in seed_dirs if (d / "table6.csv").exists()]
+    if not valid_dirs:
+        return None
+    runs = [pd.read_csv(d / "table6.csv").set_index("step")[list(tasks)] for d in valid_dirs]
+    steps = runs[0].index
+    assert all(r.index.equals(steps) for r in runs), (
+        f"{algo_dir}: runs must share eval steps"
+    )
+    arr = np.stack([r.to_numpy(dtype=np.float64) for r in runs])
+    per_step = table6_aggregate(arr)
+    best = select_best_step(per_step, steps)
+    select_iqm = float(per_step[best])
+    selected_step = int(steps[best])
+
+    base_runs: List[np.ndarray] = []
+    for d in valid_dirs:
+        b_csv = d / "baseline_table6.csv"
+        if b_csv.exists():
+            b_arr = pd.read_csv(b_csv).set_index("step")[list(tasks)].to_numpy(dtype=np.float64)
+            base_runs.append(b_arr)
+
+    if len(base_runs) == len(valid_dirs):
+        base_arr = np.stack(base_runs)  # [seeds, 1, tasks]
+        zr_iqm = float(table6_aggregate(base_arr)[0])
+        per_seed_zr = [
+            float(table6_aggregate(base_arr[i : i + 1])[0]) for i in range(len(valid_dirs))
+        ]
+        zr_disagree = len({round(v, 4) for v in per_seed_zr}) > 1
+        delta_vs_zr = float(select_iqm - zr_iqm)
+        ci_low, ci_high = bootstrap_delta_iqm_ci(
+            arr[:, best : best + 1, :], base_arr, n_resamples=n_resamples
+        )
+        note = ""
+    else:
+        zr_iqm = float("nan")
+        zr_disagree = False
+        delta_vs_zr = float("nan")
+        ci_low = float("nan")
+        ci_high = float("nan")
+        note = "缺少同執行 baseline_table6.csv"
+
+    return {
+        "n_seeds": len(valid_dirs),
+        "selected_step": selected_step,
+        "abs_iqm": select_iqm,
+        "zr_iqm": zr_iqm,
+        "zr_disagree": zr_disagree,
+        "delta_vs_zr": delta_vs_zr,
+        "delta_ci_low": ci_low,
+        "delta_ci_high": ci_high,
+        "note": note,
+    }
+
+
+def _aggregate_baseline_dir_iqm(algo_dir: Path, tasks: Sequence[str]) -> Optional[float]:
+    """Compute Table-6 IQM of baseline_table6.csv across ft* runs in algo_dir."""
+    if not algo_dir.exists():
+        return None
+    base_runs = [
+        pd.read_csv(d / "baseline_table6.csv").set_index("step")[list(tasks)].to_numpy(dtype=np.float64)
+        for d in sorted(algo_dir.glob("ft*"))
+        if (d / "baseline_table6.csv").exists()
+    ]
+    if not base_runs:
+        return None
+    base_arr = np.stack(base_runs)
+    return float(table6_aggregate(base_arr)[0])
+
+
+def _fmt_signed(val: float) -> str:
+    """Format a signed delta value avoiding '-0.0'."""
+    v = 0.0 if abs(val) < 0.05 else val
+    return f"{v:+.1f}"
+
+
+def _format_main_delta_cell(row: Dict[str, object]) -> str:
+    """Format a single cell of main_table_delta for Markdown display."""
+    method = str(row["method"])
+    status = str(row["status"])
+    device = str(row["device"])
+
+    if status == "running":
+        return "執行中"
+
+    abs_iqm = row["abs_iqm"]
+    zr_iqm = row["zr_iqm"]
+    delta = row["delta_vs_zr"]
+
+    if method == "Frozen FB z_r":
+        if pd.isna(abs_iqm):
+            return "執行中"
+        return f"{float(abs_iqm):.1f}<br>({device})"
+
+    if method == "BLS":
+        if pd.isna(abs_iqm):
+            return "執行中"
+        if pd.isna(delta) or pd.isna(zr_iqm):
+            return f"{float(abs_iqm):.1f} (缺同執行 z_r)<br>({device})"
+        return f"{_fmt_signed(float(delta))}<br>({float(abs_iqm):.1f} vs {float(zr_iqm):.1f}; {device})"
+
+    if method == "Soft FB":
+        if pd.isna(abs_iqm):
+            return "執行中"
+        if pd.isna(delta) or pd.isna(zr_iqm):
+            return f"{float(abs_iqm):.1f} (Δ 留空：無同裝置基準)<br>({device})"
+        return f"{_fmt_signed(float(delta))}<br>({float(abs_iqm):.1f} vs {float(zr_iqm):.1f}; {device})"
+
+    # Online adaptation methods
+    n_seeds = int(row["n_seeds"])
+    expected = int(row["expected_seeds"])
+    n_tag = f"{n_seeds}/{expected}; " if n_seeds < expected else ""
+    star = "*" if bool(row["zr_disagree"]) else ""
+
+    if pd.isna(delta) or pd.isna(zr_iqm):
+        return f"{float(abs_iqm):.1f} (缺同執行 z_r)<br>({n_tag}{device})"
+
+    ci_lo = row["delta_ci_low"]
+    ci_hi = row["delta_ci_high"]
+    ci_str = (
+        f" [{_fmt_signed(float(ci_lo))}, {_fmt_signed(float(ci_hi))}]"
+        if pd.notna(ci_lo) and pd.notna(ci_hi)
+        else ""
+    )
+    return (
+        f"{_fmt_signed(float(delta))}{ci_str}<br>"
+        f"({float(abs_iqm):.1f} vs {float(zr_iqm):.1f}{star}; {n_tag}{device})"
+    )
+
+
+def summarize_main_table_delta(
+    inputs_dir: Path,
+    t62_inputs_dir: Path = Path("tasks/T6.2-faster-update-algo/data/inputs"),
+    n_resamples: int = 10000,
+    soft_fb_devices: Optional[Dict[str, str]] = None,
+) -> pd.DataFrame:
+    """Build main comparison table expressed as delta vs same-run z_r with device labels.
+
+    Two sections:
+      - No adaptation (0 OOD env steps): Frozen FB z_r, BLS, Soft FB
+      - Online adaptation (800k env steps, select IQM excluding step 0):
+        CMA-ES (z), ANFIS (sep-CMA-ES), OpTI-BFM (UCB), OpTI-BFM (TS), ReLA, LoLA
+    """
+    sfb_dev_map: Dict[str, str] = {
+        col: "idlab1 GPU0" for col, _, _ in MAIN_DELTA_COLUMNS
+    }
+    if soft_fb_devices:
+        sfb_dev_map.update(soft_fb_devices)
+
+    rows: List[Dict[str, object]] = []
+
+    def _push(
+        section: str,
+        method: str,
+        col_label: str,
+        domain: str,
+        shift: str,
+        status: str,
+        n_seeds: Optional[int],
+        expected_seeds: Optional[int],
+        selected_step: Optional[int],
+        delta_vs_zr: Optional[float],
+        delta_ci_low: Optional[float],
+        delta_ci_high: Optional[float],
+        abs_iqm: Optional[float],
+        zr_iqm: Optional[float],
+        zr_disagree: bool,
+        device: str,
+        source: str,
+        note: str = "",
+    ) -> None:
+        rec: Dict[str, object] = {
+            "section": section,
+            "method": method,
+            "column": col_label,
+            "domain": domain,
+            "shift": shift,
+            "status": status,
+            "n_seeds": n_seeds if n_seeds is not None else np.nan,
+            "expected_seeds": expected_seeds if expected_seeds is not None else np.nan,
+            "selected_step": selected_step if selected_step is not None else np.nan,
+            "delta_vs_zr": delta_vs_zr if delta_vs_zr is not None else np.nan,
+            "delta_ci_low": delta_ci_low if delta_ci_low is not None else np.nan,
+            "delta_ci_high": delta_ci_high if delta_ci_high is not None else np.nan,
+            "abs_iqm": abs_iqm if abs_iqm is not None else np.nan,
+            "zr_iqm": zr_iqm if zr_iqm is not None else np.nan,
+            "zr_disagree": zr_disagree,
+            "device": device,
+            "source": source,
+            "note": note,
+        }
+        rec["cell"] = _format_main_delta_cell(rec)
+        rows.append(rec)
+
+    for col_label, domain, shift in MAIN_DELTA_COLUMNS:
+        tasks = ALL_DOMAIN_TASKS[domain]
+
+        # Collect same-column Frozen FB z_r references keyed by device.
+        # Preference order for each device: anfis_z batch-1 baseline_table6, then bls_z batch-2.
+        zr_by_device: Dict[str, Tuple[float, str, str]] = {}
+        if domain == "walker" and shift == "clean":
+            bls_csv = inputs_dir / "walker" / "bls" / "main" / "eval_episodes.csv"
+            v_gpu = _aggregate_eval_episodes_iqm(bls_csv, tasks, "z_r")
+            if v_gpu is not None:
+                zr_by_device["idlab1 GPU0"] = (
+                    v_gpu,
+                    "data/inputs/walker/bls/main/eval_episodes.csv",
+                    "BLS batch 2 評估",
+                )
+            for cond in ("optibfm_z", "optibfm_ts_z", "lola_z"):
+                v_cpu = _aggregate_baseline_dir_iqm(inputs_dir / "walker" / cond, tasks)
+                if v_cpu is not None:
+                    zr_by_device["DiCOS CPU"] = (
+                        v_cpu,
+                        f"data/inputs/walker/{cond}/ft*/baseline_table6.csv",
+                        "",
+                    )
+                    break
+        elif domain == "walker":
+            v_gpu = _aggregate_baseline_dir_iqm(inputs_dir / "walker" / f"optibfm_z_{shift}", tasks)
+            if v_gpu is not None:
+                zr_by_device["idlab1 GPU0"] = (
+                    v_gpu,
+                    f"data/inputs/walker/optibfm_z_{shift}/ft*/baseline_table6.csv",
+                    "",
+                )
+            else:
+                bls_csv = inputs_dir / "walker" / f"bls_{shift}" / "eval_episodes.csv"
+                v_bls_gpu = _aggregate_eval_episodes_iqm(bls_csv, tasks, "z_r")
+                if v_bls_gpu is not None:
+                    zr_by_device["idlab1 GPU0"] = (
+                        v_bls_gpu,
+                        f"data/inputs/walker/bls_{shift}/eval_episodes.csv",
+                        "BLS batch 2 評估",
+                    )
+            v_t62_cpu = _aggregate_baseline_dir_iqm(t62_inputs_dir / "cmaes_z" / shift, tasks)
+            if v_t62_cpu is not None:
+                zr_by_device["T6.2 CPU"] = (
+                    v_t62_cpu,
+                    f"tasks/T6.2-faster-update-algo/data/inputs/cmaes_z/{shift}/ft*/baseline_table6.csv",
+                    "",
+                )
+            v_t62_gpu = _aggregate_baseline_dir_iqm(t62_inputs_dir / "rela_z" / shift, tasks)
+            if v_t62_gpu is not None:
+                zr_by_device["T6.2 GPU"] = (
+                    v_t62_gpu,
+                    f"tasks/T6.2-faster-update-algo/data/inputs/rela_z/{shift}/ft*/baseline_table6.csv",
+                    "",
+                )
+        else:
+            # quadruped / clean or point_mass_maze / clean
+            for cond in ("lola_z", "rela_z"):
+                v_gpu = _aggregate_baseline_dir_iqm(inputs_dir / domain / cond, tasks)
+                if v_gpu is not None:
+                    zr_by_device["idlab1 GPU0"] = (
+                        v_gpu,
+                        f"data/inputs/{domain}/{cond}/ft*/baseline_table6.csv",
+                        "",
+                    )
+                    break
+            v_cpu = _aggregate_baseline_dir_iqm(inputs_dir / domain / "cmaes_z", tasks)
+            if v_cpu is not None:
+                zr_by_device["idlab1 CPU"] = (
+                    v_cpu,
+                    f"data/inputs/{domain}/cmaes_z/ft*/baseline_table6.csv",
+                    "",
+                )
+            else:
+                bls_csv = inputs_dir / domain / "bls" / "z_r" / "eval_episodes.csv"
+                v_bls_cpu = _aggregate_eval_episodes_iqm(bls_csv, tasks, "z_r")
+                if v_bls_cpu is not None:
+                    zr_by_device["idlab1 CPU"] = (
+                        v_bls_cpu,
+                        f"data/inputs/{domain}/bls/z_r/eval_episodes.csv",
+                        "",
+                    )
+
+        # 1. Frozen FB z_r (prefer idlab1 GPU0, else first available device)
+        if "idlab1 GPU0" in zr_by_device:
+            fb_dev = "idlab1 GPU0"
+            fb_val, fb_src, fb_note = zr_by_device[fb_dev]
+            _push(
+                MAIN_DELTA_NO_ADAPT_SECTION, "Frozen FB z_r", col_label, domain, shift,
+                "done", 1, 1, None, None, None, None, fb_val, fb_val, False, fb_dev, fb_src, fb_note,
+            )
+        elif zr_by_device:
+            fb_dev = next(iter(zr_by_device))
+            fb_val, fb_src, fb_note = zr_by_device[fb_dev]
+            _push(
+                MAIN_DELTA_NO_ADAPT_SECTION, "Frozen FB z_r", col_label, domain, shift,
+                "done", 1, 1, None, None, None, None, fb_val, fb_val, False, fb_dev, fb_src, fb_note,
+            )
+        else:
+            _push(
+                MAIN_DELTA_NO_ADAPT_SECTION, "Frozen FB z_r", col_label, domain, shift,
+                "running", 0, 1, None, None, None, None, None, None, False, "", "",
+            )
+
+        # 2. BLS (delta = BLS - same-run z_r)
+        if domain == "walker" and shift == "clean":
+            bls_csv = inputs_dir / "walker" / "bls" / "main" / "eval_episodes.csv"
+            bls_src = "data/inputs/walker/bls/main/eval_episodes.csv"
+            bls_dev = "idlab1 GPU0"
+        elif domain == "walker":
+            bls_csv = inputs_dir / "walker" / f"bls_{shift}" / "eval_episodes.csv"
+            bls_src = f"data/inputs/walker/bls_{shift}/eval_episodes.csv"
+            bls_dev = "idlab1 GPU0"
+        else:
+            bls_csv = inputs_dir / domain / "bls" / "z_r" / "eval_episodes.csv"
+            bls_src = f"data/inputs/{domain}/bls/z_r/eval_episodes.csv"
+            bls_dev = "idlab1 CPU"
+
+        bls_val = _aggregate_eval_episodes_iqm(bls_csv, tasks, "bls")
+        bls_zr = _aggregate_eval_episodes_iqm(bls_csv, tasks, "z_r")
+        if bls_val is not None:
+            bls_delta = float(bls_val - bls_zr) if bls_zr is not None else None
+            _push(
+                MAIN_DELTA_NO_ADAPT_SECTION, "BLS", col_label, domain, shift,
+                "done", 1, 1, None, bls_delta, None, None, bls_val, bls_zr, False, bls_dev, bls_src,
+            )
+        else:
+            _push(
+                MAIN_DELTA_NO_ADAPT_SECTION, "BLS", col_label, domain, shift,
+                "running", 0, 1, None, None, None, None, None, None, False, bls_dev, "",
+            )
+
+        # 3. Soft FB (delta only vs same-column, same-device Frozen FB z_r; never cross-device)
+        if domain == "walker" and shift != "clean":
+            sfb_csv = inputs_dir / "walker" / f"soft_fb_zr_{shift}" / "table6.csv"
+            sfb_src = f"data/inputs/walker/soft_fb_zr_{shift}/table6.csv"
+        else:
+            sfb_csv = inputs_dir / domain / "soft_fb_zr" / "table6.csv"
+            sfb_src = f"data/inputs/{domain}/soft_fb_zr/table6.csv"
+
+        sfb_dev = sfb_dev_map[col_label]
+        sfb_val = _aggregate_single_table6(sfb_csv, tasks)
+        if sfb_val is not None:
+            if sfb_dev in zr_by_device:
+                same_zr, same_src, same_note = zr_by_device[sfb_dev]
+                sfb_delta: Optional[float] = float(sfb_val - same_zr)
+                sfb_note = f"基準同裝置 Frozen FB z_r ({same_src})"
+                if same_note:
+                    sfb_note += f"；{same_note}"
+                _push(
+                    MAIN_DELTA_NO_ADAPT_SECTION, "Soft FB", col_label, domain, shift,
+                    "done", 1, 1, None, sfb_delta, None, None, sfb_val, same_zr, False, sfb_dev, sfb_src, sfb_note,
+                )
+            else:
+                sfb_note = f"無同裝置（{sfb_dev}）Frozen FB z_r 基準，不跨裝置相減"
+                _push(
+                    MAIN_DELTA_NO_ADAPT_SECTION, "Soft FB", col_label, domain, shift,
+                    "done", 1, 1, None, None, None, None, sfb_val, None, False, sfb_dev, sfb_src, sfb_note,
+                )
+        else:
+            _push(
+                MAIN_DELTA_NO_ADAPT_SECTION, "Soft FB", col_label, domain, shift,
+                "running", 0, 1, None, None, None, None, None, None, False, sfb_dev, "",
+            )
+
+        # 4..9 Online adaptation methods (800k env steps)
+        if domain == "walker" and shift == "clean":
+            online_specs: Tuple[Tuple[str, Path, str, str], ...] = (
+                ("直接搜 z (CMA-ES full-cov)", inputs_dir / "walker" / "cmaes_z", "DiCOS CPU", "data/inputs/walker/cmaes_z/ft*"),
+                ("ANFIS (sep-CMA-ES)", inputs_dir / "walker" / "cmaes_anfis", "DiCOS CPU", "data/inputs/walker/cmaes_anfis/ft*"),
+                ("OpTI-BFM (UCB)", inputs_dir / "walker" / "optibfm_z", "DiCOS CPU", "data/inputs/walker/optibfm_z/ft*"),
+                ("OpTI-BFM (TS)", inputs_dir / "walker" / "optibfm_ts_z", "DiCOS CPU", "data/inputs/walker/optibfm_ts_z/ft*"),
+                ("ReLA", inputs_dir / "walker" / "rela_z", "DiCOS A100/V100", "data/inputs/walker/rela_z/ft*"),
+                ("LoLA", inputs_dir / "walker" / "lola_z", "DiCOS CPU", "data/inputs/walker/lola_z/ft*"),
+            )
+        elif domain == "walker":
+            online_specs = (
+                ("直接搜 z (CMA-ES full-cov)", t62_inputs_dir / "cmaes_z" / shift, "T6.2 CPU", f"tasks/T6.2-faster-update-algo/data/inputs/cmaes_z/{shift}/ft*"),
+                ("ANFIS (sep-CMA-ES)", t62_inputs_dir / "cmaes_anfis" / shift, "T6.2 CPU", f"tasks/T6.2-faster-update-algo/data/inputs/cmaes_anfis/{shift}/ft*"),
+                ("OpTI-BFM (UCB)", inputs_dir / "walker" / f"optibfm_z_{shift}", "idlab1 GPU0", f"data/inputs/walker/optibfm_z_{shift}/ft*"),
+                ("OpTI-BFM (TS)", inputs_dir / "walker" / f"optibfm_ts_z_{shift}", "DiCOS CPU", f"data/inputs/walker/optibfm_ts_z_{shift}/ft*"),
+                ("ReLA", t62_inputs_dir / "rela_z" / shift, "T6.2 GPU", f"tasks/T6.2-faster-update-algo/data/inputs/rela_z/{shift}/ft*"),
+                ("LoLA", t62_inputs_dir / "lola_z" / shift, "T6.2 GPU", f"tasks/T6.2-faster-update-algo/data/inputs/lola_z/{shift}/ft*"),
+            )
+        elif domain == "quadruped":
+            online_specs = (
+                ("直接搜 z (CMA-ES full-cov)", inputs_dir / "quadruped" / "cmaes_z", "idlab1 CPU", "data/inputs/quadruped/cmaes_z/ft*"),
+                ("ANFIS (sep-CMA-ES)", inputs_dir / "quadruped" / "cmaes_anfis", "DiCOS CPU", "data/inputs/quadruped/cmaes_anfis/ft*"),
+                ("OpTI-BFM (UCB)", inputs_dir / "quadruped" / "optibfm_z", "DiCOS CPU", "data/inputs/quadruped/optibfm_z/ft*"),
+                ("OpTI-BFM (TS)", inputs_dir / "quadruped" / "optibfm_ts_z", "DiCOS CPU", "data/inputs/quadruped/optibfm_ts_z/ft*"),
+                ("ReLA", inputs_dir / "quadruped" / "rela_z", "idlab1 GPU0", "data/inputs/quadruped/rela_z/ft*"),
+                ("LoLA", inputs_dir / "quadruped" / "lola_z", "idlab1 GPU0", "data/inputs/quadruped/lola_z/ft*"),
+            )
+        else:
+            # point_mass_maze / clean
+            online_specs = (
+                ("直接搜 z (CMA-ES full-cov)", inputs_dir / "point_mass_maze" / "cmaes_z", "idlab1 CPU", "data/inputs/point_mass_maze/cmaes_z/ft*"),
+                ("ANFIS (sep-CMA-ES)", inputs_dir / "point_mass_maze" / "cmaes_anfis", "DiCOS CPU", "data/inputs/point_mass_maze/cmaes_anfis/ft*"),
+                ("OpTI-BFM (UCB)", inputs_dir / "point_mass_maze" / "optibfm_z", "DiCOS CPU", "data/inputs/point_mass_maze/optibfm_z/ft*"),
+                ("OpTI-BFM (TS)", inputs_dir / "point_mass_maze" / "optibfm_ts_z", "DiCOS CPU", "data/inputs/point_mass_maze/optibfm_ts_z/ft*"),
+                ("ReLA", inputs_dir / "point_mass_maze" / "rela_z", "DiCOS GPU", "data/inputs/point_mass_maze/rela_z/ft*"),
+                ("LoLA", inputs_dir / "point_mass_maze" / "lola_z", "idlab1 GPU0", "data/inputs/point_mass_maze/lola_z/ft*"),
+            )
+
+        for m_label, algo_dir, dev, src in online_specs:
+            agg = _aggregate_ft_delta(algo_dir, tasks, n_resamples=n_resamples)
+            if agg is None:
+                _push(
+                    MAIN_DELTA_ONLINE_SECTION, m_label, col_label, domain, shift,
+                    "running", 0, 10, None, None, None, None, None, None, False, dev, "",
+                )
+            else:
+                n_s = int(agg["n_seeds"])
+                status = "done" if n_s >= 10 else "partial"
+                note = str(agg["note"])
+                if domain == "quadruped" and m_label == "ReLA" and n_s < 10:
+                    note = "目前僅收齊 idlab1 GPU0 2 seeds（ft1000, ft1030）；其餘 8 seeds 於 DiCOS GPU 執行中"
+                elif domain == "quadruped" and m_label == "OpTI-BFM (UCB)" and bool(agg["zr_disagree"]):
+                    note = "ft1000..1080 z_r=538.8，ft1090 z_r=597.1（同為 DiCOS CPU 不同節點）"
+                _push(
+                    MAIN_DELTA_ONLINE_SECTION,
+                    m_label,
+                    col_label,
+                    domain,
+                    shift,
+                    status,
+                    n_s,
+                    10,
+                    int(agg["selected_step"]),
+                    None if pd.isna(agg["delta_vs_zr"]) else float(agg["delta_vs_zr"]),
+                    None if pd.isna(agg["delta_ci_low"]) else float(agg["delta_ci_low"]),
+                    None if pd.isna(agg["delta_ci_high"]) else float(agg["delta_ci_high"]),
+                    float(agg["abs_iqm"]),
+                    None if pd.isna(agg["zr_iqm"]) else float(agg["zr_iqm"]),
+                    bool(agg["zr_disagree"]),
+                    dev,
+                    src,
+                    note,
+                )
+
+    return pd.DataFrame(rows)
+
+
+def to_markdown_main_table_delta(df: pd.DataFrame) -> str:
+    """Format main_table_delta DataFrame as a two-section Markdown report."""
+    cols = [c for c, _, _ in MAIN_DELTA_COLUMNS]
+    sections: List[str] = [
+        "# 主表：相對同一次執行 $z_r$ 之差值（中間版）",
+        "",
+        "## 一、" + MAIN_DELTA_NO_ADAPT_SECTION,
+        "",
+        _pivot_table_markdown(
+            df[df["section"] == MAIN_DELTA_NO_ADAPT_SECTION],
+            MAIN_DELTA_NO_ADAPT_METHODS,
+            cols,
+            "column",
+        ).rstrip("\n"),
+        "",
+        "## 二、" + MAIN_DELTA_ONLINE_SECTION,
+        "",
+        _pivot_table_markdown(
+            df[df["section"] == MAIN_DELTA_ONLINE_SECTION],
+            MAIN_DELTA_ONLINE_METHODS,
+            cols,
+            "column",
+        ).rstrip("\n"),
+        "",
+        "### 說明",
+        "",
+        "- **線上適應格格式**：`Δ [95% CI]`，括號內為 `select IQM vs 同執行 z_r; (若不滿 10 標 n/10); 裝置`。`select IQM` 依 `table6_aggregate` 與 `select_best_step`（排除 step 0）計算；95% CI 為跨微調 seeds 成對 bootstrap（10,000 次重抽，`seed=0`）。",
+        "- **BLS**：`Δ = BLS − 同執行 z_r`（皆由同一次 `eval_episodes.csv` 計算）。",
+        "- **Frozen FB $z_r$ 與 Soft FB**：`Frozen FB z_r` 列絕對分數與裝置；`Soft FB` 僅與「同一欄、同一裝置」的 `Frozen FB z_r` 相減，無同裝置基準者留空並註記，不跨裝置相減。",
+        "- **T6.2 資料**：Walker OOD 的 `直接搜 z (CMA-ES full-cov)`、`ANFIS (sep-CMA-ES)`、`ReLA`、`LoLA` 皆直接由 `tasks/T6.2-faster-update-algo/data/inputs/` 重算並套用 T6.5 `select_best_step`（排除 step 0）。",
+    ]
+    noted = df[df["note"].fillna("").astype(str).str.len() > 0]
+    if not noted.empty:
+        for _, r in noted.iterrows():
+            if r["method"] == "Soft FB" and str(r["note"]).startswith("基準同裝置") and "BLS batch 2" not in str(r["note"]):
+                continue
+            if r["method"] == "Frozen FB z_r" and str(r["note"]) == "BLS batch 2 評估":
+                sections.append(f"- **{r['column']} / {r['method']}**：{r['note']}。")
+                continue
+            sections.append(f"- **{r['column']} / {r['method']}**：{r['note']}。")
+    return "\n".join(sections) + "\n"
+
+
 def main() -> None:
     parser = ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -1803,6 +2346,11 @@ def main() -> None:
         "--t62_seeds_csv",
         type=Path,
         default=Path("tasks/T6.5-more-env/data/t62_walker_ood_z_seeds.csv"),
+    )
+    parser.add_argument(
+        "--t62_inputs_dir",
+        type=Path,
+        default=Path("tasks/T6.2-faster-update-algo/data/inputs"),
     )
     args = parser.parse_args()
 
@@ -1936,6 +2484,13 @@ def main() -> None:
         (args.out_dir / "summary_v4.md").write_text(to_markdown_v4_table(df_v4))
         print("=== Main Table (v4) ===")
         print(to_markdown_v4_table(df_v4))
+
+    df_delta = summarize_main_table_delta(args.inputs_dir, t62_inputs_dir=args.t62_inputs_dir)
+    if not df_delta.empty:
+        df_delta.to_csv(args.out_dir / "main_table_delta.csv", index=False)
+        (args.out_dir / "main_table_delta.md").write_text(to_markdown_main_table_delta(df_delta))
+        print("=== Main Table (Delta vs Same-Run z_r) ===")
+        print(to_markdown_main_table_delta(df_delta))
 
 
 if __name__ == "__main__":

@@ -8,12 +8,14 @@ import numpy as np
 import pandas as pd
 
 from analyze.summarize import (
+    bootstrap_delta_iqm_ci,
     bootstrap_iqm_ci,
     format_result_cell,
     select_best_step,
     summarize_bls_vs_zsearch,
     summarize_clean_table,
     summarize_frozen_fb_references,
+    summarize_main_table_delta,
     summarize_maze_baselines,
     summarize_ood_table,
     summarize_softfb_stage1,
@@ -25,6 +27,7 @@ from analyze.summarize import (
     summarize_v3_tables,
     summarize_v4_table,
     to_markdown_clean_table,
+    to_markdown_main_table_delta,
     to_markdown_maze_baselines,
     to_markdown_ood_table,
     to_markdown_softfb_stage1,
@@ -479,6 +482,172 @@ class T65SummarizeTest(unittest.TestCase):
             self.assertIn("| OpTI-BFM (TS) |  |  |  |  | 730.0 |  |  |", md_v4)
             self.assertIn("| ReLA |  |  |  |  | - |  |  |", md_v4)
             self.assertIn("| LoLA |  |  |  |  | 740.0 |  |  |", md_v4)
+
+    def test_summarize_main_table_delta(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            inputs_dir = root / "inputs"
+            t62_dir = root / "t62_inputs"
+
+            # 1. walker / clean:
+            #    - OpTI-BFM UCB (DiCOS CPU, 10 seeds): step 0 is 500 (higher than step > 0),
+            #      step 40000 is 400, step 80000 is 350 -> select_best_step must exclude step 0
+            #      and pick step 40000 (abs=400, z_r=300, delta=+100).
+            for i in range(10):
+                d = inputs_dir / "walker" / "optibfm_z" / f"ft{1000 + i * 10}"
+                d.mkdir(parents=True)
+                pd.DataFrame({
+                    "step": [0],
+                    "stand": [300.0],
+                    "walk": [300.0],
+                    "run": [300.0],
+                    "flip": [300.0],
+                }).to_csv(d / "baseline_table6.csv", index=False)
+                pd.DataFrame({
+                    "step": [0, 40000, 80000],
+                    "stand": [500.0, 400.0, 350.0],
+                    "walk": [500.0, 400.0, 350.0],
+                    "run": [500.0, 400.0, 350.0],
+                    "flip": [500.0, 400.0, 350.0],
+                }).to_csv(d / "table6.csv", index=False)
+
+            #    - Soft FB on walker / clean (idlab1 GPU0): ONLY DiCOS CPU Frozen FB z_r exists here
+            #      (no idlab1 GPU0 BLS / Frozen FB), so Soft FB delta MUST be left blank (no cross-device subtraction).
+            w_sfb = inputs_dir / "walker" / "soft_fb_zr"
+            w_sfb.mkdir(parents=True)
+            pd.DataFrame({
+                "step": [0],
+                "stand": [407.0],
+                "walk": [407.0],
+                "run": [407.0],
+                "flip": [407.0],
+            }).to_csv(w_sfb / "table6.csv", index=False)
+
+            # 2. walker / friction_mild:
+            #    - T6.2 CMA-ES z (T6.2 CPU, 10 seeds): step 0 = 900 (must be excluded!),
+            #      step 40000 = 600, z_r = 200 -> delta = +400.
+            for i in range(10):
+                d = t62_dir / "cmaes_z" / "friction_mild" / f"ft{1000 + i * 10}"
+                d.mkdir(parents=True)
+                pd.DataFrame({
+                    "step": [0],
+                    "stand": [200.0],
+                    "walk": [200.0],
+                    "run": [200.0],
+                    "flip": [200.0],
+                }).to_csv(d / "baseline_table6.csv", index=False)
+                pd.DataFrame({
+                    "step": [0, 40000, 80000],
+                    "stand": [900.0, 600.0, 550.0],
+                    "walk": [900.0, 600.0, 550.0],
+                    "run": [900.0, 600.0, 550.0],
+                    "flip": [900.0, 600.0, 550.0],
+                }).to_csv(d / "table6.csv", index=False)
+
+            #    - BLS (idlab1 GPU0): z_r = 220, bls = 195 -> delta = -25.0
+            bls_fm = inputs_dir / "walker" / "bls_friction_mild"
+            bls_fm.mkdir(parents=True)
+            pd.DataFrame([
+                {"task": t, "method": m, "episode_seed": 5, "return": v}
+                for m, v in (("z_r", 220.0), ("bls", 195.0))
+                for t in ("stand", "walk", "run", "flip")
+            ]).to_csv(bls_fm / "eval_episodes.csv", index=False)
+
+            #    - Soft FB (idlab1 GPU0): matches idlab1 GPU0 Frozen FB z_r (220 from BLS fallback)
+            sfb_fm = inputs_dir / "walker" / "soft_fb_zr_friction_mild"
+            sfb_fm.mkdir(parents=True)
+            pd.DataFrame({
+                "step": [0],
+                "stand": [400.0],
+                "walk": [400.0],
+                "run": [400.0],
+                "flip": [400.0],
+            }).to_csv(sfb_fm / "table6.csv", index=False)
+
+            # 3. quadruped / clean:
+            #    - ReLA (2/10 partial seeds on idlab1 GPU0): step 0 = 700, step 40000 = 350, z_r = 700 -> delta = -350
+            for seed in (1000, 1030):
+                d = inputs_dir / "quadruped" / "rela_z" / f"ft{seed}"
+                d.mkdir(parents=True)
+                pd.DataFrame({
+                    "step": [0],
+                    "stand": [700.0],
+                    "jump": [700.0],
+                    "roll": [700.0],
+                    "roll_fast": [700.0],
+                }).to_csv(d / "baseline_table6.csv", index=False)
+                pd.DataFrame({
+                    "step": [0, 40000, 80000],
+                    "stand": [700.0, 350.0, 300.0],
+                    "jump": [700.0, 350.0, 300.0],
+                    "roll": [700.0, 350.0, 300.0],
+                    "roll_fast": [700.0, 350.0, 300.0],
+                }).to_csv(d / "table6.csv", index=False)
+
+            # Paired delta bootstrap sanity check
+            lo, hi = bootstrap_delta_iqm_ci(
+                np.array([[[400.0, 400.0, 400.0, 400.0]], [[420.0, 420.0, 420.0, 420.0]]]),
+                np.array([[[300.0, 300.0, 300.0, 300.0]], [[300.0, 300.0, 300.0, 300.0]]]),
+                n_resamples=200,
+                seed=0,
+            )
+            self.assertGreaterEqual(lo, 100.0)
+            self.assertLessEqual(hi, 120.0)
+
+            df = summarize_main_table_delta(inputs_dir, t62_inputs_dir=t62_dir, n_resamples=200)
+            self.assertEqual(len(df), 9 * 7)
+
+            def _row(method: str, col: str) -> pd.Series:
+                return df[(df["method"] == method) & (df["column"] == col)].iloc[0]
+
+            # Step 0 excluded + delta vs same-run z_r
+            ucb_wc = _row("OpTI-BFM (UCB)", "walker / clean")
+            self.assertEqual(int(ucb_wc["selected_step"]), 40000)
+            self.assertAlmostEqual(float(ucb_wc["abs_iqm"]), 400.0, places=5)
+            self.assertAlmostEqual(float(ucb_wc["zr_iqm"]), 300.0, places=5)
+            self.assertAlmostEqual(float(ucb_wc["delta_vs_zr"]), 100.0, places=5)
+            self.assertEqual(ucb_wc["status"], "done")
+
+            # T6.2 recomputed with step 0 excluded
+            cmaes_fm = _row("直接搜 z (CMA-ES full-cov)", "walker / friction_mild")
+            self.assertEqual(int(cmaes_fm["selected_step"]), 40000)
+            self.assertAlmostEqual(float(cmaes_fm["delta_vs_zr"]), 400.0, places=5)
+            self.assertEqual(cmaes_fm["device"], "T6.2 CPU")
+
+            # BLS delta vs same-run z_r
+            bls_row = _row("BLS", "walker / friction_mild")
+            self.assertAlmostEqual(float(bls_row["delta_vs_zr"]), -25.0, places=5)
+
+            # Soft FB same-device delta works (friction_mild: 400 - 220 = +180)
+            sfb_fm_row = _row("Soft FB", "walker / friction_mild")
+            self.assertAlmostEqual(float(sfb_fm_row["delta_vs_zr"]), 180.0, places=5)
+
+            # Soft FB cross-device MUST NOT subtract (walker / clean only has DiCOS CPU Frozen FB)
+            sfb_wc_row = _row("Soft FB", "walker / clean")
+            self.assertAlmostEqual(float(sfb_wc_row["abs_iqm"]), 407.0, places=5)
+            self.assertTrue(pd.isna(sfb_wc_row["delta_vs_zr"]))
+            self.assertTrue(pd.isna(sfb_wc_row["zr_iqm"]))
+            self.assertIn("Δ 留空：無同裝置基準", str(sfb_wc_row["cell"]))
+            self.assertIn("不跨裝置相減", str(sfb_wc_row["note"]))
+
+            # Partial seeds (2/10) and missing seeds (0/10 -> 執行中)
+            rela_q = _row("ReLA", "quadruped / clean")
+            self.assertEqual(rela_q["status"], "partial")
+            self.assertEqual(int(rela_q["n_seeds"]), 2)
+            self.assertIn("2/10", str(rela_q["cell"]))
+            self.assertAlmostEqual(float(rela_q["delta_vs_zr"]), -350.0, places=5)
+
+            cmaes_wc = _row("直接搜 z (CMA-ES full-cov)", "walker / clean")
+            self.assertEqual(cmaes_wc["status"], "running")
+            self.assertEqual(int(cmaes_wc["n_seeds"]), 0)
+            self.assertEqual(str(cmaes_wc["cell"]), "執行中")
+
+            # Two-section Markdown formatting
+            md = to_markdown_main_table_delta(df)
+            self.assertIn("## 一、不適應（0 次 OOD 互動）", md)
+            self.assertIn("## 二、線上適應（800k env steps）", md)
+            self.assertIn("407.0 (Δ 留空：無同裝置基準)", md)
+            self.assertIn("執行中", md)
 
 
 if __name__ == "__main__":
