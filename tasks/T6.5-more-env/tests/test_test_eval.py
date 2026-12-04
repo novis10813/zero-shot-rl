@@ -177,7 +177,7 @@ class TestTestEvalModule(unittest.TestCase):
 
 
 class TestSummarizeTestEvalTables(unittest.TestCase):
-    def test_per_env_and_overview_tables(self) -> None:
+    def test_per_env_per_task_tables_no_cross_task_avg(self) -> None:
         with tempfile.TemporaryDirectory() as td:
             root = Path(td)
             rows = []
@@ -217,7 +217,6 @@ class TestSummarizeTestEvalTables(unittest.TestCase):
             # walk deltas:  +10, +10, +10, +10 -> mean +10
             # run deltas:   +0,  +0,  +0,  +0  -> mean  0
             # flip deltas:  +20, +20, +20, +20 -> mean +20
-            # per-run avg deltas: 10.0, 12.5, 15.0, 17.5 -> mean +13.75
             for idx, d_stand in enumerate([10.0, 20.0, 30.0, 40.0]):
                 add_run("walker / clean", "walker", "clean", "直接搜 z (CMA-ES full-cov)", f"ft10{idx}0",
                         {"stand": 500.0 + d_stand, "walk": 310.0, "run": 100.0, "flip": 320.0})
@@ -231,14 +230,13 @@ class TestSummarizeTestEvalTables(unittest.TestCase):
             csv_path = root / "test_eval.csv"
             pd.DataFrame(rows).to_csv(csv_path, index=False)
 
-            per_env, overview = summarize_test_eval_tables([csv_path], n_resamples=2000, seed=0)
+            per_env = summarize_test_eval_tables([csv_path], n_resamples=2000, seed=0)
 
-            # Check Frozen FB z_r avg on walker / clean: (500+300+100+300)/4 = 300.0
-            zr_avg = overview[(overview["column"] == "walker / clean") & (overview["method"] == "Frozen FB z_r")].iloc[0]
-            self.assertAlmostEqual(float(zr_avg["abs_mean"]), 300.0)
-            self.assertTrue(pd.isna(zr_avg["delta_mean"]))
-            self.assertEqual(zr_avg["cell"], "300.0")
+            # No cross-task "平均" rows in per_env
+            self.assertNotIn("平均", set(per_env["metric"].tolist()))
+            self.assertEqual(len(per_env), len(MAIN_DELTA_COLUMNS) * 9 * 4)
 
+            # Check Frozen FB z_r per-task on walker / clean
             zr_stand = per_env[
                 (per_env["column"] == "walker / clean")
                 & (per_env["method"] == "Frozen FB z_r")
@@ -248,16 +246,24 @@ class TestSummarizeTestEvalTables(unittest.TestCase):
             self.assertTrue(pd.isna(zr_stand["delta_mean"]))
             self.assertEqual(zr_stand["cell"], "500.0")
 
-            # Check Soft FB delta on walker / clean: +20.0 on every task -> avg +20.0
-            sfb_avg = overview[(overview["column"] == "walker / clean") & (overview["method"] == "Soft FB")].iloc[0]
-            self.assertAlmostEqual(float(sfb_avg["delta_mean"]), 20.0)
-            self.assertTrue(pd.isna(sfb_avg["ci_low"]))
+            # Check Soft FB delta on walker / clean stand: +20.0
+            sfb_stand = per_env[
+                (per_env["column"] == "walker / clean")
+                & (per_env["method"] == "Soft FB")
+                & (per_env["metric"] == "stand")
+            ].iloc[0]
+            self.assertAlmostEqual(float(sfb_stand["delta_mean"]), 20.0)
+            self.assertTrue(pd.isna(sfb_stand["ci_low"]))
 
-            # Check Soft FB delta on quadruped / clean: -100.0 on every task
-            sfb_q = overview[(overview["column"] == "quadruped / clean") & (overview["method"] == "Soft FB")].iloc[0]
+            # Check Soft FB delta on quadruped / clean jump: -100.0
+            sfb_q = per_env[
+                (per_env["column"] == "quadruped / clean")
+                & (per_env["method"] == "Soft FB")
+                & (per_env["metric"] == "jump")
+            ].iloc[0]
             self.assertAlmostEqual(float(sfb_q["delta_mean"]), -100.0)
 
-            # Check online CMA-ES stand & avg with bootstrap CI
+            # Check online CMA-ES stand with bootstrap CI and 4/10 tag
             cma_stand = per_env[
                 (per_env["column"] == "walker / clean")
                 & (per_env["method"] == "直接搜 z (CMA-ES full-cov)")
@@ -268,18 +274,14 @@ class TestSummarizeTestEvalTables(unittest.TestCase):
             self.assertAlmostEqual(float(cma_stand["ci_low"]), lo)
             self.assertAlmostEqual(float(cma_stand["ci_high"]), hi)
             self.assertEqual(int(cma_stand["n_runs"]), 4)
+            self.assertIn("4/10", str(cma_stand["cell"]))
             self.assertFalse(bool(cma_stand["seed_mismatch"]))
 
-            cma_avg = overview[
-                (overview["column"] == "walker / clean")
-                & (overview["method"] == "直接搜 z (CMA-ES full-cov)")
-            ].iloc[0]
-            self.assertAlmostEqual(float(cma_avg["delta_mean"]), 13.75)
-            self.assertIn("4/10", str(cma_avg["cell"]))
-
-            # Check Markdown output contains overview + all 7 environment sections and no seed_mismatch warning
-            md = to_markdown_test_eval_tables(per_env, overview)
-            self.assertIn("## 總表（各環境任務差值平均）", md)
+            # Check Markdown output has no overview section, no 平均 column, all 7 environment sections,
+            # and no seed_mismatch warning
+            md = to_markdown_test_eval_tables(per_env)
+            self.assertNotIn("## 總表", md)
+            self.assertNotIn("| 平均 |", md)
             self.assertNotIn("seed_mismatch=True", md)
             for col_label, _, _ in MAIN_DELTA_COLUMNS:
                 self.assertIn(f"## {col_label}", md)
@@ -321,22 +323,17 @@ class TestSummarizeTestEvalTables(unittest.TestCase):
             csv_path = root / "mismatch.csv"
             pd.DataFrame(rows).to_csv(csv_path, index=False)
 
-            per_env, overview = summarize_test_eval_tables([csv_path], n_resamples=200, seed=0)
+            per_env = summarize_test_eval_tables([csv_path], n_resamples=200, seed=0)
             bls_rows = per_env[
                 (per_env["column"] == "walker / clean") & (per_env["method"] == "BLS")
             ].set_index("metric")
+            self.assertNotIn("平均", bls_rows.index)
             self.assertTrue(bool(bls_rows.loc["stand", "seed_mismatch"]))
             self.assertFalse(bool(bls_rows.loc["walk", "seed_mismatch"]))
             self.assertFalse(bool(bls_rows.loc["run", "seed_mismatch"]))
             self.assertFalse(bool(bls_rows.loc["flip", "seed_mismatch"]))
-            self.assertTrue(bool(bls_rows.loc["平均", "seed_mismatch"]))
 
-            bls_ov = overview[
-                (overview["column"] == "walker / clean") & (overview["method"] == "BLS")
-            ].iloc[0]
-            self.assertTrue(bool(bls_ov["seed_mismatch"]))
-
-            md = to_markdown_test_eval_tables(per_env, overview)
+            md = to_markdown_test_eval_tables(per_env)
             self.assertIn("seed_mismatch=True", md)
             self.assertIn("walker / clean / BLS (stand)", md)
             self.assertNotIn("walker / clean / BLS (walk)", md)
