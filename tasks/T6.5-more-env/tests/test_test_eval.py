@@ -338,6 +338,126 @@ class TestSummarizeTestEvalTables(unittest.TestCase):
             self.assertIn("walker / clean / BLS (stand)", md)
             self.assertNotIn("walker / clean / BLS (walk)", md)
 
+    def test_merge_batch1_and_batch2_csvs(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            test_seeds = list(range(25, 45))
+
+            def make_rows(col: str, domain: str, shift: str, method: str, run_id: str, task_scores: dict) -> list:
+                out = []
+                for task, score in task_scores.items():
+                    for s in test_seeds:
+                        out.append(
+                            {
+                                "column": col,
+                                "domain": domain,
+                                "shift": shift,
+                                "method": method,
+                                "run_id": run_id,
+                                "task": task,
+                                "source_type": "zr" if method == "Frozen FB z_r" else "pt",
+                                "source_path": "",
+                                "selected_step": "" if method == "Frozen FB z_r" else 40000,
+                                "episode_seed": s,
+                                "return": float(score),
+                                "device": "cuda",
+                                "checkpoint": "fb.pt",
+                            }
+                        )
+                return out
+
+            # Batch 1 CSVs: contain Frozen FB z_r and partial runs (4/10 TS on friction_high_mild, 0/10 on actuator_mild)
+            b1_fhm_rows = []
+            b1_fhm_rows.extend(
+                make_rows(
+                    "walker / friction_high_mild", "walker", "friction_high_mild",
+                    "Frozen FB z_r", "single",
+                    {"stand": 400.0, "walk": 200.0, "run": 100.0, "flip": 300.0},
+                )
+            )
+            for rid, delta in [("ft1000", 10.0), ("ft1040", 20.0), ("ft1060", 30.0), ("ft1090", 40.0)]:
+                b1_fhm_rows.extend(
+                    make_rows(
+                        "walker / friction_high_mild", "walker", "friction_high_mild",
+                        "OpTI-BFM (TS)", rid,
+                        {"stand": 400.0 + delta, "walk": 210.0, "run": 105.0, "flip": 315.0},
+                    )
+                )
+
+            b1_am_rows = make_rows(
+                "walker / actuator_mild", "walker", "actuator_mild",
+                "Frozen FB z_r", "single",
+                {"stand": 350.0, "walk": 180.0, "run": 90.0, "flip": 220.0},
+            )
+
+            # Batch 2 CSVs: NO Frozen FB z_r; remaining 6 TS runs on friction_high_mild + 10 TS runs on actuator_mild
+            b2_fhm_rows = []
+            for rid, delta in [
+                ("ft1010", 50.0), ("ft1020", 60.0), ("ft1030", 70.0),
+                ("ft1050", 80.0), ("ft1070", 90.0), ("ft1080", 100.0),
+            ]:
+                b2_fhm_rows.extend(
+                    make_rows(
+                        "walker / friction_high_mild", "walker", "friction_high_mild",
+                        "OpTI-BFM (TS)", rid,
+                        {"stand": 400.0 + delta, "walk": 210.0, "run": 105.0, "flip": 315.0},
+                    )
+                )
+
+            b2_am_rows = []
+            for i in range(10):
+                b2_am_rows.extend(
+                    make_rows(
+                        "walker / actuator_mild", "walker", "actuator_mild",
+                        "OpTI-BFM (TS)", f"ft10{i}0",
+                        {"stand": 370.0, "walk": 190.0, "run": 100.0, "flip": 240.0},
+                    )
+                )
+
+            b1_fhm = root / "walker_friction_high_mild_fb.csv"
+            b1_am = root / "walker_actuator_mild_fb.csv"
+            b2_fhm = root / "batch2_walker_friction_high_mild_fb.csv"
+            b2_am = root / "batch2_walker_actuator_mild_fb.csv"
+            pd.DataFrame(b1_fhm_rows).to_csv(b1_fhm, index=False)
+            pd.DataFrame(b1_am_rows).to_csv(b1_am, index=False)
+            pd.DataFrame(b2_fhm_rows).to_csv(b2_fhm, index=False)
+            pd.DataFrame(b2_am_rows).to_csv(b2_am, index=False)
+
+            merged = summarize_test_eval_tables([b1_fhm, b1_am, b2_fhm, b2_am], n_resamples=1000, seed=0)
+            merged_rev = summarize_test_eval_tables([b2_am, b2_fhm, b1_am, b1_fhm], n_resamples=1000, seed=0)
+
+            # friction_high_mild TS: 4 + 6 = 10 runs, deltas 10..100 -> mean +55.0 vs batch1 z_r=400.0
+            ts_fhm = merged[
+                (merged["column"] == "walker / friction_high_mild")
+                & (merged["method"] == "OpTI-BFM (TS)")
+                & (merged["metric"] == "stand")
+            ].iloc[0]
+            self.assertEqual(int(ts_fhm["n_runs"]), 10)
+            self.assertAlmostEqual(float(ts_fhm["zr_iqm"]), 400.0)
+            self.assertAlmostEqual(float(ts_fhm["abs_mean"]), 455.0)
+            self.assertAlmostEqual(float(ts_fhm["delta_mean"]), 55.0)
+            self.assertFalse(bool(ts_fhm["seed_mismatch"]))
+            self.assertNotIn("/10", str(ts_fhm["cell"]))
+
+            expected_deltas = np.array([10.0, 50.0, 60.0, 70.0, 20.0, 80.0, 30.0, 90.0, 100.0, 40.0])
+            lo, hi = bootstrap_mean_ci(expected_deltas, n_resamples=1000, seed=0)
+            self.assertAlmostEqual(float(ts_fhm["ci_low"]), lo)
+            self.assertAlmostEqual(float(ts_fhm["ci_high"]), hi)
+
+            # actuator_mild TS: 0 + 10 = 10 runs, uses batch1 z_r=350.0 -> delta +20.0
+            ts_am = merged[
+                (merged["column"] == "walker / actuator_mild")
+                & (merged["method"] == "OpTI-BFM (TS)")
+                & (merged["metric"] == "stand")
+            ].iloc[0]
+            self.assertEqual(int(ts_am["n_runs"]), 10)
+            self.assertAlmostEqual(float(ts_am["zr_iqm"]), 350.0)
+            self.assertAlmostEqual(float(ts_am["delta_mean"]), 20.0)
+            self.assertFalse(bool(ts_am["seed_mismatch"]))
+
+            # Order invariance across CSV input ordering
+            pd.testing.assert_frame_equal(merged, merged_rev)
+
 
 if __name__ == "__main__":
     unittest.main()
