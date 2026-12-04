@@ -6,6 +6,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import numpy as np
 import pandas as pd
@@ -29,6 +30,7 @@ from zero_shot_rl.finetune.anfis_z import (
     reinforce_step,
     resolve_anfis_sensors,
     sample_perturbations,
+    train_task,
     warmstart_anfis,
     write_table6_csv,
 )
@@ -200,6 +202,71 @@ class ANFISZTest(unittest.TestCase):
             )
             self.assertEqual(res.returncode, 0, res.stderr)
             self.assertIn("selected step 10", res.stdout)
+
+    def test_train_task_best_excludes_step0(self):
+        z_dim = 8
+        z_40k = F.normalize(torch.arange(1, z_dim + 1, dtype=torch.float32), dim=0) * math.sqrt(z_dim)
+        z_80k = F.normalize(torch.arange(z_dim, 0, -1, dtype=torch.float32), dim=0) * math.sqrt(z_dim)
+
+        class _FakeUpdater:
+            def run(self, *, latent_param, eval_callback, **kwargs):
+                eval_callback([0])
+                with torch.no_grad():
+                    latent_param.raw_z.copy_(z_40k)
+                eval_callback([40000])
+                with torch.no_grad():
+                    latent_param.raw_z.copy_(z_80k)
+                eval_callback([80000])
+                return [{"task": "stand", "step": 2, "env_steps": 80000}]
+
+        # Call sequence to evaluate_zs: baseline z_r (850), step 0 (900), step 40k (600), step 80k (500).
+        eval_scores = iter([850.0, 900.0, 600.0, 500.0])
+
+        def fake_evaluate_zs(agent, zs, env_seeds, reward_fn, domain="walker", dynamics=None):
+            val = next(eval_scores)
+            return np.full((zs.shape[0], len(env_seeds)), val, dtype=np.float64)
+
+        cfg = {
+            "algo": "cmaes",
+            "param": "z",
+            "cmaes": {"seed": 1000},
+            "budget": {"max_env_steps": 80000, "eval_every_env_steps": 40000},
+            "reinforce": {},
+            "eval": {"eval_seed_start": 5, "eval_episodes": 4, "eval_every": 1},
+        }
+        backward_repr = torch.ones((16, z_dim), dtype=torch.float32)
+        target_rewards = torch.ones((16, 1), dtype=torch.float32)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            out_dir = Path(tmp)
+            with (
+                mock.patch("zero_shot_rl.finetune.anfis_z.build_updater", return_value=_FakeUpdater()),
+                mock.patch("zero_shot_rl.finetune.anfis_z.evaluate_zs", side_effect=fake_evaluate_zs),
+            ):
+                res = train_task(
+                    task="stand",
+                    task_index=0,
+                    domain="walker",
+                    agent=mock.MagicMock(),
+                    features=None,
+                    backward_repr=backward_repr,
+                    target_rewards=target_rewards,
+                    reward_fn=mock.MagicMock(),
+                    cfg=cfg,
+                    dynamics=None,
+                    out_dir=out_dir,
+                    device=torch.device("cpu"),
+                )
+
+            self.assertAlmostEqual(res["iqm_by_step"][0], 900.0)
+            self.assertAlmostEqual(res["iqm_by_step"][40000], 600.0)
+            self.assertAlmostEqual(res["iqm_by_step"][80000], 500.0)
+
+            best_ckpt = torch.load(out_dir / "models" / "stand_best.pt", map_location="cpu", weights_only=False)
+            final_ckpt = torch.load(out_dir / "models" / "stand_final.pt", map_location="cpu", weights_only=False)
+            self.assertAlmostEqual(float(best_ckpt["meta"]["best_iqm"]), 600.0)
+            torch.testing.assert_close(best_ckpt["meta"]["z"], z_40k, atol=1e-5, rtol=0)
+            torch.testing.assert_close(final_ckpt["meta"]["z"], z_80k, atol=1e-5, rtol=0)
 
 
 if __name__ == "__main__":

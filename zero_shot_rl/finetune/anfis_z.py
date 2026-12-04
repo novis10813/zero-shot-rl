@@ -636,7 +636,7 @@ def train_task(
             iqm_by_step[label] = score
             for s_id, r in zip(eval_seeds, rets):
                 eval_rows.append({"task": task, "step": label, "episode_seed": s_id, "return": float(r)})
-        if score > best_iqm:
+        if any(label > 0 for label in step_labels) and score > best_iqm:
             best_iqm = score
             best_state = latent_param.snapshot_state()
             best_z = mu_z.detach().cpu().clone()
