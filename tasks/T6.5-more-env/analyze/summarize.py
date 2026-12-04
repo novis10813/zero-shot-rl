@@ -2350,10 +2350,10 @@ def _format_test_cell(
     n_runs: int,
     is_online: bool,
 ) -> str:
+    if method == "Frozen FB z_r":
+        return "—" if pd.isna(abs_mean) else f"{abs_mean:.1f}"
     if pd.isna(mean_val):
         return "—"
-    if method == "Frozen FB z_r":
-        return f"{abs_mean:.1f}"
     if is_online and pd.notna(ci_low) and pd.notna(ci_high):
         n_tag = f"; {n_runs}/10" if n_runs < 10 else ""
         return (
@@ -2436,7 +2436,7 @@ def summarize_test_eval_tables(
             run_ids = sorted(
                 {k[2] for k in grouped_iqm if k[0] == col_label and k[1] == method}
             )
-            seed_mismatch = False
+            task_seed_mismatches: List[bool] = []
 
             # Per-task stats
             for task in tasks:
@@ -2445,6 +2445,7 @@ def summarize_test_eval_tables(
                 ]
                 zr_t = zr_by_task.get(task, float("nan"))
                 if not task_runs:
+                    task_seed_mismatches.append(False)
                     per_env_rows.append(
                         {
                             "column": col_label,
@@ -2464,10 +2465,12 @@ def summarize_test_eval_tables(
                     )
                     continue
 
+                task_seed_mismatch = False
                 if task in zr_seeds_by_task:
                     for rid in task_runs:
                         if grouped_seeds[(col_label, method, rid, task)] != zr_seeds_by_task[task]:
-                            seed_mismatch = True
+                            task_seed_mismatch = True
+                task_seed_mismatches.append(task_seed_mismatch)
 
                 abs_vals = np.array(
                     [grouped_iqm[(col_label, method, rid, task)] for rid in task_runs],
@@ -2475,7 +2478,7 @@ def summarize_test_eval_tables(
                 )
                 abs_mean = float(abs_vals.mean())
                 if method == "Frozen FB z_r":
-                    delta_mean = abs_mean
+                    delta_mean = float("nan")
                     ci_lo, ci_hi = float("nan"), float("nan")
                 elif pd.notna(zr_t):
                     deltas = abs_vals - zr_t
@@ -2511,12 +2514,13 @@ def summarize_test_eval_tables(
                         "delta_mean": delta_mean,
                         "ci_low": ci_lo,
                         "ci_high": ci_hi,
-                        "seed_mismatch": seed_mismatch,
+                        "seed_mismatch": task_seed_mismatch,
                         "cell": cell,
                     }
                 )
 
             # Cross-task average ("平均") over runs that have all tasks in this environment.
+            avg_seed_mismatch = any(task_seed_mismatches)
             complete_runs = [
                 rid
                 for rid in run_ids
@@ -2535,7 +2539,7 @@ def summarize_test_eval_tables(
                     "delta_mean": np.nan,
                     "ci_low": np.nan,
                     "ci_high": np.nan,
-                    "seed_mismatch": seed_mismatch,
+                    "seed_mismatch": avg_seed_mismatch,
                     "cell": "—",
                 }
             else:
@@ -2548,7 +2552,7 @@ def summarize_test_eval_tables(
                 )
                 abs_avg_mean = float(run_abs_avgs.mean())
                 if method == "Frozen FB z_r":
-                    avg_delta_mean = abs_avg_mean
+                    avg_delta_mean = float("nan")
                     avg_ci_lo, avg_ci_hi = float("nan"), float("nan")
                 elif len(zr_by_task) == len(tasks):
                     run_delta_avgs = np.array(
@@ -2593,7 +2597,7 @@ def summarize_test_eval_tables(
                     "delta_mean": avg_delta_mean,
                     "ci_low": avg_ci_lo,
                     "ci_high": avg_ci_hi,
-                    "seed_mismatch": seed_mismatch,
+                    "seed_mismatch": avg_seed_mismatch,
                     "cell": avg_cell,
                 }
             per_env_rows.append(avg_rec)
@@ -2610,9 +2614,28 @@ def to_markdown_test_eval_tables(
     sections: List[str] = [
         "# 主表：Test Seeds（25..44，M=1）重評結果",
         "",
-        "## 總表（各環境任務差值平均）",
-        "",
     ]
+    if not per_env_df.empty and "seed_mismatch" in per_env_df.columns:
+        mismatched = per_env_df[per_env_df["seed_mismatch"].fillna(False).astype(bool)]
+        if not mismatched.empty:
+            task_mm = mismatched[mismatched["metric"] != "平均"]
+            targets = task_mm if not task_mm.empty else mismatched
+            details = ", ".join(
+                f"{r['column']} / {r['method']} ({r['metric']})"
+                for _, r in targets.iterrows()
+            )
+            sections.extend(
+                [
+                    f"> **警告**：偵測到 test seeds 與 `Frozen FB z_r` 不一致（`seed_mismatch=True`）：{details}。",
+                    "",
+                ]
+            )
+    sections.extend(
+        [
+            "## 總表（各環境任務差值平均）",
+            "",
+        ]
+    )
     env_cols = [c for c, _, _ in MAIN_DELTA_COLUMNS]
     if not overview_df.empty:
         methods = list(dict.fromkeys(overview_df["method"].tolist()))

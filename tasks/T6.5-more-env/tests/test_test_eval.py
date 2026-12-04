@@ -236,7 +236,17 @@ class TestSummarizeTestEvalTables(unittest.TestCase):
             # Check Frozen FB z_r avg on walker / clean: (500+300+100+300)/4 = 300.0
             zr_avg = overview[(overview["column"] == "walker / clean") & (overview["method"] == "Frozen FB z_r")].iloc[0]
             self.assertAlmostEqual(float(zr_avg["abs_mean"]), 300.0)
+            self.assertTrue(pd.isna(zr_avg["delta_mean"]))
             self.assertEqual(zr_avg["cell"], "300.0")
+
+            zr_stand = per_env[
+                (per_env["column"] == "walker / clean")
+                & (per_env["method"] == "Frozen FB z_r")
+                & (per_env["metric"] == "stand")
+            ].iloc[0]
+            self.assertAlmostEqual(float(zr_stand["abs_mean"]), 500.0)
+            self.assertTrue(pd.isna(zr_stand["delta_mean"]))
+            self.assertEqual(zr_stand["cell"], "500.0")
 
             # Check Soft FB delta on walker / clean: +20.0 on every task -> avg +20.0
             sfb_avg = overview[(overview["column"] == "walker / clean") & (overview["method"] == "Soft FB")].iloc[0]
@@ -267,11 +277,69 @@ class TestSummarizeTestEvalTables(unittest.TestCase):
             self.assertAlmostEqual(float(cma_avg["delta_mean"]), 13.75)
             self.assertIn("4/10", str(cma_avg["cell"]))
 
-            # Check Markdown output contains overview + all 7 environment sections
+            # Check Markdown output contains overview + all 7 environment sections and no seed_mismatch warning
             md = to_markdown_test_eval_tables(per_env, overview)
             self.assertIn("## 總表（各環境任務差值平均）", md)
+            self.assertNotIn("seed_mismatch=True", md)
             for col_label, _, _ in MAIN_DELTA_COLUMNS:
                 self.assertIn(f"## {col_label}", md)
+
+    def test_seed_mismatch_per_task_and_md_warning(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            rows = []
+            normal_seeds = [25, 26, 27, 28]
+            mismatched_seeds = [25, 26, 27, 99]
+
+            def add_task_rows(method: str, run_id: str, task: str, seeds: list, score: float):
+                for s in seeds:
+                    rows.append(
+                        {
+                            "column": "walker / clean",
+                            "domain": "walker",
+                            "shift": "clean",
+                            "method": method,
+                            "run_id": run_id,
+                            "task": task,
+                            "source_type": "pt",
+                            "source_path": "",
+                            "selected_step": 40000,
+                            "episode_seed": s,
+                            "return": float(score),
+                            "device": "cpu",
+                            "checkpoint": "fb.pt",
+                        }
+                    )
+
+            for t in ("stand", "walk", "run", "flip"):
+                add_task_rows("Frozen FB z_r", "single", t, normal_seeds, 100.0)
+            # Only 'stand' has mismatched seeds; 'walk', 'run', 'flip' match Frozen FB z_r
+            add_task_rows("BLS", "single", "stand", mismatched_seeds, 110.0)
+            for t in ("walk", "run", "flip"):
+                add_task_rows("BLS", "single", t, normal_seeds, 110.0)
+
+            csv_path = root / "mismatch.csv"
+            pd.DataFrame(rows).to_csv(csv_path, index=False)
+
+            per_env, overview = summarize_test_eval_tables([csv_path], n_resamples=200, seed=0)
+            bls_rows = per_env[
+                (per_env["column"] == "walker / clean") & (per_env["method"] == "BLS")
+            ].set_index("metric")
+            self.assertTrue(bool(bls_rows.loc["stand", "seed_mismatch"]))
+            self.assertFalse(bool(bls_rows.loc["walk", "seed_mismatch"]))
+            self.assertFalse(bool(bls_rows.loc["run", "seed_mismatch"]))
+            self.assertFalse(bool(bls_rows.loc["flip", "seed_mismatch"]))
+            self.assertTrue(bool(bls_rows.loc["平均", "seed_mismatch"]))
+
+            bls_ov = overview[
+                (overview["column"] == "walker / clean") & (overview["method"] == "BLS")
+            ].iloc[0]
+            self.assertTrue(bool(bls_ov["seed_mismatch"]))
+
+            md = to_markdown_test_eval_tables(per_env, overview)
+            self.assertIn("seed_mismatch=True", md)
+            self.assertIn("walker / clean / BLS (stand)", md)
+            self.assertNotIn("walker / clean / BLS (walk)", md)
 
 
 if __name__ == "__main__":
