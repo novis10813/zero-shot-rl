@@ -1,0 +1,44 @@
+section,candidate_method,zr_iqm,source,device,chosen
+Clean walker,Frozen FB z_r,410.4784697756919,T6.5 (GPU),GPU,True
+Clean walker,BLS,410.4784697756919,T6.5 (GPU),GPU,False
+Clean walker,OpTI-BFM UCB,306.8288315,T6.5 (CPU),CPU,False
+Clean walker,OpTI-BFM TS,306.8288315,T6.5 (CPU),CPU,False
+Clean walker,Frozen FB z_r (T6.1),363.5308655,T6.1 (idlab),idlab,False
+Clean quadruped,Frozen FB z_r,538.8026255228268,T6.5 (CPU),CPU,False
+Clean quadruped,BLS,538.8026255228268,T6.5 (CPU),CPU,False
+Clean quadruped,CEM,538.8026255000001,T6.5 (CPU),CPU,False
+Clean quadruped,CMA-ES (full-cov),538.8026255000001,T6.5 (CPU),CPU,False
+Clean quadruped,LoLA,697.59023,T6.5 (GPU),GPU,True
+Clean quadruped,OpTI-BFM UCB,544.6273178,T6.5 (CPU),CPU,False
+Clean quadruped,OpTI-BFM TS,538.8026255000001,T6.5 (CPU),CPU,False
+Clean quadruped,ReLA,697.59023,T6.5 (GPU),GPU,False
+Clean quadruped,ReLA-warm,697.59023,T6.5 (GPU),GPU,False
+Clean point_mass_maze,Frozen FB z_r,1.4355270175734887e-253,T6.5 (CPU),CPU,False
+Clean point_mass_maze,BLS,1.4355270175734887e-253,T6.5 (CPU),CPU,False
+Clean point_mass_maze,CEM,0.0246085,T6.5 (CPU),CPU,True
+Clean point_mass_maze,CMA-ES (full-cov),0.0246085,T6.5 (CPU),CPU,False
+Clean point_mass_maze,LoLA,0.0,T6.5 (GPU),GPU,False
+Clean point_mass_maze,ReLA,0.0,T6.5 (GPU),GPU,False
+Clean point_mass_maze,OpTI-BFM UCB,0.0,T6.5 (CPU),CPU,False
+Clean point_mass_maze,OpTI-BFM TS,0.0,T6.5 (CPU),CPU,False
+OOD walker friction_mild,Frozen FB z_r,188.53,T6.1 (GPU),GPU,False
+OOD walker friction_mild,BLS,218.14302411684451,T6.5 (GPU),GPU,False
+OOD walker friction_mild,CEM,180.6538745,T6.2 (CPU),CPU,False
+OOD walker friction_mild,CMA-ES (full-cov),180.6538745,T6.2 (CPU),CPU,False
+OOD walker friction_mild,LoLA,188.5263445,T6.2 (GPU),GPU,False
+OOD walker friction_mild,ReLA,188.5263445,T6.2 (GPU),GPU,False
+OOD walker friction_mild,OpTI-BFM UCB,245.6441855,T6.5 (GPU),GPU,True
+OOD walker friction_high_mild,Frozen FB z_r,276.96,T6.1 (GPU),GPU,False
+OOD walker friction_high_mild,BLS,307.6538306876206,T6.5 (GPU),GPU,False
+OOD walker friction_high_mild,CEM,324.088866,T6.2 (CPU),CPU,True
+OOD walker friction_high_mild,CMA-ES (full-cov),324.088866,T6.2 (CPU),CPU,False
+OOD walker friction_high_mild,LoLA,276.959773,T6.2 (GPU),GPU,False
+OOD walker friction_high_mild,ReLA,276.959773,T6.2 (GPU),GPU,False
+OOD walker friction_high_mild,OpTI-BFM UCB,293.22715,T6.5 (GPU),GPU,False
+OOD walker actuator_mild,Frozen FB z_r,180.86,T6.1 (GPU),GPU,False
+OOD walker actuator_mild,BLS,190.02457664715814,T6.5 (GPU),GPU,False
+OOD walker actuator_mild,CEM,180.89034599999997,T6.2 (CPU),CPU,False
+OOD walker actuator_mild,CMA-ES (full-cov),180.89034599999997,T6.2 (CPU),CPU,False
+OOD walker actuator_mild,LoLA,180.8602145,T6.2 (GPU),GPU,False
+OOD walker actuator_mild,ReLA,180.8602145,T6.2 (GPU),GPU,False
+OOD walker actuator_mild,OpTI-BFM UCB,190.47656999999998,T6.5 (GPU),GPU,True

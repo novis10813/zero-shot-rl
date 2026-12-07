@@ -51,7 +51,7 @@ from agents.base import load_agent
 from agents.fb.agent import FB
 from agents.fb.replay_buffer import FBReplayBuffer
 from rewards import RewardFunctionConstructor
-from zero_shot_rl.env.dynamics import load_dynamics
+from zero_shot_rl.env.dynamics import SHIFTED_DOMAINS, load_dynamics
 from zero_shot_rl.env.sensors import (
     DOMAIN_TASKS,
     extract_sensors,
@@ -73,6 +73,7 @@ from zero_shot_rl.finetune.anfis_updaters import (
     unnormalized_w_r,
 )
 from zero_shot_rl.latent.anfis import ANFIS, parse_sensor_specs, weighted_z
+from zero_shot_rl.online.fb import FBModel
 from zero_shot_rl.provenance import no_clobber, sha256
 from zero_shot_rl.utils import BASE_DIR, set_seed_everywhere
 
@@ -241,6 +242,24 @@ DEFAULT_CONFIG: Dict[str, Any] = {
         "fb_q_head": "min",
         "discount": 0.98,
         "buffer_size": 100000,
+        "train_seed_offset": 10000,
+        "seed": 0,
+    },
+    "optibfm": {
+        "init": "prior",
+        "beta": 0.001,
+        "lam": 1.0,
+        "sigma": 1.0,
+        "candidates": 128,
+        "episode_steps": 1000,
+        "train_seed_offset": 10000,
+        "seed": 0,
+    },
+    "optibfm_ts": {
+        "init": "prior",
+        "lam": 1.0,
+        "sigma": 0.1,
+        "episode_steps": 1000,
         "train_seed_offset": 10000,
         "seed": 0,
     },
@@ -433,7 +452,7 @@ def _resolve_budget(cfg: Dict[str, Any], algo: str) -> Dict[str, Any]:
     budget = dict(cfg.get("budget") or {})
     max_env_steps = budget.get("max_env_steps")
     eval_every_env_steps = budget.get("eval_every_env_steps")
-    if algo in ("lola", "rela", "cem", "cmaes"):
+    if algo in ("lola", "rela", "cem", "cmaes", "optibfm", "optibfm_ts"):
         if max_env_steps is None:
             max_env_steps = DEFAULT_ENV_STEPS_BUDGET
         if eval_every_env_steps is None:
@@ -523,6 +542,30 @@ def _build_latent_param(
     return param, ws_info
 
 
+def _load_cov_observations(
+    dataset_path: Path,
+    domain: str,
+    tasks: Sequence[str],
+    dataset_transitions: int,
+    seed: int,
+    discount: float,
+    device: torch.device,
+) -> torch.Tensor:
+    """Load next_observations from the offline dataset subsample for Cov_D(B)."""
+    rc = RewardFunctionConstructor(domain_name=domain, task_names=list(tasks), seed=seed, device=device)
+    buffer = FBReplayBuffer(
+        reward_constructor=rc,
+        dataset_path=dataset_path,
+        transitions=dataset_transitions,
+        relabel=False,
+        task=None,
+        device=device,
+        discount=discount,
+        action_condition=None,
+    )
+    return buffer.storage["next_observations"]
+
+
 def train_task(
     task: str,
     task_index: int,
@@ -536,6 +579,7 @@ def train_task(
     dynamics,
     out_dir: Path,
     device: torch.device,
+    fb_model: Optional[FBModel] = None,
 ) -> Dict[str, Any]:
     """Initialize and optimize one task latent (ANFIS or direct z) with the configured algo."""
     algo = normalize_algo_type(cfg.get("algo", "reinforce"))
@@ -593,7 +637,7 @@ def train_task(
             iqm_by_step[label] = score
             for s_id, r in zip(eval_seeds, rets):
                 eval_rows.append({"task": task, "step": label, "episode_seed": s_id, "return": float(r)})
-        if score > best_iqm:
+        if any(label > 0 for label in step_labels) and score > best_iqm:
             best_iqm = score
             best_state = latent_param.snapshot_state()
             best_z = mu_z.detach().cpu().clone()
@@ -606,6 +650,9 @@ def train_task(
 
     updater = build_updater(algo, cfg)
     t0 = time.time()
+    updater_kwargs: Dict[str, Any] = {}
+    if algo in ("optibfm", "optibfm_ts"):
+        updater_kwargs["fb_model"] = fb_model
     train_rows = updater.run(
         task=task,
         domain=domain,
@@ -619,6 +666,7 @@ def train_task(
         eval_callback=run_eval,
         budget_cfg=budget_cfg,
         device=device,
+        **updater_kwargs,
     )
     elapsed = time.time() - t0
     final_env_steps = train_rows[-1]["env_steps"] if train_rows else 0
@@ -689,7 +737,7 @@ def main():
         type=str,
         default=None,
         choices=[*ALGO_TYPES, "cma-es"],
-        help="Update algorithm: reinforce, lola, rela, cem, or cmaes (overrides config)",
+        help="Update algorithm: reinforce, lola, rela, cem, cmaes, optibfm, or optibfm_ts (overrides config)",
     )
     parser.add_argument(
         "--param",
@@ -730,7 +778,7 @@ def main():
     parser.add_argument("--checkpoint", type=str, required=True, help="Frozen FB checkpoint (.pt)")
     parser.add_argument("--dataset_path", type=str, default=None, help="Offline ExORL dataset (.npz)")
     parser.add_argument("--out_dir", type=str, required=True, help="Output directory (refuses to overwrite existing table6.csv)")
-    parser.add_argument("--dynamics", type=str, default=None, help="Optional shifted dynamics YAML (Walker only)")
+    parser.add_argument("--dynamics", type=str, default=None, help="Optional shifted dynamics YAML (walker, quadruped, point_mass_maze)")
     parser.add_argument("--tasks", nargs="+", default=None, help="Override eval.tasks from config")
     parser.add_argument("--seed", type=int, default=None, help="Override algorithm seed from config")
     parser.add_argument(
@@ -817,8 +865,10 @@ def main():
         sensor_names = []
         dry_model = None
 
-    if args.dynamics and domain != "walker":
-        raise ValueError(f"--dynamics is only supported for domain 'walker', got {domain!r}")
+    if args.dynamics and domain not in SHIFTED_DOMAINS:
+        raise ValueError(f"--dynamics is only supported for domains {SHIFTED_DOMAINS}, got {domain!r}")
+    if algo in ("optibfm", "optibfm_ts") and param_type != "z":
+        raise ValueError(f"--algo {algo} requires --param z, got {param_type!r}")
 
     out_dir = Path(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -933,6 +983,18 @@ def main():
                     all_eval_rows.append({"task": task, "step": 0, "episode_seed": s_id, "return": float(r)})
                 print(f"[{task}] frozen FB z_r  eval IQM={score:6.1f}  mean={rets.mean():.1f}", flush=True)
         else:
+            fb_model: Optional[FBModel] = None
+            if algo in ("optibfm", "optibfm_ts"):
+                cov_obs = _load_cov_observations(
+                    dataset_path=Path(args.dataset_path),
+                    domain=domain,
+                    tasks=tasks,
+                    dataset_transitions=int(ref_cfg["dataset_transitions"]),
+                    seed=int(ref_cfg["seed"]),
+                    discount=float(ref_cfg["discount"]),
+                    device=device,
+                )
+                fb_model = FBModel(agent, cov_obs.to(device))
             for idx, task in enumerate(tasks):
                 res = train_task(
                     task=task,
@@ -947,6 +1009,7 @@ def main():
                     dynamics=dynamics,
                     out_dir=out_dir,
                     device=device,
+                    fb_model=fb_model,
                 )
                 iqm_per_task[task] = res["iqm_by_step"]
                 baseline_per_task[task] = {0: res["baseline_iqm"]}
@@ -957,8 +1020,11 @@ def main():
         write_table6_csv(tmp, tasks, iqm_per_task)
     write_table6_csv(out_dir / "baseline_table6.csv", tasks, baseline_per_task)
 
+    train_fields = list(TRAIN_FIELDS)
+    if algo in ("optibfm", "optibfm_ts"):
+        train_fields.append("eval_z_source")
     with open(out_dir / "train.csv", "w", newline="") as f:
-        writer = csv.DictWriter(f, fieldnames=list(TRAIN_FIELDS))
+        writer = csv.DictWriter(f, fieldnames=train_fields)
         writer.writeheader()
         writer.writerows(all_train_rows)
 

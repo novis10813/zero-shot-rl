@@ -1,0 +1,226 @@
+[
+  {
+    "method": "ReLA",
+    "run_id": "ft1010",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/dicos-zsrl-t65/runs/rela_z_quadruped_clean_ft1010/out/rela_z_quadruped_clean_ft1010/models/stand_best.pt",
+    "selected_step": 0
+  },
+  {
+    "method": "ReLA",
+    "run_id": "ft1010",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/dicos-zsrl-t65/runs/rela_z_quadruped_clean_ft1010/out/rela_z_quadruped_clean_ft1010/models/jump_best.pt",
+    "selected_step": 0
+  },
+  {
+    "method": "ReLA",
+    "run_id": "ft1010",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/dicos-zsrl-t65/runs/rela_z_quadruped_clean_ft1010/out/rela_z_quadruped_clean_ft1010/models/roll_best.pt",
+    "selected_step": 40000
+  },
+  {
+    "method": "ReLA",
+    "run_id": "ft1010",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/dicos-zsrl-t65/runs/rela_z_quadruped_clean_ft1010/out/rela_z_quadruped_clean_ft1010/models/roll_fast_best.pt",
+    "selected_step": 0
+  },
+  {
+    "method": "ReLA",
+    "run_id": "ft1040",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/dicos-zsrl-t65/runs/rela_z_quadruped_clean_ft1040/out/rela_z_quadruped_clean_ft1040/models/stand_best.pt",
+    "selected_step": 0
+  },
+  {
+    "method": "ReLA",
+    "run_id": "ft1040",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/dicos-zsrl-t65/runs/rela_z_quadruped_clean_ft1040/out/rela_z_quadruped_clean_ft1040/models/jump_best.pt",
+    "selected_step": 0
+  },
+  {
+    "method": "ReLA",
+    "run_id": "ft1040",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/dicos-zsrl-t65/runs/rela_z_quadruped_clean_ft1040/out/rela_z_quadruped_clean_ft1040/models/roll_best.pt",
+    "selected_step": 0
+  },
+  {
+    "method": "ReLA",
+    "run_id": "ft1040",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/dicos-zsrl-t65/runs/rela_z_quadruped_clean_ft1040/out/rela_z_quadruped_clean_ft1040/models/roll_fast_best.pt",
+    "selected_step": 0
+  },
+  {
+    "method": "ReLA",
+    "run_id": "ft1050",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/dicos-zsrl-t65/runs/rela_z_quadruped_clean_ft1050/out/rela_z_quadruped_clean_ft1050/models/stand_best.pt",
+    "selected_step": 0
+  },
+  {
+    "method": "ReLA",
+    "run_id": "ft1050",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/dicos-zsrl-t65/runs/rela_z_quadruped_clean_ft1050/out/rela_z_quadruped_clean_ft1050/models/jump_best.pt",
+    "selected_step": 0
+  },
+  {
+    "method": "ReLA",
+    "run_id": "ft1050",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/dicos-zsrl-t65/runs/rela_z_quadruped_clean_ft1050/out/rela_z_quadruped_clean_ft1050/models/roll_best.pt",
+    "selected_step": 40000
+  },
+  {
+    "method": "ReLA",
+    "run_id": "ft1050",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/dicos-zsrl-t65/runs/rela_z_quadruped_clean_ft1050/out/rela_z_quadruped_clean_ft1050/models/roll_fast_best.pt",
+    "selected_step": 40000
+  },
+  {
+    "method": "ReLA",
+    "run_id": "ft1060",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/dicos-zsrl-t65/runs/rela_z_quadruped_clean_ft1060/out/rela_z_quadruped_clean_ft1060/models/stand_best.pt",
+    "selected_step": 0
+  },
+  {
+    "method": "ReLA",
+    "run_id": "ft1060",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/dicos-zsrl-t65/runs/rela_z_quadruped_clean_ft1060/out/rela_z_quadruped_clean_ft1060/models/jump_best.pt",
+    "selected_step": 0
+  },
+  {
+    "method": "ReLA",
+    "run_id": "ft1060",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/dicos-zsrl-t65/runs/rela_z_quadruped_clean_ft1060/out/rela_z_quadruped_clean_ft1060/models/roll_best.pt",
+    "selected_step": 0
+  },
+  {
+    "method": "ReLA",
+    "run_id": "ft1060",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/dicos-zsrl-t65/runs/rela_z_quadruped_clean_ft1060/out/rela_z_quadruped_clean_ft1060/models/roll_fast_best.pt",
+    "selected_step": 0
+  },
+  {
+    "method": "ReLA",
+    "run_id": "ft1070",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/dicos-zsrl-t65/runs/rela_z_quadruped_clean_ft1070/out/rela_z_quadruped_clean_ft1070/models/stand_best.pt",
+    "selected_step": 0
+  },
+  {
+    "method": "ReLA",
+    "run_id": "ft1070",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/dicos-zsrl-t65/runs/rela_z_quadruped_clean_ft1070/out/rela_z_quadruped_clean_ft1070/models/jump_best.pt",
+    "selected_step": 0
+  },
+  {
+    "method": "ReLA",
+    "run_id": "ft1070",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/dicos-zsrl-t65/runs/rela_z_quadruped_clean_ft1070/out/rela_z_quadruped_clean_ft1070/models/roll_best.pt",
+    "selected_step": 0
+  },
+  {
+    "method": "ReLA",
+    "run_id": "ft1070",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/dicos-zsrl-t65/runs/rela_z_quadruped_clean_ft1070/out/rela_z_quadruped_clean_ft1070/models/roll_fast_best.pt",
+    "selected_step": 0
+  },
+  {
+    "method": "ReLA",
+    "run_id": "ft1080",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/dicos-zsrl-t65/runs/rela_z_quadruped_clean_ft1080/out/rela_z_quadruped_clean_ft1080/models/stand_best.pt",
+    "selected_step": 0
+  },
+  {
+    "method": "ReLA",
+    "run_id": "ft1080",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/dicos-zsrl-t65/runs/rela_z_quadruped_clean_ft1080/out/rela_z_quadruped_clean_ft1080/models/jump_best.pt",
+    "selected_step": 0
+  },
+  {
+    "method": "ReLA",
+    "run_id": "ft1080",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/dicos-zsrl-t65/runs/rela_z_quadruped_clean_ft1080/out/rela_z_quadruped_clean_ft1080/models/roll_best.pt",
+    "selected_step": 320000
+  },
+  {
+    "method": "ReLA",
+    "run_id": "ft1080",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/dicos-zsrl-t65/runs/rela_z_quadruped_clean_ft1080/out/rela_z_quadruped_clean_ft1080/models/roll_fast_best.pt",
+    "selected_step": 0
+  },
+  {
+    "method": "ReLA",
+    "run_id": "ft1090",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/dicos-zsrl-t65/runs/rela_z_quadruped_clean_ft1090/out/rela_z_quadruped_clean_ft1090/models/stand_best.pt",
+    "selected_step": 0
+  },
+  {
+    "method": "ReLA",
+    "run_id": "ft1090",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/dicos-zsrl-t65/runs/rela_z_quadruped_clean_ft1090/out/rela_z_quadruped_clean_ft1090/models/jump_best.pt",
+    "selected_step": 0
+  },
+  {
+    "method": "ReLA",
+    "run_id": "ft1090",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/dicos-zsrl-t65/runs/rela_z_quadruped_clean_ft1090/out/rela_z_quadruped_clean_ft1090/models/roll_best.pt",
+    "selected_step": 0
+  },
+  {
+    "method": "ReLA",
+    "run_id": "ft1090",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/dicos-zsrl-t65/runs/rela_z_quadruped_clean_ft1090/out/rela_z_quadruped_clean_ft1090/models/roll_fast_best.pt",
+    "selected_step": 0
+  }
+]

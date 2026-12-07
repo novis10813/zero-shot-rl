@@ -1,0 +1,37 @@
+method,domain,zero_shot,n_seeds,select_iqm,final_step_iqm,cell,source
+Frozen FB z_r,walker,True,,410.4784697756919,410.4784697756919,410.5,frozen_fb_references (walker)
+Frozen FB z_goal,walker,True,,,,,
+BLS (z_r anchor),walker,True,,275.27687924569165,275.27687924569165,275.3,tasks/T6.5-more-env/data/inputs/walker/bls/main/eval_episodes.csv
+BLS (z_goal anchor),walker,True,,,,,
+CEM,walker,False,,,,,
+CMA-ES (full-cov),walker,False,,,,,
+LoLA,walker,False,,,,,
+ReLA,walker,False,,,,,
+ReLA-warm,walker,False,,,,,
+OpTI-BFM UCB,walker,False,10.0,339.32193605,334.43098275,339.3 / 334.4,tasks/T6.5-more-env/data/inputs/walker/optibfm_z/ft*
+OpTI-BFM TS,walker,False,10.0,364.4955096,353.77500480000003,364.5 / 353.8,tasks/T6.5-more-env/data/inputs/walker/optibfm_ts_z/ft*
+Soft FB z_r (frozen),walker,True,,407.47728800000004,407.47728800000004,407.5,tasks/T6.5-more-env/data/inputs/walker/soft_fb_zr/table6.csv
+Frozen FB z_r,quadruped,True,,697.59023,697.59023,697.6,frozen_fb_references (quadruped)
+Frozen FB z_goal,quadruped,True,,,,,
+BLS (z_r anchor),quadruped,True,,539.0328782466194,539.0328782466194,539.0,tasks/T6.5-more-env/data/inputs/quadruped/bls/z_r/eval_episodes.csv
+BLS (z_goal anchor),quadruped,True,,,,,
+CEM,quadruped,False,10.0,796.5343381,788.3095523500001,796.5 / 788.3,tasks/T6.5-more-env/data/inputs/quadruped/cem_z/ft*
+CMA-ES (full-cov),quadruped,False,10.0,798.57843675,790.5650753,798.6 / 790.6,tasks/T6.5-more-env/data/inputs/quadruped/cmaes_z/ft*
+LoLA,quadruped,False,10.0,768.8318347500001,720.1942872,768.8 / 720.2,tasks/T6.5-more-env/data/inputs/quadruped/lola_z/ft*
+ReLA,quadruped,False,2.0,346.50555775000004,300.36077,346.5 / 300.4 (2),tasks/T6.5-more-env/data/inputs/quadruped/rela_z/ft*
+ReLA-warm,quadruped,False,2.0,533.76599375,380.99640625,533.8 / 381.0 (2),tasks/T6.5-more-env/data/inputs/quadruped/rela_warm_z/ft*
+OpTI-BFM UCB,quadruped,False,10.0,748.9354536500001,741.2617409500001,748.9 / 741.3,tasks/T6.5-more-env/data/inputs/quadruped/optibfm_z/ft*
+OpTI-BFM TS,quadruped,False,10.0,721.68165475,703.1088262000001,721.7 / 703.1,tasks/T6.5-more-env/data/inputs/quadruped/optibfm_ts_z/ft*
+Soft FB z_r (frozen),quadruped,True,,344.9356425,344.9356425,344.9,tasks/T6.5-more-env/data/inputs/quadruped/soft_fb_zr/table6.csv
+Frozen FB z_r,point_mass_maze,True,,0.0,0.0,0.0,frozen_fb_references (point_mass_maze)
+Frozen FB z_goal,point_mass_maze,True,,240.7775,240.7775,240.8,data/fb_train
+BLS (z_r anchor),point_mass_maze,True,,1.8113650514716665e-119,1.8113650514716665e-119,0.0,tasks/T6.5-more-env/data/inputs/point_mass_maze/bls/z_r/eval_episodes.csv
+BLS (z_goal anchor),point_mass_maze,True,,2.853781898549375,2.853781898549375,2.9,tasks/T6.5-more-env/data/inputs/point_mass_maze/bls/z_goal/eval_episodes.csv
+CEM,point_mass_maze,False,10.0,552.319499,541.0364961500001,552.3 / 541.0,tasks/T6.5-more-env/data/inputs/point_mass_maze/cem_z/ft*
+CMA-ES (full-cov),point_mass_maze,False,10.0,705.4553246999999,672.4088485499999,705.5 / 672.4,tasks/T6.5-more-env/data/inputs/point_mass_maze/cmaes_z/ft*
+LoLA,point_mass_maze,False,10.0,463.07942894999996,463.07942894999996,463.1 / 463.1,tasks/T6.5-more-env/data/inputs/point_mass_maze/lola_z/ft*
+ReLA,point_mass_maze,False,10.0,14.981967500000001,0.0,15.0 / 0.0,tasks/T6.5-more-env/data/inputs/point_mass_maze/rela_z/ft*
+ReLA-warm,point_mass_maze,False,,,,,
+OpTI-BFM UCB,point_mass_maze,False,10.0,1.0211242999999999,0.0058382,1.0 / 0.0,tasks/T6.5-more-env/data/inputs/point_mass_maze/optibfm_z/ft*
+OpTI-BFM TS,point_mass_maze,False,10.0,0.0503855,0.0,0.1 / 0.0,tasks/T6.5-more-env/data/inputs/point_mass_maze/optibfm_ts_z/ft*
+Soft FB z_r (frozen),point_mass_maze,True,,37.6928355,37.6928355,37.7,tasks/T6.5-more-env/data/inputs/point_mass_maze/soft_fb_zr/table6.csv
