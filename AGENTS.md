@@ -29,4 +29,4 @@ Run before every commit:
 
 ## Docs Convention
 
-Proposals, experiment logs (`docs/log.md`), and results live in `docs/` for MkDocs (`mkdocs.yml`). Existing directories under `tasks/` are frozen legacy records; do not modify or move them.
+Docs live in `docs/` (`index.md` task overview table, `log.md` chronological log, and `docs/<task-slug>/` with `index.md`, `<exp>.md`, `figures/`) and build via `./scripts/docs.sh build|serve` (which also stages frozen `tasks/*/REPORT.md` + `figures/`). Do not modify or move existing `tasks/` directories.
