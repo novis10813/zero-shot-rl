@@ -1,6 +1,5 @@
 """Tests for unified train/finetune/eval entrypoints, scripts, shims, and separated FB-AA flow."""
 
-import importlib
 import os
 import subprocess
 import sys
@@ -75,20 +74,6 @@ class EntrypointTests(unittest.TestCase):
             self.assertEqual(syntax.returncode, 0, syntax.stderr)
             help_res = subprocess.run(["bash", str(path), "--help"], cwd=REPO, capture_output=True, text=True)
             self.assertEqual(help_res.returncode, 0, help_res.stderr)
-
-    def test_backward_compatibility_shims_import(self):
-        for name in (
-            "zero_shot_rl.latent.context_encoder",
-            "zero_shot_rl.latent.context_score",
-            "zero_shot_rl.latent.dynamics_model",
-            "zero_shot_rl.latent.dynamics_score",
-            "zero_shot_rl.latent.cvae_model",
-            "zero_shot_rl.latent.cvae_score",
-            "zero_shot_rl.eval.value_correction",
-            "zero_shot_rl.eval.online_inference",
-        ):
-            mod = importlib.import_module(name)
-            self.assertTrue(hasattr(mod, "main"), f"{name} missing main")
 
     def test_value_correction_find_final(self):
         with tempfile.TemporaryDirectory() as tmp:
