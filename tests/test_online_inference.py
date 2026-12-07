@@ -112,7 +112,8 @@ class TestCandidates(unittest.TestCase):
         np.testing.assert_allclose(np.linalg.norm(vectors, axis=1), 1.0)
         u = z_r / np.linalg.norm(z_r)
         measured = np.degrees(np.arccos(np.clip(vectors @ u, -1, 1)))
-        np.testing.assert_allclose(measured, angles, atol=1e-6)
+        # arccos(1 - eps_f64) ~= 1.21e-6 deg when angle == 0
+        np.testing.assert_allclose(measured, angles, atol=1e-5)
         self.assertEqual(angles[0], 0.0)
         self.assertEqual(sorted(set(angles[2:26])), [10, 20, 30, 45, 60, 90])
 

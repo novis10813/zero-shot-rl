@@ -13,8 +13,9 @@ In a git worktree, point `UV_PROJECT_ENVIRONMENT` at the main checkout's `.venv`
 ## Verify
 
 Run before every commit:
-- Full suite (ruff, `tests/`, and each `tasks/*/tests` in its own process): `./scripts/verify.sh`
-- Single legacy task: `./scripts/verify.sh --task <task>`
+- Default suite (ruff + `tests/`): `./scripts/verify.sh`
+- Specific test file(s): `./scripts/verify.sh tests/test_foo.py`
+- Single legacy task / all frozen legacy tasks: `./scripts/verify.sh --task <task>` or `./scripts/verify.sh --legacy-tasks`
 
 ## Code & Research Rules
 
