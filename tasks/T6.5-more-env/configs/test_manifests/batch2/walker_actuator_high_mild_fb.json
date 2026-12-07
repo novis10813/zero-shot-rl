@@ -1,0 +1,418 @@
+[
+  {
+    "method": "OpTI-BFM (UCB)",
+    "run_id": "ft1040",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/zero-shot-rl-323_idlab1/models/stand_best.pt",
+    "selected_step": 0
+  },
+  {
+    "method": "OpTI-BFM (UCB)",
+    "run_id": "ft1040",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/zero-shot-rl-323_idlab1/models/walk_best.pt",
+    "selected_step": 0
+  },
+  {
+    "method": "OpTI-BFM (UCB)",
+    "run_id": "ft1040",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/zero-shot-rl-323_idlab1/models/run_best.pt",
+    "selected_step": 480000
+  },
+  {
+    "method": "OpTI-BFM (UCB)",
+    "run_id": "ft1040",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/zero-shot-rl-323_idlab1/models/flip_best.pt",
+    "selected_step": 0
+  },
+  {
+    "method": "OpTI-BFM (UCB)",
+    "run_id": "ft1050",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/zero-shot-rl-324_idlab1/models/stand_best.pt",
+    "selected_step": 0
+  },
+  {
+    "method": "OpTI-BFM (UCB)",
+    "run_id": "ft1050",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/zero-shot-rl-324_idlab1/models/walk_best.pt",
+    "selected_step": 0
+  },
+  {
+    "method": "OpTI-BFM (UCB)",
+    "run_id": "ft1050",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/zero-shot-rl-324_idlab1/models/run_best.pt",
+    "selected_step": 0
+  },
+  {
+    "method": "OpTI-BFM (UCB)",
+    "run_id": "ft1050",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/zero-shot-rl-324_idlab1/models/flip_best.pt",
+    "selected_step": 760000
+  },
+  {
+    "method": "OpTI-BFM (UCB)",
+    "run_id": "ft1060",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/zero-shot-rl-325_idlab1/models/stand_best.pt",
+    "selected_step": 0
+  },
+  {
+    "method": "OpTI-BFM (UCB)",
+    "run_id": "ft1060",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/zero-shot-rl-325_idlab1/models/walk_best.pt",
+    "selected_step": 0
+  },
+  {
+    "method": "OpTI-BFM (UCB)",
+    "run_id": "ft1060",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/zero-shot-rl-325_idlab1/models/run_best.pt",
+    "selected_step": 0
+  },
+  {
+    "method": "OpTI-BFM (UCB)",
+    "run_id": "ft1060",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/zero-shot-rl-325_idlab1/models/flip_best.pt",
+    "selected_step": 0
+  },
+  {
+    "method": "OpTI-BFM (TS)",
+    "run_id": "ft1000",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_ts_z_walker_actuator_high_mild_ft1000/out/optibfm_ts_z_walker_actuator_high_mild_ft1000/models/stand_best.pt",
+    "selected_step": 0
+  },
+  {
+    "method": "OpTI-BFM (TS)",
+    "run_id": "ft1000",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_ts_z_walker_actuator_high_mild_ft1000/out/optibfm_ts_z_walker_actuator_high_mild_ft1000/models/walk_best.pt",
+    "selected_step": 0
+  },
+  {
+    "method": "OpTI-BFM (TS)",
+    "run_id": "ft1000",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_ts_z_walker_actuator_high_mild_ft1000/out/optibfm_ts_z_walker_actuator_high_mild_ft1000/models/run_best.pt",
+    "selected_step": 120000
+  },
+  {
+    "method": "OpTI-BFM (TS)",
+    "run_id": "ft1000",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_ts_z_walker_actuator_high_mild_ft1000/out/optibfm_ts_z_walker_actuator_high_mild_ft1000/models/flip_best.pt",
+    "selected_step": 680000
+  },
+  {
+    "method": "OpTI-BFM (TS)",
+    "run_id": "ft1010",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_ts_z_walker_actuator_high_mild_ft1010/out/optibfm_ts_z_walker_actuator_high_mild_ft1010/models/stand_best.pt",
+    "selected_step": 0
+  },
+  {
+    "method": "OpTI-BFM (TS)",
+    "run_id": "ft1010",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_ts_z_walker_actuator_high_mild_ft1010/out/optibfm_ts_z_walker_actuator_high_mild_ft1010/models/walk_best.pt",
+    "selected_step": 0
+  },
+  {
+    "method": "OpTI-BFM (TS)",
+    "run_id": "ft1010",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_ts_z_walker_actuator_high_mild_ft1010/out/optibfm_ts_z_walker_actuator_high_mild_ft1010/models/run_best.pt",
+    "selected_step": 480000
+  },
+  {
+    "method": "OpTI-BFM (TS)",
+    "run_id": "ft1010",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_ts_z_walker_actuator_high_mild_ft1010/out/optibfm_ts_z_walker_actuator_high_mild_ft1010/models/flip_best.pt",
+    "selected_step": 240000
+  },
+  {
+    "method": "OpTI-BFM (TS)",
+    "run_id": "ft1020",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_ts_z_walker_actuator_high_mild_ft1020/out/optibfm_ts_z_walker_actuator_high_mild_ft1020/models/stand_best.pt",
+    "selected_step": 0
+  },
+  {
+    "method": "OpTI-BFM (TS)",
+    "run_id": "ft1020",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_ts_z_walker_actuator_high_mild_ft1020/out/optibfm_ts_z_walker_actuator_high_mild_ft1020/models/walk_best.pt",
+    "selected_step": 0
+  },
+  {
+    "method": "OpTI-BFM (TS)",
+    "run_id": "ft1020",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_ts_z_walker_actuator_high_mild_ft1020/out/optibfm_ts_z_walker_actuator_high_mild_ft1020/models/run_best.pt",
+    "selected_step": 280000
+  },
+  {
+    "method": "OpTI-BFM (TS)",
+    "run_id": "ft1020",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_ts_z_walker_actuator_high_mild_ft1020/out/optibfm_ts_z_walker_actuator_high_mild_ft1020/models/flip_best.pt",
+    "selected_step": 520000
+  },
+  {
+    "method": "OpTI-BFM (TS)",
+    "run_id": "ft1030",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_ts_z_walker_actuator_high_mild_ft1030/out/optibfm_ts_z_walker_actuator_high_mild_ft1030/models/stand_best.pt",
+    "selected_step": 0
+  },
+  {
+    "method": "OpTI-BFM (TS)",
+    "run_id": "ft1030",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_ts_z_walker_actuator_high_mild_ft1030/out/optibfm_ts_z_walker_actuator_high_mild_ft1030/models/walk_best.pt",
+    "selected_step": 0
+  },
+  {
+    "method": "OpTI-BFM (TS)",
+    "run_id": "ft1030",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_ts_z_walker_actuator_high_mild_ft1030/out/optibfm_ts_z_walker_actuator_high_mild_ft1030/models/run_best.pt",
+    "selected_step": 160000
+  },
+  {
+    "method": "OpTI-BFM (TS)",
+    "run_id": "ft1030",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_ts_z_walker_actuator_high_mild_ft1030/out/optibfm_ts_z_walker_actuator_high_mild_ft1030/models/flip_best.pt",
+    "selected_step": 280000
+  },
+  {
+    "method": "OpTI-BFM (TS)",
+    "run_id": "ft1040",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_ts_z_walker_actuator_high_mild_ft1040/out/optibfm_ts_z_walker_actuator_high_mild_ft1040/models/stand_best.pt",
+    "selected_step": 0
+  },
+  {
+    "method": "OpTI-BFM (TS)",
+    "run_id": "ft1040",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_ts_z_walker_actuator_high_mild_ft1040/out/optibfm_ts_z_walker_actuator_high_mild_ft1040/models/walk_best.pt",
+    "selected_step": 0
+  },
+  {
+    "method": "OpTI-BFM (TS)",
+    "run_id": "ft1040",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_ts_z_walker_actuator_high_mild_ft1040/out/optibfm_ts_z_walker_actuator_high_mild_ft1040/models/run_best.pt",
+    "selected_step": 520000
+  },
+  {
+    "method": "OpTI-BFM (TS)",
+    "run_id": "ft1040",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_ts_z_walker_actuator_high_mild_ft1040/out/optibfm_ts_z_walker_actuator_high_mild_ft1040/models/flip_best.pt",
+    "selected_step": 760000
+  },
+  {
+    "method": "OpTI-BFM (TS)",
+    "run_id": "ft1050",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_ts_z_walker_actuator_high_mild_ft1050/out/optibfm_ts_z_walker_actuator_high_mild_ft1050/models/stand_best.pt",
+    "selected_step": 0
+  },
+  {
+    "method": "OpTI-BFM (TS)",
+    "run_id": "ft1050",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_ts_z_walker_actuator_high_mild_ft1050/out/optibfm_ts_z_walker_actuator_high_mild_ft1050/models/walk_best.pt",
+    "selected_step": 0
+  },
+  {
+    "method": "OpTI-BFM (TS)",
+    "run_id": "ft1050",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_ts_z_walker_actuator_high_mild_ft1050/out/optibfm_ts_z_walker_actuator_high_mild_ft1050/models/run_best.pt",
+    "selected_step": 80000
+  },
+  {
+    "method": "OpTI-BFM (TS)",
+    "run_id": "ft1050",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_ts_z_walker_actuator_high_mild_ft1050/out/optibfm_ts_z_walker_actuator_high_mild_ft1050/models/flip_best.pt",
+    "selected_step": 40000
+  },
+  {
+    "method": "OpTI-BFM (TS)",
+    "run_id": "ft1060",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_ts_z_walker_actuator_high_mild_ft1060/out/optibfm_ts_z_walker_actuator_high_mild_ft1060/models/stand_best.pt",
+    "selected_step": 0
+  },
+  {
+    "method": "OpTI-BFM (TS)",
+    "run_id": "ft1060",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_ts_z_walker_actuator_high_mild_ft1060/out/optibfm_ts_z_walker_actuator_high_mild_ft1060/models/walk_best.pt",
+    "selected_step": 0
+  },
+  {
+    "method": "OpTI-BFM (TS)",
+    "run_id": "ft1060",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_ts_z_walker_actuator_high_mild_ft1060/out/optibfm_ts_z_walker_actuator_high_mild_ft1060/models/run_best.pt",
+    "selected_step": 360000
+  },
+  {
+    "method": "OpTI-BFM (TS)",
+    "run_id": "ft1060",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_ts_z_walker_actuator_high_mild_ft1060/out/optibfm_ts_z_walker_actuator_high_mild_ft1060/models/flip_best.pt",
+    "selected_step": 40000
+  },
+  {
+    "method": "OpTI-BFM (TS)",
+    "run_id": "ft1070",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_ts_z_walker_actuator_high_mild_ft1070/out/optibfm_ts_z_walker_actuator_high_mild_ft1070/models/stand_best.pt",
+    "selected_step": 0
+  },
+  {
+    "method": "OpTI-BFM (TS)",
+    "run_id": "ft1070",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_ts_z_walker_actuator_high_mild_ft1070/out/optibfm_ts_z_walker_actuator_high_mild_ft1070/models/walk_best.pt",
+    "selected_step": 0
+  },
+  {
+    "method": "OpTI-BFM (TS)",
+    "run_id": "ft1070",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_ts_z_walker_actuator_high_mild_ft1070/out/optibfm_ts_z_walker_actuator_high_mild_ft1070/models/run_best.pt",
+    "selected_step": 80000
+  },
+  {
+    "method": "OpTI-BFM (TS)",
+    "run_id": "ft1070",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_ts_z_walker_actuator_high_mild_ft1070/out/optibfm_ts_z_walker_actuator_high_mild_ft1070/models/flip_best.pt",
+    "selected_step": 640000
+  },
+  {
+    "method": "OpTI-BFM (TS)",
+    "run_id": "ft1080",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_ts_z_walker_actuator_high_mild_ft1080/out/optibfm_ts_z_walker_actuator_high_mild_ft1080/models/stand_best.pt",
+    "selected_step": 0
+  },
+  {
+    "method": "OpTI-BFM (TS)",
+    "run_id": "ft1080",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_ts_z_walker_actuator_high_mild_ft1080/out/optibfm_ts_z_walker_actuator_high_mild_ft1080/models/walk_best.pt",
+    "selected_step": 0
+  },
+  {
+    "method": "OpTI-BFM (TS)",
+    "run_id": "ft1080",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_ts_z_walker_actuator_high_mild_ft1080/out/optibfm_ts_z_walker_actuator_high_mild_ft1080/models/run_best.pt",
+    "selected_step": 560000
+  },
+  {
+    "method": "OpTI-BFM (TS)",
+    "run_id": "ft1080",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_ts_z_walker_actuator_high_mild_ft1080/out/optibfm_ts_z_walker_actuator_high_mild_ft1080/models/flip_best.pt",
+    "selected_step": 200000
+  },
+  {
+    "method": "OpTI-BFM (TS)",
+    "run_id": "ft1090",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_ts_z_walker_actuator_high_mild_ft1090/out/optibfm_ts_z_walker_actuator_high_mild_ft1090/models/stand_best.pt",
+    "selected_step": 0
+  },
+  {
+    "method": "OpTI-BFM (TS)",
+    "run_id": "ft1090",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_ts_z_walker_actuator_high_mild_ft1090/out/optibfm_ts_z_walker_actuator_high_mild_ft1090/models/walk_best.pt",
+    "selected_step": 0
+  },
+  {
+    "method": "OpTI-BFM (TS)",
+    "run_id": "ft1090",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_ts_z_walker_actuator_high_mild_ft1090/out/optibfm_ts_z_walker_actuator_high_mild_ft1090/models/run_best.pt",
+    "selected_step": 520000
+  },
+  {
+    "method": "OpTI-BFM (TS)",
+    "run_id": "ft1090",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_ts_z_walker_actuator_high_mild_ft1090/out/optibfm_ts_z_walker_actuator_high_mild_ft1090/models/flip_best.pt",
+    "selected_step": 280000
+  }
+]

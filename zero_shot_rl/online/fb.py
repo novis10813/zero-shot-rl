@@ -6,14 +6,18 @@ Rupf et al. (arXiv 2510.20264) appendix D.1: F(s, a, z) are the successor featur
 
 over the training states D. A task vector w (reward r(s) = phi(s)^T w) selects the policy at
 the latent sqrt(d) w / |w|, the sphere FB is trained on; psi(s, w) = F(s, pi(s, w), w) with
-the deterministic action of zero_shot_rl.env.walker.policy, one row per F head.
+from the deterministic actor-mean policy, one row per F head.
 """
 
 import math
 
 import torch
 
-from zero_shot_rl.env.walker import policy
+
+def deterministic_policy(agent, obs, z):
+    """Deterministic action: clipped actor mean."""
+    action, _ = agent.actor(obs, z, 0.2, sample=False)
+    return action.clamp(-1.0, 1.0)
 
 
 class FBModel:
@@ -36,7 +40,7 @@ class FBModel:
     @torch.no_grad()
     def policy(self, obs, w):
         """obs [n, d_s], w [n, d] -> deterministic action [n, d_a]."""
-        return policy(self.agent, obs, self.unit(w))
+        return deterministic_policy(self.agent, obs, self.unit(w))
 
     @torch.no_grad()
     def psi(self, obs, w):
@@ -45,7 +49,7 @@ class FBModel:
         o = obs.unsqueeze(1).expand(n, m, obs.shape[1]).reshape(n * m, -1)
         z = self.unit(w.reshape(n * m, d))
         heads = self.agent.FB.forward_representation(
-            observation=o, action=policy(self.agent, o, z), z=z
+            observation=o, action=deterministic_policy(self.agent, o, z), z=z
         )
         return torch.stack(heads, 1).reshape(n, m, len(heads), d)
 

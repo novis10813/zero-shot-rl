@@ -1,0 +1,5 @@
+task,anchor,lam,cos,num_g,num_n,degenerate_rewards,target_unreachable,not_converged
+stand,z_r,1.6924491340933645,0.9501410722732544,500,9500,False,False,False
+walk,z_r,1.2634629176544685,0.9506097435951233,500,9500,False,False,False
+run,z_r,1.5124725453106234,0.9500001072883606,500,9500,False,False,False
+flip,z_r,1.5820446994869037,0.9506490230560303,500,9500,False,False,False

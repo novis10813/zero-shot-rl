@@ -1,0 +1,26 @@
+[
+  {
+    "method": "Soft FB",
+    "run_id": "single",
+    "task": "reach_top_left",
+    "source_type": "zr"
+  },
+  {
+    "method": "Soft FB",
+    "run_id": "single",
+    "task": "reach_top_right",
+    "source_type": "zr"
+  },
+  {
+    "method": "Soft FB",
+    "run_id": "single",
+    "task": "reach_bottom_left",
+    "source_type": "zr"
+  },
+  {
+    "method": "Soft FB",
+    "run_id": "single",
+    "task": "reach_bottom_right",
+    "source_type": "zr"
+  }
+]

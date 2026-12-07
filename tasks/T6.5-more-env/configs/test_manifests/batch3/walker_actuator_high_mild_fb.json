@@ -1,0 +1,98 @@
+[
+  {
+    "method": "OpTI-BFM (UCB)",
+    "run_id": "ft1070",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/zero-shot-rl-329_idlab1/models/stand_best.pt",
+    "selected_step": 0
+  },
+  {
+    "method": "OpTI-BFM (UCB)",
+    "run_id": "ft1070",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/zero-shot-rl-329_idlab1/models/walk_best.pt",
+    "selected_step": 0
+  },
+  {
+    "method": "OpTI-BFM (UCB)",
+    "run_id": "ft1070",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/zero-shot-rl-329_idlab1/models/run_best.pt",
+    "selected_step": 640000
+  },
+  {
+    "method": "OpTI-BFM (UCB)",
+    "run_id": "ft1070",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/zero-shot-rl-329_idlab1/models/flip_best.pt",
+    "selected_step": 320000
+  },
+  {
+    "method": "OpTI-BFM (UCB)",
+    "run_id": "ft1080",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/zero-shot-rl-330_idlab1/models/stand_best.pt",
+    "selected_step": 0
+  },
+  {
+    "method": "OpTI-BFM (UCB)",
+    "run_id": "ft1080",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/zero-shot-rl-330_idlab1/models/walk_best.pt",
+    "selected_step": 0
+  },
+  {
+    "method": "OpTI-BFM (UCB)",
+    "run_id": "ft1080",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/zero-shot-rl-330_idlab1/models/run_best.pt",
+    "selected_step": 280000
+  },
+  {
+    "method": "OpTI-BFM (UCB)",
+    "run_id": "ft1080",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/zero-shot-rl-330_idlab1/models/flip_best.pt",
+    "selected_step": 680000
+  },
+  {
+    "method": "OpTI-BFM (UCB)",
+    "run_id": "ft1090",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/zero-shot-rl-331_idlab1/models/stand_best.pt",
+    "selected_step": 0
+  },
+  {
+    "method": "OpTI-BFM (UCB)",
+    "run_id": "ft1090",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/zero-shot-rl-331_idlab1/models/walk_best.pt",
+    "selected_step": 0
+  },
+  {
+    "method": "OpTI-BFM (UCB)",
+    "run_id": "ft1090",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/zero-shot-rl-331_idlab1/models/run_best.pt",
+    "selected_step": 280000
+  },
+  {
+    "method": "OpTI-BFM (UCB)",
+    "run_id": "ft1090",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/zero-shot-rl-331_idlab1/models/flip_best.pt",
+    "selected_step": 520000
+  }
+]

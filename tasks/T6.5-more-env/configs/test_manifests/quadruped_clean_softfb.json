@@ -1,0 +1,26 @@
+[
+  {
+    "method": "Soft FB",
+    "run_id": "single",
+    "task": "stand",
+    "source_type": "zr"
+  },
+  {
+    "method": "Soft FB",
+    "run_id": "single",
+    "task": "jump",
+    "source_type": "zr"
+  },
+  {
+    "method": "Soft FB",
+    "run_id": "single",
+    "task": "roll",
+    "source_type": "zr"
+  },
+  {
+    "method": "Soft FB",
+    "run_id": "single",
+    "task": "roll_fast",
+    "source_type": "zr"
+  }
+]

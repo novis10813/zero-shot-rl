@@ -1,0 +1,50 @@
+# Frozen Soft FB (z_r) evaluation runs on Walker OOD shifts (idlab1 GPU0, 20 eval envs seeds 5..24).
+# Copied from eval_softfb_zr.yaml (Walker entry), adding --dynamics <ood>.yaml for each of the 4 Walker OOD shifts.
+
+on: idlab1
+gpu_indices: [0]
+
+runs:
+  - domain: walker
+    shift: friction_mild
+    vram: 10G
+    checkpoint: $HOME/zsrl-artifacts/T6.5-more-env/softfb/walker_s4_580000.pt
+    dicos_checkpoint: /ceph/sharedfs/work/IDLAB/zhizhongz895253/zsrl-t65/runs/soft_fb_walker_s4/agents/soft_fb/saved_models/local-run-Y-11-30-10-04-00/580000.pt
+    dataset_path: $HOME/zsrl-datasets/walker/rnd/dataset.npz
+    config: tasks/T6.5-more-env/configs/softfb_zr_walker.yaml
+    dynamics: tasks/T3.2-ood-robustness/configs/friction_mild.yaml
+    out_dir: out/softfb_zr_walker_friction_mild
+    command: OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 PYTHONPATH=. MUJOCO_GL=egl uv run python -m zero_shot_rl.finetune.anfis_z --config tasks/T6.5-more-env/configs/softfb_zr_walker.yaml --checkpoint $HOME/zsrl-artifacts/T6.5-more-env/softfb/walker_s4_580000.pt --dataset_path $HOME/zsrl-datasets/walker/rnd/dataset.npz --dynamics tasks/T3.2-ood-robustness/configs/friction_mild.yaml --eval_zr_only --device cuda --out_dir out/softfb_zr_walker_friction_mild
+
+  - domain: walker
+    shift: friction_high_mild
+    vram: 10G
+    checkpoint: $HOME/zsrl-artifacts/T6.5-more-env/softfb/walker_s4_580000.pt
+    dicos_checkpoint: /ceph/sharedfs/work/IDLAB/zhizhongz895253/zsrl-t65/runs/soft_fb_walker_s4/agents/soft_fb/saved_models/local-run-Y-11-30-10-04-00/580000.pt
+    dataset_path: $HOME/zsrl-datasets/walker/rnd/dataset.npz
+    config: tasks/T6.5-more-env/configs/softfb_zr_walker.yaml
+    dynamics: tasks/T4.1.2-dynamic-shift-detection/configs/friction_high_mild.yaml
+    out_dir: out/softfb_zr_walker_friction_high_mild
+    command: OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 PYTHONPATH=. MUJOCO_GL=egl uv run python -m zero_shot_rl.finetune.anfis_z --config tasks/T6.5-more-env/configs/softfb_zr_walker.yaml --checkpoint $HOME/zsrl-artifacts/T6.5-more-env/softfb/walker_s4_580000.pt --dataset_path $HOME/zsrl-datasets/walker/rnd/dataset.npz --dynamics tasks/T4.1.2-dynamic-shift-detection/configs/friction_high_mild.yaml --eval_zr_only --device cuda --out_dir out/softfb_zr_walker_friction_high_mild
+
+  - domain: walker
+    shift: actuator_mild
+    vram: 10G
+    checkpoint: $HOME/zsrl-artifacts/T6.5-more-env/softfb/walker_s4_580000.pt
+    dicos_checkpoint: /ceph/sharedfs/work/IDLAB/zhizhongz895253/zsrl-t65/runs/soft_fb_walker_s4/agents/soft_fb/saved_models/local-run-Y-11-30-10-04-00/580000.pt
+    dataset_path: $HOME/zsrl-datasets/walker/rnd/dataset.npz
+    config: tasks/T6.5-more-env/configs/softfb_zr_walker.yaml
+    dynamics: tasks/T3.2-ood-robustness/configs/actuator_mild.yaml
+    out_dir: out/softfb_zr_walker_actuator_mild
+    command: OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 PYTHONPATH=. MUJOCO_GL=egl uv run python -m zero_shot_rl.finetune.anfis_z --config tasks/T6.5-more-env/configs/softfb_zr_walker.yaml --checkpoint $HOME/zsrl-artifacts/T6.5-more-env/softfb/walker_s4_580000.pt --dataset_path $HOME/zsrl-datasets/walker/rnd/dataset.npz --dynamics tasks/T3.2-ood-robustness/configs/actuator_mild.yaml --eval_zr_only --device cuda --out_dir out/softfb_zr_walker_actuator_mild
+
+  - domain: walker
+    shift: actuator_high_mild
+    vram: 10G
+    checkpoint: $HOME/zsrl-artifacts/T6.5-more-env/softfb/walker_s4_580000.pt
+    dicos_checkpoint: /ceph/sharedfs/work/IDLAB/zhizhongz895253/zsrl-t65/runs/soft_fb_walker_s4/agents/soft_fb/saved_models/local-run-Y-11-30-10-04-00/580000.pt
+    dataset_path: $HOME/zsrl-datasets/walker/rnd/dataset.npz
+    config: tasks/T6.5-more-env/configs/softfb_zr_walker.yaml
+    dynamics: tasks/T4.1.2-dynamic-shift-detection/configs/actuator_high_mild.yaml
+    out_dir: out/softfb_zr_walker_actuator_high_mild
+    command: OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 PYTHONPATH=. MUJOCO_GL=egl uv run python -m zero_shot_rl.finetune.anfis_z --config tasks/T6.5-more-env/configs/softfb_zr_walker.yaml --checkpoint $HOME/zsrl-artifacts/T6.5-more-env/softfb/walker_s4_580000.pt --dataset_path $HOME/zsrl-datasets/walker/rnd/dataset.npz --dynamics tasks/T4.1.2-dynamic-shift-detection/configs/actuator_high_mild.yaml --eval_zr_only --device cuda --out_dir out/softfb_zr_walker_actuator_high_mild

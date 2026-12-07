@@ -1,0 +1,34 @@
+[
+  {
+    "method": "ReLA",
+    "run_id": "ft1020",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/dicos-zsrl-t65/runs/rela_z_quadruped_clean_ft1020/out/rela_z_quadruped_clean_ft1020/models/stand_best.pt",
+    "selected_step": 0
+  },
+  {
+    "method": "ReLA",
+    "run_id": "ft1020",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/dicos-zsrl-t65/runs/rela_z_quadruped_clean_ft1020/out/rela_z_quadruped_clean_ft1020/models/jump_best.pt",
+    "selected_step": 0
+  },
+  {
+    "method": "ReLA",
+    "run_id": "ft1020",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/dicos-zsrl-t65/runs/rela_z_quadruped_clean_ft1020/out/rela_z_quadruped_clean_ft1020/models/roll_best.pt",
+    "selected_step": 0
+  },
+  {
+    "method": "ReLA",
+    "run_id": "ft1020",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/dicos-zsrl-t65/runs/rela_z_quadruped_clean_ft1020/out/rela_z_quadruped_clean_ft1020/models/roll_fast_best.pt",
+    "selected_step": 0
+  }
+]

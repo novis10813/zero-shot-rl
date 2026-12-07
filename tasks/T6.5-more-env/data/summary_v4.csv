@@ -1,0 +1,50 @@
+method,column,iqm,n_seeds,cell
+Frozen FB,walker / clean,410.4784697756919,,410.5
+Soft FB,walker / clean,407.47728800000004,,407.5
+BLS,walker / clean,275.27687924569165,,275.3
+OpTI-BFM (UCB),walker / clean,339.32193605,10.0,339.3
+OpTI-BFM (TS),walker / clean,364.4955096,10.0,364.5
+ReLA,walker / clean,,,
+LoLA,walker / clean,,,
+Frozen FB,walker / friction_mild,245.6441855,,245.6
+Soft FB,walker / friction_mild,,,
+BLS,walker / friction_mild,197.06949319649937,,197.1
+OpTI-BFM (UCB),walker / friction_mild,,1.0,-
+OpTI-BFM (TS),walker / friction_mild,,,
+ReLA,walker / friction_mild,677.38239335,10.0,677.4
+LoLA,walker / friction_mild,553.07831215,10.0,553.1
+Frozen FB,walker / friction_high_mild,324.088866,,324.1
+Soft FB,walker / friction_high_mild,,,
+BLS,walker / friction_high_mild,251.23651515781134,,251.2
+OpTI-BFM (UCB),walker / friction_high_mild,,8.0,-
+OpTI-BFM (TS),walker / friction_high_mild,,,
+ReLA,walker / friction_high_mild,686.8808173,10.0,686.9
+LoLA,walker / friction_high_mild,604.7241021,10.0,604.7
+Frozen FB,walker / actuator_mild,190.47656999999998,,190.5
+Soft FB,walker / actuator_mild,,,
+BLS,walker / actuator_mild,143.75637003169237,,143.8
+OpTI-BFM (UCB),walker / actuator_mild,181.84999915,10.0,181.8
+OpTI-BFM (TS),walker / actuator_mild,,,
+ReLA,walker / actuator_mild,651.4889906999999,10.0,651.5
+LoLA,walker / actuator_mild,514.2212492,10.0,514.2
+Frozen FB,quadruped / clean,697.59023,,697.6
+Soft FB,quadruped / clean,344.9356425,,344.9
+BLS,quadruped / clean,539.0328782466194,,539.0
+OpTI-BFM (UCB),quadruped / clean,748.9354536500001,10.0,748.9
+OpTI-BFM (TS),quadruped / clean,721.68165475,10.0,721.7
+ReLA,quadruped / clean,,2.0,-
+LoLA,quadruped / clean,768.8318347500001,10.0,768.8
+Frozen FB,point_mass_maze / clean,0.0246085,,0.0
+Soft FB,point_mass_maze / clean,37.6928355,,37.7
+BLS,point_mass_maze / clean,1.8113650514716665e-119,,0.0
+OpTI-BFM (UCB),point_mass_maze / clean,1.0211242999999999,10.0,1.0
+OpTI-BFM (TS),point_mass_maze / clean,0.0503855,10.0,0.1
+ReLA,point_mass_maze / clean,14.981967500000001,10.0,15.0
+LoLA,point_mass_maze / clean,463.07942894999996,10.0,463.1
+Frozen FB,point_mass_maze / clean (z_goal),125.44462125773956,,125.4
+Soft FB,point_mass_maze / clean (z_goal),,,
+BLS,point_mass_maze / clean (z_goal),2.853781898549375,,2.9
+OpTI-BFM (UCB),point_mass_maze / clean (z_goal),,,
+OpTI-BFM (TS),point_mass_maze / clean (z_goal),,,
+ReLA,point_mass_maze / clean (z_goal),,,
+LoLA,point_mass_maze / clean (z_goal),,,
