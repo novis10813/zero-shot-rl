@@ -1,0 +1,42 @@
+algo: lola
+anfis_config: ../../anfis/walker.yaml
+budget:
+  eval_every_env_steps: 40000
+  max_env_steps: 800000
+eval:
+  eval_episodes: 20
+  eval_seed_start: 5
+  tasks: null
+lola:
+  bootstrap: true
+  buffer_size: 100000
+  discount: 0.98
+  fb_q_head: min
+  grad_clip: 1.0
+  horizon: 100
+  init_sigma: 0.5
+  init_state_prob: 0.2
+  learn_std: true
+  lr: 0.003
+  max_sigma: 2.0
+  min_sigma: 0.01
+  normalize_advantages: false
+  num_latents: 5
+  num_start_states: 2
+  param_scope: all
+  seed: 1000
+  std_lr: 0.05
+  train_seed_offset: 100000
+  weight_decay: 0.0
+param: anfis
+reference:
+  dataset_transitions: 100000
+  discount: 0.98
+  seed: 42
+  z_inference_steps: 10000
+warmstart:
+  enabled: true
+  lr: 0.01
+  steps: 500
+  weight_decay: 0.0
+zero_shot_init: true
