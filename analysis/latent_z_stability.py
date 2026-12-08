@@ -1263,24 +1263,45 @@ def _plot_variance_decomposition(
         x = np.arange(len(labels))
         width = 0.38
 
-        ax.bar(x - width / 2, sigma_z, width, label=r"Between-$z$ std ($\hat{\sigma}_z$)", color="#2b6cb0")
-        ax.bar(x + width / 2, sigma_e, width, label=r"Within-$z$ std ($\hat{\sigma}_e$)", color="#ed8936")
+        ax.bar(
+            x - width / 2,
+            sigma_z,
+            width,
+            label=r"Across different $z$ — method/seed variance ($\hat{\sigma}_z$)",
+            color="#2b6cb0",
+        )
+        ax.bar(
+            x + width / 2,
+            sigma_e,
+            width,
+            label=r"Within same $z$ — rollout noise across env seeds ($\hat{\sigma}_e$)",
+            color="#ed8936",
+        )
 
         # Separate Secondary (Backbone Reference) visually if present.
         sec_indices = [i for i, r in enumerate(sub) if r["group"] == GROUP_SECONDARY_BACKBONE]
         if sec_indices and sec_indices[0] > 0:
             ax.axvline(sec_indices[0] - 0.5, color="#4a5568", linestyle="--", linewidth=1.1)
 
-        ax.set_title(f"{dom} (clean)", fontsize=11, fontweight="bold")
+        ax.set_title(f"{dom}", fontsize=11, fontweight="bold")
         ax.set_xticks(x)
         ax.set_xticklabels(labels, rotation=38, ha="right", fontsize=8.5)
         ax.set_ylabel("Return Std (Domain Mean)" if idx == 0 else "")
         ax.grid(axis="y", linestyle=":", alpha=0.5)
-        if idx == 0:
-            ax.legend(frameon=True, fontsize=8.5, loc="upper right")
 
+    handles, legend_labels = axes[0, 0].get_legend_handles_labels()
     fig.suptitle("Stage A Variance Decomposition: Between-z vs. Within-z Return Std", fontsize=12, y=0.99)
-    fig.tight_layout()
+    if handles:
+        fig.legend(
+            handles,
+            legend_labels,
+            loc="upper center",
+            ncol=2,
+            frameon=True,
+            fontsize=9.0,
+            bbox_to_anchor=(0.5, 0.94),
+        )
+    fig.tight_layout(rect=[0, 0, 1, 0.88])
     out_path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(out_path, dpi=160, bbox_inches="tight")
     plt.close(fig)

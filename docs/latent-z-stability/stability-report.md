@@ -57,6 +57,8 @@ All 9 arms completed 100% of planned evaluations (`10` latents $\times$ `20` hel
 
 ![Stage A Variance Decomposition](figures/variance_decomposition.png)
 
+*Figure 1: Blue bars ($\hat{\sigma}_z$) measure how much mean return varies across 10 independently produced latent vectors $z$ (data-subsample or finetune-seed variance), while orange bars ($\hat{\sigma}_e$) measure rollout noise across the 20 held-out environment seeds for the same fixed $z$; lower is better for both. The vertical dashed line separates the Frozen-FB primary arms (left) from the `Soft FB (z_r)` backbone reference (right).*
+
 ![Stage A Per-Latent Return Spread](figures/per_z_return_spread.png)
 
 ### 2.1 Domain-Level Summary (Mean Across Tasks)
