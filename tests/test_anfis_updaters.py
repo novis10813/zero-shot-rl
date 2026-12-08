@@ -939,5 +939,72 @@ class TestLolaStageAPrereqs(unittest.TestCase):
         self.assertLess(tnorm["ls_residual"], 1e-10)
         self.assertGreater(tnorm["theta_norm"], 0.0)
 
+    def test_stage_a_svd_markdown_formatters(self):
+        from analysis.lola_anfis_stage_a_svd import (
+            _format_conditioning_md,
+            _format_rollout_md,
+            conditioning_stats,
+        )
+
+        rng = np.random.default_rng(7)
+        d_z, n_cols = 8, 20
+        z_dict = rng.standard_normal((d_z, n_cols))
+        z_task = rng.standard_normal(d_z)
+        z_task = z_task * (math.sqrt(d_z) / np.linalg.norm(z_task))
+        cond = conditioning_stats(z_dict, {"stand": z_task}, ks=(2, 5, 8))
+        cond.pop("_u_raw")
+
+        cond_summary = {
+            "ks": [2, 5, 8],
+            "conditioning": cond,
+            "step0_parity": {
+                "stand": {
+                    "ls_z_err": 1e-6,
+                    "warmstart_z_err": 1e-2,
+                    "warmstart_cos": 0.999,
+                    "theta_norm": 12.34,
+                }
+            },
+            "t65_projections": {
+                "lola": {
+                    "stand": {
+                        "num_seeds": 2,
+                        "theta_norm_mean": 15.0,
+                        "theta_norm_std": 1.2,
+                        "energy_z_mean": {"2": 0.4, "5": 0.8, "8": 1.0},
+                        "energy_dz_mean": {"2": 0.2, "5": 0.6, "8": 1.0},
+                    }
+                }
+            },
+        }
+        cond_md = _format_conditioning_md(cond_summary)
+        self.assertIn("8 x 20", cond_md)
+        self.assertIn("`stand`", cond_md)
+        self.assertIn("`lola`", cond_md)
+
+        rollout_summary = {
+            "ks": [2, 5],
+            "baseline_zr_iqm": {"stand": 500.0},
+            "rollouts": {
+                "lola": {
+                    "stand": {
+                        "svd_iqm_mean": {"2": 400.0, "5": 750.0},
+                        "rand_iqm_mean": {"2": 200.0, "5": 550.0},
+                    }
+                }
+            },
+            "anfis_projections": {
+                "anfis_run_0": {
+                    "stand": {
+                        "theta_norm": 22.5,
+                        "energy_z": {"2": 0.5, "5": 0.9},
+                    }
+                }
+            },
+        }
+        rollout_md = _format_rollout_md(rollout_summary)
+        self.assertIn("`lola`", rollout_md)
+        self.assertIn("`anfis_run_0`", rollout_md)
+
 if __name__ == "__main__":
     unittest.main()

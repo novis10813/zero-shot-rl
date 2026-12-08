@@ -259,43 +259,43 @@ def _format_conditioning_md(summary: Dict[str, Any]) -> str:
         "",
         "## 1. Z_dict Conditioning",
         "",
-        f"- Shape: `{cond[shape][0]} x {cond[shape][1]}`",
-        f"- Raw $\\kappa(\\mathbf{{Z}}_{{\\text{{dict}}}})$: **{cond[raw][condition_number]:.2f}** "
-        f"(rank={cond[raw][numeric_rank]}, eff_rank={cond[raw][effective_rank]:.2f})",
-        f"- Column-normalized $\\kappa(\\tilde{{\\mathbf{{Z}}}}_{{\\text{{dict}}}})$: "
-        f"**{cond[column_normalized][condition_number]:.2f}** "
-        f"(rank={cond[column_normalized][numeric_rank]}, "
-        f"eff_rank={cond[column_normalized][effective_rank]:.2f})",
+        f"- Shape: `{cond['shape'][0]} x {cond['shape'][1]}`",
+        f"- Raw $\kappa(\mathbf{{Z}}_{{\text{{dict}}}})$: **{cond['raw']['condition_number']:.2f}** "
+        f"(rank={cond['raw']['numeric_rank']}, eff_rank={cond['raw']['effective_rank']:.2f})",
+        f"- Column-normalized $\kappa(\tilde{{\mathbf{{Z}}}}_{{\text{{dict}}}})$: "
+        f"**{cond['column_normalized']['condition_number']:.2f}** "
+        f"(rank={cond['column_normalized']['numeric_rank']}, "
+        f"eff_rank={cond['column_normalized']['effective_rank']:.2f})",
         "",
         "### Tangent-Space Column-Normalized Conditioning & Step-0 Parity",
         "",
-        "| Task | Tangent $\\kappa$ | Tangent $\\sigma_{\\min}$ | LS $\\|z - z_r\\|_2$ | "
-        "WS $\\|z - z_r\\|_2$ | WS $\\cos(z, z_r)$ | Scale-fixed $\\|\\theta_r\\|_2$ |",
+        "| Task | Tangent $\kappa$ | Tangent $\sigma_{\min}$ | LS $\|z - z_r\|_2$ | "
+        "WS $\|z - z_r\|_2$ | WS $\cos(z, z_r)$ | Scale-fixed $\|\theta_r\|_2$ |",
         "|---|---:|---:|---:|---:|---:|---:|",
     ]
     for task, tstat in cond["tangent_column_normalized"].items():
         pstat = summary["step0_parity"][task]
-        ws_err = f"{pstat[warmstart_z_err]:.4e}" if "warmstart_z_err" in pstat else "—"
-        ws_cos = f"{pstat[warmstart_cos]:.6f}" if "warmstart_cos" in pstat else "—"
+        ws_err = f"{pstat['warmstart_z_err']:.4e}" if "warmstart_z_err" in pstat else "—"
+        ws_cos = f"{pstat['warmstart_cos']:.6f}" if "warmstart_cos" in pstat else "—"
         lines.append(
-            f"| `{task}` | {tstat[condition_number]:.2f} | {tstat[sigma_min]:.4e} | "
-            f"{pstat[ls_z_err]:.3e} | {ws_err} | {ws_cos} | {pstat[theta_norm]:.2f} |"
+            f"| `{task}` | {tstat['condition_number']:.2f} | {tstat['sigma_min']:.4e} | "
+            f"{pstat['ls_z_err']:.3e} | {ws_err} | {ws_cos} | {pstat['theta_norm']:.2f} |"
         )
 
     lines.extend(["", "## 2. T6.5 Clean Endpoint Projections onto Z_dict SVD Basis", ""])
     k_headers = " | ".join(f"E(z*, k={k})" for k in ks)
     dk_headers = " | ".join(f"E(dz, k={k})" for k in ks)
-    lines.append(f"| Method | Task | Seeds | Scale-fixed $\\|\\theta^*\\|_2$ | {k_headers} | {dk_headers} |")
+    lines.append(f"| Method | Task | Seeds | Scale-fixed $\|\theta^*\|_2$ | {k_headers} | {dk_headers} |")
     lines.append("|---|---|---:|---:|" + "---:|" * (2 * len(ks)))
     for method, by_task in summary["t65_projections"].items():
         for task, stats in by_task.items():
             if stats["num_seeds"] == 0:
                 continue
-            ez = " | ".join(f"{stats[energy_z_mean][str(k)]:.3f}" for k in ks)
-            edz = " | ".join(f"{stats[energy_dz_mean][str(k)]:.3f}" for k in ks)
+            ez = " | ".join(f"{stats['energy_z_mean'][str(k)]:.3f}" for k in ks)
+            edz = " | ".join(f"{stats['energy_dz_mean'][str(k)]:.3f}" for k in ks)
             lines.append(
-                f"| `{method}` | `{task}` | {stats[num_seeds]} | "
-                f"{stats[theta_norm_mean]:.2f} ± {stats[theta_norm_std]:.2f} | {ez} | {edz} |"
+                f"| `{method}` | `{task}` | {stats['num_seeds']} | "
+                f"{stats['theta_norm_mean']:.2f} ± {stats['theta_norm_std']:.2f} | {ez} | {edz} |"
             )
     lines.append("")
     return "\n".join(lines)
@@ -316,22 +316,22 @@ def _format_rollout_md(summary: Dict[str, Any]) -> str:
     for method, by_task in summary["rollouts"].items():
         for task, stats in by_task.items():
             base = summary["baseline_zr_iqm"][task]
-            svd_cols = " | ".join(f"{stats[svd_iqm_mean][str(k)]:.1f}" for k in ks)
-            rnd_cols = " | ".join(f"{stats[rand_iqm_mean][str(k)]:.1f}" for k in ks)
+            svd_cols = " | ".join(f"{stats['svd_iqm_mean'][str(k)]:.1f}" for k in ks)
+            rnd_cols = " | ".join(f"{stats['rand_iqm_mean'][str(k)]:.1f}" for k in ks)
             lines.append(f"| `{method}` | `{task}` | {base:.1f} | {svd_cols} | {rnd_cols} |")
 
     if summary.get("anfis_projections"):
         lines.extend(["", "## Finished ANFIS Endpoint Projections", ""])
         lines.append(
-            "| Run | Task | Scale-fixed $\\|\\theta^*\\|_2$ | "
+            "| Run | Task | Scale-fixed $\|\theta^*\|_2$ | "
             + " | ".join(f"E(z, k={k})" for k in ks)
             + " |"
         )
         lines.append("|---|---|---:|" + "---:|" * len(ks))
         for run_name, by_task in summary["anfis_projections"].items():
             for task, pstat in by_task.items():
-                ez = " | ".join(f"{pstat[energy_z][str(k)]:.3f}" for k in ks)
-                lines.append(f"| `{run_name}` | `{task}` | {pstat[theta_norm]:.2f} | {ez} |")
+                ez = " | ".join(f"{pstat['energy_z'][str(k)]:.3f}" for k in ks)
+                lines.append(f"| `{run_name}` | `{task}` | {pstat['theta_norm']:.2f} | {ez} |")
     lines.append("")
     return "\n".join(lines)
 
