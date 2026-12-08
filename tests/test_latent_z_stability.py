@@ -389,5 +389,105 @@ class TestTasksFilterAndMergeRoundtrip(unittest.TestCase):
             self.assertTrue((summary / "per_z_return_spread.png").exists())
 
 
+
+    def test_merge_heterogeneous_latent_dims_and_legacy_single_z_compat(self) -> None:
+        rng = np.random.default_rng(29)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            shard_walker = root / "shard_walker_d50"
+            shard_maze = root / "shard_maze_d100"
+            merged = root / "merged"
+            summary = root / "summary"
+
+            eval_seeds = list(range(25, 31))
+
+            def _write_legacy_shard(shard_dir: Path, domain: str, task: str, dz: int) -> None:
+                shard_dir.mkdir(parents=True, exist_ok=True)
+                rows = []
+                z_list = []
+                idx_entries = []
+                b_ref = rng.standard_normal((150, dz))
+                base = rng.standard_normal(dz)
+                lids = [f"ref{i}" for i in range(4)]
+                for i, lid in enumerate(lids):
+                    z_vec = (base + 0.05 * rng.standard_normal(dz)).astype(np.float32)
+                    z_list.append(z_vec)
+                    # Intentionally write legacy format (single "Z" array, no "array_key")
+                    idx_entries.append(
+                        {
+                            "domain": domain,
+                            "group": lzs.GROUP_PRIMARY_OFFLINE,
+                            "method": "Frozen FB (z_r)",
+                            "task": task,
+                            "latent_id": lid,
+                            "row_index": i,
+                        }
+                    )
+                    for s in eval_seeds:
+                        rows.append(
+                            {
+                                "domain": domain,
+                                "group": lzs.GROUP_PRIMARY_OFFLINE,
+                                "method": "Frozen FB (z_r)",
+                                "task": task,
+                                "latent_id": lid,
+                                "eval_seed": s,
+                                "episode_return": 300.0 + 15.0 * i + float(rng.normal(0.0, 2.0)),
+                            }
+                        )
+                cinfo = lzs.implied_reward_correlation(b_ref, np.stack(z_list, axis=0))
+                corr = {
+                    f"{domain}|{lzs.GROUP_PRIMARY_OFFLINE}|Frozen FB (z_r)|{task}": {
+                        "domain": domain,
+                        "group": lzs.GROUP_PRIMARY_OFFLINE,
+                        "method": "Frozen FB (z_r)",
+                        "task": task,
+                        "latent_ids": lids,
+                        "mean_offdiag_corr": cinfo["mean_offdiag_corr"],
+                        "corr_matrix": cinfo["corr_matrix"].tolist(),
+                    }
+                }
+                lzs.atomic_write_csv(shard_dir / "eval_episodes.csv", lzs.EVAL_EPISODE_FIELDS, rows)
+                np.savez(shard_dir / "latents.npz", Z=np.stack(z_list, axis=0))
+                lzs.atomic_write_text(shard_dir / "latents_index.json", json.dumps(idx_entries, indent=2))
+                lzs.atomic_write_text(shard_dir / "implied_rewards_corr.json", json.dumps(corr, indent=2))
+                lzs.atomic_write_text(
+                    shard_dir / "metadata.json",
+                    json.dumps({"domains": [domain], "tasks": [task]}, indent=2),
+                )
+
+            _write_legacy_shard(shard_walker, "walker", "stand", dz=50)
+            _write_legacy_shard(shard_maze, "point_mass_maze", "reach_top_left", dz=100)
+
+            lzs.main(
+                [
+                    "--mode",
+                    "merge",
+                    "--in-dirs",
+                    str(shard_walker),
+                    str(shard_maze),
+                    "--out-dir",
+                    str(merged),
+                ]
+            )
+
+            loaded = lzs.load_latents_bundle(merged)
+            self.assertEqual(len(loaded), 8)
+            self.assertEqual(loaded[("walker", lzs.GROUP_PRIMARY_OFFLINE, "Frozen FB (z_r)", "stand", "ref0")].shape, (50,))
+            self.assertEqual(
+                loaded[("point_mass_maze", lzs.GROUP_PRIMARY_OFFLINE, "Frozen FB (z_r)", "reach_top_left", "ref0")].shape,
+                (100,),
+            )
+
+            lzs.main(["--mode", "analyze", "--in-dir", str(merged), "--out-dir", str(summary)])
+            with open(summary / "stability_per_task.csv", newline="", encoding="utf-8") as f:
+                per_task = list(csv.DictReader(f))
+            self.assertEqual(len(per_task), 2)
+            self.assertEqual({r["domain"] for r in per_task}, {"walker", "point_mass_maze"})
+            for r in per_task:
+                self.assertTrue(np.isfinite(float(r["mean_pairwise_cos"])))
+                self.assertTrue(np.isfinite(float(r["mean_implied_reward_corr"])))
+
+
 if __name__ == "__main__":
     unittest.main()

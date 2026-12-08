@@ -538,32 +538,55 @@ def save_latents_bundle(
     out_dir: Path,
     latents_map: Mapping[Tuple[str, str, str, str, str], np.ndarray],
 ) -> None:
-    """Atomically save ``latents.npz`` (key ``Z``) and ``latents_index.json``."""
+    """Atomically save ``latents.npz`` (per-domain ``Z__<domain>`` arrays) and ``latents_index.json``.
+
+    Supports heterogeneous latent dimensions across domains (e.g., ``d_z=50`` on walker/quadruped
+    and ``d_z=100`` on point_mass_maze).
+    """
     out_dir.mkdir(parents=True, exist_ok=True)
     ordered_keys = sorted(
         latents_map.keys(),
         key=lambda k: (k[0], k[1], method_sort_key(k[2]), k[3], k[4]),
     )
-    if ordered_keys:
-        z_array = np.stack([np.asarray(latents_map[k], dtype=np.float32) for k in ordered_keys], axis=0)
-    else:
-        z_array = np.empty((0, 0), dtype=np.float32)
 
-    index_entries = [
-        {
-            "domain": k[0],
-            "group": k[1],
-            "method": k[2],
-            "task": k[3],
-            "latent_id": k[4],
-            "row_index": idx,
-        }
-        for idx, k in enumerate(ordered_keys)
-    ]
+    dims_by_domain: Dict[str, set[int]] = {}
+    for k in ordered_keys:
+        vec = np.asarray(latents_map[k], dtype=np.float32).reshape(-1)
+        dims_by_domain.setdefault(k[0], set()).add(int(vec.shape[0]))
+
+    grouped_vecs: Dict[str, List[np.ndarray]] = {}
+    index_entries: List[Dict[str, Any]] = []
+    for k in ordered_keys:
+        vec = np.asarray(latents_map[k], dtype=np.float32).reshape(-1)
+        dom = k[0]
+        if len(dims_by_domain[dom]) == 1:
+            arr_key = f"Z__{dom}"
+        else:
+            arr_key = f"Z__{dom}__d{vec.shape[0]}"
+        bucket = grouped_vecs.setdefault(arr_key, [])
+        row_idx = len(bucket)
+        bucket.append(vec)
+        index_entries.append(
+            {
+                "domain": k[0],
+                "group": k[1],
+                "method": k[2],
+                "task": k[3],
+                "latent_id": k[4],
+                "array_key": arr_key,
+                "row_index": row_idx,
+            }
+        )
+
+    npz_payload: Dict[str, np.ndarray] = (
+        {arr_key: np.stack(vecs, axis=0) for arr_key, vecs in grouped_vecs.items()}
+        if grouped_vecs
+        else {"Z": np.empty((0, 0), dtype=np.float32)}
+    )
 
     npz_path = out_dir / "latents.npz"
     tmp_npz = out_dir / "latents.tmp.npz"
-    np.savez(tmp_npz, Z=z_array)
+    np.savez(tmp_npz, **npz_payload)
     os.replace(tmp_npz, npz_path)
 
     atomic_write_text(
@@ -573,14 +596,17 @@ def save_latents_bundle(
 
 
 def load_latents_bundle(in_dir: Path) -> Dict[Tuple[str, str, str, str, str], np.ndarray]:
-    """Load ``latents.npz`` and ``latents_index.json`` into a keyed dict."""
+    """Load ``latents.npz`` and ``latents_index.json`` into a keyed dict.
+
+    Backward-compatible with legacy single-array ``Z`` shards (without ``array_key``).
+    """
     npz_path = in_dir / "latents.npz"
     idx_path = in_dir / "latents_index.json"
     if not npz_path.exists() or not idx_path.exists():
         return {}
     entries = json.loads(idx_path.read_text(encoding="utf-8"))
     with np.load(npz_path, allow_pickle=False) as data:
-        z_arr = np.asarray(data["Z"], dtype=np.float32)
+        arrays = {k: np.asarray(data[k], dtype=np.float32) for k in data.files}
     out: Dict[Tuple[str, str, str, str, str], np.ndarray] = {}
     for entry in entries:
         key = (
@@ -590,7 +616,8 @@ def load_latents_bundle(in_dir: Path) -> Dict[Tuple[str, str, str, str, str], np
             str(entry["task"]),
             str(entry["latent_id"]),
         )
-        out[key] = z_arr[int(entry["row_index"])]
+        arr_key = str(entry.get("array_key", "Z"))
+        out[key] = arrays[arr_key][int(entry["row_index"])]
     return out
 
 
