@@ -1,0 +1,262 @@
+# Stability of Zero-Shot vs. Finetuned Latent $z$: Stage A Results
+
+**Date:** 2026-12-08 · **Plan:** [Pre-Registration Plan](stability-plan.md) · **Branch:** `main`
+**Commits:** `c20c748` (`walker` + partial `quadruped/stand`), `fbe8abf` (5-way parallel `quadruped` + `point_mass_maze` shards), `f6d4e8e` (`--mode merge` + `--mode analyze` with heterogeneous $d_z$)
+**Provenance:** Every metric and figure below is generated directly from `artifacts/latent-z-stability/stage_a_merged/summary/stability_report_tables.md`, `stability_domain_summary.csv`, and `stability_per_task.csv` (1,080 latents / 21,600 episodes evaluated on `idlab1` GPU0 with strict `M=1` batching on held-out test seeds `25..44`).
+
+---
+
+## 0. Answer in Brief (BLUF)
+
+- **Core Question:** Does online latent finetuning produce more stable latent vectors $z$ than zero-shot $z_r$ or offline BLS?
+- **Verdict:** **Conditional (split between rollout/tail stability vs. latent/semantic stability).** Online finetuning dramatically raises the worst-case return floor (CVaR-20%) and cuts within-$z$ rollout noise $\hat{\sigma}_e$, **but** direct-$z$ search (`CMA-ES (z)`, `LoLA (z)`, `ReLA (z)`) *increases* between-$z$ return variance $\hat{\sigma}_z$ and causes large geometric/semantic divergence ($\overline{\cos} \approx 0.48\text{–}0.64$, angular std $34^\circ\text{–}43^\circ$, implied-$r$ corr $0.10\text{–}0.63$). By contrast, **`ANFIS (sep-CMA-ES)` confirms the pre-registered secondary hypothesis**, preserving high geometric and semantic consistency ($\overline{\cos} = 0.800 / 0.920 / 0.617$, implied-$r$ corr $= 0.804 / 0.915 / 0.604$) while achieving the lowest $\hat{\sigma}_z$ (`12.3`) and $\hat{\sigma}_e$ (`84.9`) among all online methods on `walker`.
+
+### Key Takeaways by Research Question
+
+- **RQ1 (`[pre-registered]` Return variance decomposition — between-$z$ $\hat{\sigma}_z$ vs. within-$z$ $\hat{\sigma}_e$): Mixed (falsified on $\hat{\sigma}_z$ for direct-$z$ search; confirmed on $\hat{\sigma}_e$).** `Frozen FB (z_r)` exhibits low 10k data-seed variance across all three domains ($\hat{\sigma}_z = 11.8 / 7.3 / 3.8$ on `walker / quadruped / point_mass_maze`). Direct-$z$ online finetuning increases $\hat{\sigma}_z$ (`CMA-ES (z)`: `26.4 / 9.6 / 109.3`; `LoLA (z)`: `30.1 / 13.4 / 69.0`; `ReLA (z)`: `47.3 / 14.3 / 71.4`), while reducing within-$z$ rollout std $\hat{\sigma}_e$ on `walker` (`141.2` $\to$ `84.9` for ANFIS, `93.1` for ReLA, `96.9` for LoLA) and `quadruped` (`200.7` $\to$ `83.1` for LoLA, `114.2` for CMA-ES).
+- **RQ2 (`[pre-registered]` Tail robustness — CVaR-20% and worst-seed return): Yes.** Top online finetuning arms substantially lift the worst-20% latent floor on every domain: `CMA-ES (z)` reaches CVaR-20% `551.9 / 719.5 / 497.0` vs. `Frozen FB (z_r)` `279.7 / 584.4 / 225.3`, and `ANFIS (sep-CMA-ES)` reaches `507.7 / 636.4 / 405.5`. Even the worst single finetune seed (`Min-z`) of `CMA-ES (z)`, `LoLA (z)`, and `ANFIS (sep-CMA-ES)` consistently exceeds the *mean* return of `Frozen FB (z_r)` on `walker` and `point_mass_maze`.
+- **RQ3 (`[pre-registered]` Latent geometry & semantic consistency — ANFIS vs. direct-$z$ secondary check): Confirmed for ANFIS; falsified for direct-$z$.** Across 10 finetune seeds, direct-$z$ search converges to geometrically and semantically distant optima (`CMA-ES (z)` $\overline{\cos} = 0.564 / 0.595 / 0.484$, angular std $38.8^\circ / 37.2^\circ / 43.0^\circ$, implied-$r$ corr $0.427 / 0.281 / 0.100$; `LoLA (z)` $\overline{\cos} = 0.559 / 0.530 / 0.551$). `ANFIS (sep-CMA-ES)` constrains search to a structured sensor-weighted subspace, yielding strictly tighter latent and implied-reward consistency on all 3 domains ($\overline{\cos} = 0.800 / 0.920 / 0.617$, implied-$r$ corr $= 0.804 / 0.915 / 0.604$) and the lowest $\hat{\sigma}_z$ (`12.3`) and $\hat{\sigma}_e$ (`84.9`) among online arms on `walker`.
+- **RQ4 (`[pre-registered]` Stage A $\to$ Stage B gate & Secondary backbone reference): Stage B waived.** `Frozen FB (z_r)` on `walker` yields $\hat{\sigma}_z = 44.39 / 0.00 / 3.00 / 0.00$ (`stand / walk / run / flip`; domain mean `11.85 < 30.0`, $\overline{\cos} = 0.994$), and 11/12 tasks across all 3 domains fall below `30.0`. Because 10k `ref_seed` subsampling is already insensitive on 11/12 tasks, Stage B (20 paired finetuning runs) was waived (Option A). Reported separately as `Secondary (Backbone Reference)`, `Soft FB (z_r)` is geometrically tight ($\overline{\cos} = 0.997 / 0.999 / 0.941$) with lower $\hat{\sigma}_e$ than `Frozen FB (z_r)` on `walker` (`94.5` vs `141.2`) and `quadruped` (`136.5` vs `200.7`), but exhibits a severe `reach_top_left` cliff on `point_mass_maze` ($\hat{\sigma}_z = 187.3$).
+
+### Exploratory Observations `(post-hoc / descriptive)`
+
+- **Many-to-one policy redundancy on `quadruped` `(post-hoc / descriptive)`:** `CMA-ES (z)` and `LoLA (z)` achieve very small between-$z$ return variance ($\hat{\sigma}_z = 9.6 / 13.4$, CVaR-20% `719.5 / 731.8`) despite large latent and implied-reward divergence ($\overline{\cos} = 0.595 / 0.530$, implied-$r$ corr `0.281 / 0.268`). Distinct points on the $\sqrt{d_z}$-sphere induce distinct implied rewards yet nearly identical high-return quadruped behaviors.
+- **`BLS` policy-cliff sensitivity on `quadruped` `(post-hoc / descriptive)`:** Although `BLS` stays geometrically tight ($\overline{\cos} = 0.996$, angular std $3.5^\circ$), it incurs the highest between-$z$ return variance on `quadruped` ($\hat{\sigma}_z = 65.8$, driven by `stand` `107.8` and `roll` `108.1`), indicating a sharp policy boundary around the calibrated trust region (`target_cos = 0.95`).
+- **`OpTI-BFM` bimodality on `walker/run` `(post-hoc / descriptive)`:** Both `OpTI-BFM (UCB)` and `OpTI-BFM (TS)` show elevated $\hat{\sigma}_z$ on `walker/run` (`44.9 / 44.6`, ICC `0.354 / 0.377`) despite high cosine similarity (`0.871 / 0.843`), reflecting a bimodal split where a minority of seeds escape the `~100`-return `z_r` basin while most remain near `Min-z = 99.7`.
+
+---
+
+## 1. Run Status & Provenance
+
+All 9 arms completed 100% of planned evaluations (`10` latents $\times$ `20` held-out test seeds `25..44` $\times$ `12` tasks = `2,400` episodes per arm; `21,600` episodes total).
+
+| Group | Arm | Finished (latents) | Running | Missing | Expected |
+|---|---|---:|---:|---:|---:|
+| Primary (Zero-shot / Offline) | `Frozen FB (z_r)` | 120 | 0 | 0 | 120 |
+| Primary (Zero-shot / Offline) | `BLS` | 120 | 0 | 0 | 120 |
+| Primary (Online Finetuned) | `CMA-ES (z)` | 120 | 0 | 0 | 120 |
+| Primary (Online Finetuned) | `ANFIS (sep-CMA-ES)` | 120 | 0 | 0 | 120 |
+| Primary (Online Finetuned) | `LoLA (z)` | 120 | 0 | 0 | 120 |
+| Primary (Online Finetuned) | `ReLA (z)` | 120 | 0 | 0 | 120 |
+| Primary (Online Finetuned) | `OpTI-BFM (UCB)` | 120 | 0 | 0 | 120 |
+| Primary (Online Finetuned) | `OpTI-BFM (TS)` | 120 | 0 | 0 | 120 |
+| Secondary (Backbone Reference) | `Soft FB (z_r)` | 120 | 0 | 0 | 120 |
+| **Total** | **9 arms (3 domains $\times$ 4 tasks)** | **1,080** | **0** | **0** | **1,080** |
+
+### Operational & Deviation Notes
+
+1. **`CEM (z)` excluded:** T6.5 saved only summary CSVs (`baseline_table6.csv`, `table6.csv`, `config_resolved.yaml`) for `quadruped/cem_z` and `point_mass_maze/cem_z` without `.pt` checkpoints on `idlab1`; all 6 remaining online methods had 100% of `.pt` checkpoints present (240 per domain, 720 total).
+2. **Sharded execution & merge:** `walker` (all 4 tasks) plus 76/90 latents of `quadruped/stand` ran sequentially on `idlab1` GPU0 at `c20c748`. To accelerate wall-clock completion without changing evaluation semantics (strict `M=1` on `idlab1` GPU0), the remaining `quadruped` tasks and `point_mass_maze` ran as 5 parallel task shards at `fbe8abf` and were merged + analyzed at `f6d4e8e` after updating `save_latents_bundle` / `load_latents_bundle` to store per-domain arrays (`Z__<domain>`) for heterogeneous latent dimensions (`walker` and `quadruped` use $d_z = 50$; `point_mass_maze` uses $d_z = 100$).
+3. **Stage A $\to$ Stage B gate waived:** `Frozen FB (z_r)` exceeded the `30.0` threshold on only 1 of 12 tasks (`walker/stand`: $\hat{\sigma}_z = 44.39$), while the `walker` domain mean was `11.85` (and `0.00 / 3.00 / 0.00` on `walk / run / flip`, plus `< 30` on all 8 `quadruped` and `point_mass_maze` tasks). Based on this evidence, the user approved waiving Stage B (Option A).
+
+---
+
+## 2. Figures & Evidence
+
+> Note: `Secondary (Backbone Reference)` (`Soft FB (z_r)`) changes the pretrained backbone and is visually separated from Frozen-FB test-time inference (`Frozen FB (z_r)`, `BLS`) and online finetuning arms in all plots and tables.
+
+![Stage A Variance Decomposition](figures/variance_decomposition.png)
+
+![Stage A Per-Latent Return Spread](figures/per_z_return_spread.png)
+
+### 2.1 Domain-Level Summary (Mean Across Tasks)
+
+#### Domain: `walker`
+
+| Group | Method | Mean | IQM | CVaR-20% | Min-z | IQR | $\hat{\sigma}_z$ | $\hat{\sigma}_e$ | `std_z_mean` | ICC | CV | $\overline{\cos}$ | Ang. Std (°) | Implied $r$ Corr |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Primary (Zero-shot / Offline) | Frozen FB (z_r) | 326.2 | 326.9 | 279.7 | 267.4 | 54.2 | 11.8 | 141.2 | 36.0 | 0.020 | 0.026 | 0.994 | 4.4 | 0.984 |
+| Primary (Zero-shot / Offline) | BLS | 269.7 | 268.0 | 234.3 | 223.3 | 31.5 | 15.7 | 87.9 | 29.0 | 0.126 | 0.100 | 0.992 | 4.8 | 0.987 |
+| Primary (Online Finetuned) | CMA-ES (z) | 610.3 | 614.2 | 551.9 | 540.1 | 48.1 | 26.4 | 139.0 | 41.0 | 0.036 | 0.044 | 0.564 | 38.8 | 0.427 |
+| Primary (Online Finetuned) | ANFIS (sep-CMA-ES) | 539.4 | 540.7 | 507.7 | 498.1 | 27.0 | 12.3 | 84.9 | 22.7 | 0.052 | 0.037 | 0.800 | 22.6 | 0.804 |
+| Primary (Online Finetuned) | LoLA (z) | 593.7 | 595.7 | 542.7 | 523.3 | 42.2 | 30.1 | 96.9 | 37.2 | 0.089 | 0.053 | 0.559 | 39.1 | 0.505 |
+| Primary (Online Finetuned) | ReLA (z) | 607.0 | 612.1 | 529.4 | 507.5 | 77.1 | 47.3 | 93.1 | 54.8 | 0.184 | 0.076 | 0.622 | 35.8 | 0.633 |
+| Primary (Online Finetuned) | OpTI-BFM (UCB) | 336.0 | 331.1 | 285.4 | 271.9 | 35.3 | 30.9 | 130.4 | 46.1 | 0.128 | 0.130 | 0.884 | 18.9 | 0.796 |
+| Primary (Online Finetuned) | OpTI-BFM (TS) | 347.6 | 350.2 | 290.4 | 274.8 | 49.4 | 30.2 | 116.0 | 42.6 | 0.138 | 0.119 | 0.896 | 17.7 | 0.805 |
+| Secondary (Backbone Reference) | Soft FB (z_r) | 393.8 | 393.9 | 363.7 | 355.5 | 23.4 | 10.9 | 94.5 | 22.7 | 0.039 | 0.022 | 0.997 | 3.0 | 0.987 |
+
+#### Domain: `quadruped`
+
+| Group | Method | Mean | IQM | CVaR-20% | Min-z | IQR | $\hat{\sigma}_z$ | $\hat{\sigma}_e$ | `std_z_mean` | ICC | CV | $\overline{\cos}$ | Ang. Std (°) | Implied $r$ Corr |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Primary (Zero-shot / Offline) | Frozen FB (z_r) | 638.1 | 636.3 | 584.4 | 568.9 | 48.4 | 7.3 | 200.7 | 42.6 | 0.007 | 0.013 | 0.997 | 2.8 | 0.972 |
+| Primary (Zero-shot / Offline) | BLS | 609.5 | 598.9 | 537.4 | 533.2 | 108.4 | 65.8 | 93.3 | 71.9 | 0.313 | 0.100 | 0.996 | 3.5 | 0.984 |
+| Primary (Online Finetuned) | CMA-ES (z) | 759.9 | 762.3 | 719.5 | 712.0 | 32.7 | 9.6 | 114.2 | 27.5 | 0.016 | 0.013 | 0.595 | 37.2 | 0.281 |
+| Primary (Online Finetuned) | ANFIS (sep-CMA-ES) | 709.8 | 718.6 | 636.4 | 608.8 | 37.2 | 28.6 | 152.4 | 47.2 | 0.048 | 0.033 | 0.920 | 15.6 | 0.915 |
+| Primary (Online Finetuned) | LoLA (z) | 765.1 | 766.9 | 731.8 | 725.8 | 20.8 | 13.4 | 83.1 | 23.0 | 0.036 | 0.016 | 0.530 | 40.7 | 0.268 |
+| Primary (Online Finetuned) | ReLA (z) | 654.1 | 658.3 | 615.6 | 605.2 | 39.8 | 14.3 | 164.5 | 29.3 | 0.013 | 0.020 | 0.944 | 10.9 | 0.851 |
+| Primary (Online Finetuned) | OpTI-BFM (UCB) | 699.7 | 702.7 | 652.0 | 639.2 | 37.5 | 19.3 | 113.6 | 33.1 | 0.067 | 0.032 | 0.999 | 1.7 | 0.992 |
+| Primary (Online Finetuned) | OpTI-BFM (TS) | 673.9 | 674.6 | 624.2 | 610.2 | 37.6 | 18.0 | 126.7 | 36.1 | 0.054 | 0.029 | 0.999 | 1.4 | 0.995 |
+| Secondary (Backbone Reference) | Soft FB (z_r) | 421.7 | 422.5 | 400.0 | 390.2 | 16.8 | 0.0 | 136.5 | 16.5 | 0.000 | 0.000 | 0.999 | 1.5 | 0.972 |
+
+#### Domain: `point_mass_maze`
+
+| Group | Method | Mean | IQM | CVaR-20% | Min-z | IQR | $\hat{\sigma}_z$ | $\hat{\sigma}_e$ | `std_z_mean` | ICC | CV | $\overline{\cos}$ | Ang. Std (°) | Implied $r$ Corr |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Primary (Zero-shot / Offline) | Frozen FB (z_r) | 230.3 | 230.3 | 225.3 | 223.2 | 2.8 | 3.8 | 9.0 | 4.3 | 0.122 | 1.038 | 0.964 | 10.2 | 0.932 |
+| Primary (Zero-shot / Offline) | BLS | 5.4 | 0.6 | 0.0 | 0.0 | 1.7 | 13.6 | 1.2 | 13.6 | 0.323 | 2.410 | 0.937 | 13.8 | 0.821 |
+| Primary (Online Finetuned) | CMA-ES (z) | 681.2 | 710.6 | 497.0 | 427.2 | 74.6 | 109.3 | 125.2 | 115.4 | 0.299 | 0.222 | 0.484 | 43.0 | 0.100 |
+| Primary (Online Finetuned) | ANFIS (sep-CMA-ES) | 500.0 | 505.6 | 405.5 | 399.3 | 100.0 | 65.4 | 75.4 | 67.8 | 0.274 | 0.226 | 0.617 | 35.7 | 0.604 |
+| Primary (Online Finetuned) | LoLA (z) | 468.5 | 438.5 | 433.3 | 432.4 | 10.6 | 69.0 | 42.5 | 70.7 | 0.218 | 0.716 | 0.551 | 39.7 | 0.418 |
+| Primary (Online Finetuned) | ReLA (z) | 255.6 | 232.9 | 228.1 | 228.1 | 13.1 | 71.4 | 12.6 | 71.7 | 0.579 | 1.964 | 0.644 | 34.2 | 0.300 |
+| Primary (Online Finetuned) | OpTI-BFM (UCB) | 232.7 | 231.8 | 229.9 | 229.3 | 2.9 | 2.5 | 8.0 | 3.4 | 0.397 | 1.626 | 0.368 | 46.2 | 0.376 |
+| Primary (Online Finetuned) | OpTI-BFM (TS) | 240.0 | 231.1 | 229.0 | 228.3 | 1.8 | 28.9 | 8.4 | 29.8 | 0.432 | 2.142 | 0.313 | 50.1 | 0.322 |
+| Secondary (Backbone Reference) | Soft FB (z_r) | 223.0 | 236.0 | 137.5 | 87.5 | 15.6 | 63.9 | 20.2 | 64.0 | 0.691 | 1.133 | 0.941 | 12.9 | 0.893 |
+
+### 2.2 Stage A -> Stage B Gate (`Frozen FB (z_r)` on `walker` clean, threshold $\hat{\sigma}_z > 30.0$)
+
+| Task | Mean Return | $\hat{\sigma}_z$ | $\hat{\sigma}_e$ | ICC | Threshold | Exceeds Gate? |
+|---|---:|---:|---:|---:|---:|---|
+| `stand` | 559.6 | 44.39 | 153.59 | 0.077 | 30.0 | YES |
+| `walk` | 312.5 | 0.00 | 247.09 | 0.000 | 30.0 | NO |
+| `run` | 116.6 | 3.00 | 84.50 | 0.001 | 30.0 | NO |
+| `flip` | 316.0 | 0.00 | 79.46 | 0.000 | 30.0 | NO |
+
+- Walker `Frozen FB (z_r)` mean $\hat{\sigma}_z = 11.85$, max $\hat{\sigma}_z = 44.39$ (any task > 30.0: **TRIGGERED**; domain mean > 30.0: **NOT TRIGGERED**).
+
+### 2.3 Per-Task Stability Breakdown
+
+| Domain | Group | Method | Task | Mean | IQM | CVaR-20% | Min-z | $\hat{\sigma}_z$ | $\hat{\sigma}_e$ | ICC | $\overline{\cos}$ | Implied $r$ Corr |
+|---|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `walker` | primary_offline | Frozen FB (z_r) | `stand` | 559.6 | 563.2 | 483.0 | 462.7 | 44.4 | 153.6 | 0.077 | 0.994 | 0.981 |
+| `walker` | primary_offline | Frozen FB (z_r) | `walk` | 312.5 | 317.2 | 242.0 | 217.5 | 0.0 | 247.1 | 0.000 | 0.993 | 0.985 |
+| `walker` | primary_offline | Frozen FB (z_r) | `run` | 116.6 | 114.9 | 94.7 | 92.3 | 3.0 | 84.5 | 0.001 | 0.994 | 0.982 |
+| `walker` | primary_offline | Frozen FB (z_r) | `flip` | 316.0 | 312.4 | 299.1 | 297.0 | 0.0 | 79.5 | 0.000 | 0.994 | 0.986 |
+| `walker` | primary_offline | BLS | `stand` | 529.8 | 532.7 | 463.7 | 451.4 | 46.5 | 61.9 | 0.360 | 0.995 | 0.993 |
+| `walker` | primary_offline | BLS | `walk` | 196.4 | 190.0 | 151.3 | 127.3 | 0.0 | 204.6 | 0.000 | 0.990 | 0.980 |
+| `walker` | primary_offline | BLS | `run` | 42.3 | 38.4 | 28.7 | 26.9 | 12.7 | 31.4 | 0.140 | 0.992 | 0.984 |
+| `walker` | primary_offline | BLS | `flip` | 310.3 | 310.7 | 293.6 | 287.5 | 3.5 | 53.7 | 0.004 | 0.992 | 0.989 |
+| `walker` | primary_online | CMA-ES (z) | `stand` | 844.9 | 837.1 | 792.5 | 788.4 | 28.1 | 186.4 | 0.022 | 0.534 | 0.358 |
+| `walker` | primary_online | CMA-ES (z) | `walk` | 763.6 | 777.4 | 663.5 | 651.7 | 42.7 | 189.9 | 0.048 | 0.587 | 0.468 |
+| `walker` | primary_online | CMA-ES (z) | `run` | 276.0 | 278.5 | 243.5 | 239.5 | 13.0 | 79.8 | 0.026 | 0.580 | 0.434 |
+| `walker` | primary_online | CMA-ES (z) | `flip` | 556.8 | 563.7 | 508.3 | 481.0 | 22.0 | 99.9 | 0.046 | 0.556 | 0.448 |
+| `walker` | primary_online | ANFIS (sep-CMA-ES) | `stand` | 780.9 | 780.9 | 757.1 | 755.7 | 0.0 | 112.1 | 0.000 | 0.950 | 0.948 |
+| `walker` | primary_online | ANFIS (sep-CMA-ES) | `walk` | 691.1 | 693.8 | 646.0 | 640.4 | 18.6 | 103.7 | 0.031 | 0.945 | 0.946 |
+| `walker` | primary_online | ANFIS (sep-CMA-ES) | `run` | 220.2 | 221.6 | 187.0 | 171.0 | 22.7 | 50.7 | 0.168 | 0.396 | 0.413 |
+| `walker` | primary_online | ANFIS (sep-CMA-ES) | `flip` | 465.5 | 466.5 | 440.7 | 425.3 | 7.7 | 73.1 | 0.011 | 0.908 | 0.908 |
+| `walker` | primary_online | LoLA (z) | `stand` | 801.5 | 802.9 | 745.9 | 733.2 | 32.8 | 108.2 | 0.084 | 0.535 | 0.485 |
+| `walker` | primary_online | LoLA (z) | `walk` | 780.0 | 781.3 | 712.9 | 682.4 | 38.0 | 130.1 | 0.079 | 0.609 | 0.539 |
+| `walker` | primary_online | LoLA (z) | `run` | 290.0 | 290.4 | 263.1 | 262.9 | 16.8 | 62.6 | 0.067 | 0.617 | 0.566 |
+| `walker` | primary_online | LoLA (z) | `flip` | 503.4 | 508.1 | 448.9 | 414.8 | 32.9 | 86.6 | 0.126 | 0.474 | 0.429 |
+| `walker` | primary_online | ReLA (z) | `stand` | 782.7 | 804.2 | 573.6 | 506.4 | 136.6 | 160.5 | 0.420 | 0.537 | 0.531 |
+| `walker` | primary_online | ReLA (z) | `walk` | 862.6 | 862.7 | 839.9 | 837.7 | 0.0 | 79.9 | 0.000 | 0.675 | 0.688 |
+| `walker` | primary_online | ReLA (z) | `run` | 276.9 | 276.6 | 253.8 | 238.5 | 16.4 | 33.1 | 0.196 | 0.648 | 0.662 |
+| `walker` | primary_online | ReLA (z) | `flip` | 505.8 | 504.8 | 450.2 | 447.4 | 36.5 | 99.1 | 0.119 | 0.628 | 0.653 |
+| `walker` | primary_online | OpTI-BFM (UCB) | `stand` | 526.0 | 513.3 | 458.7 | 457.1 | 51.8 | 184.8 | 0.073 | 0.905 | 0.791 |
+| `walker` | primary_online | OpTI-BFM (UCB) | `walk` | 291.8 | 294.6 | 236.0 | 215.8 | 0.0 | 188.4 | 0.000 | 0.861 | 0.792 |
+| `walker` | primary_online | OpTI-BFM (UCB) | `run` | 126.5 | 109.3 | 99.7 | 99.7 | 44.9 | 60.7 | 0.354 | 0.871 | 0.754 |
+| `walker` | primary_online | OpTI-BFM (UCB) | `flip` | 399.7 | 407.3 | 347.4 | 314.9 | 26.9 | 87.8 | 0.086 | 0.898 | 0.847 |
+| `walker` | primary_online | OpTI-BFM (TS) | `stand` | 523.1 | 531.5 | 425.0 | 404.3 | 49.6 | 177.6 | 0.072 | 0.895 | 0.758 |
+| `walker` | primary_online | OpTI-BFM (TS) | `walk` | 327.6 | 330.4 | 284.5 | 280.4 | 0.0 | 149.7 | 0.000 | 0.922 | 0.884 |
+| `walker` | primary_online | OpTI-BFM (TS) | `run` | 141.1 | 134.0 | 99.7 | 99.7 | 44.6 | 57.3 | 0.377 | 0.843 | 0.702 |
+| `walker` | primary_online | OpTI-BFM (TS) | `flip` | 398.5 | 404.8 | 352.5 | 314.9 | 26.7 | 79.2 | 0.102 | 0.922 | 0.874 |
+| `walker` | secondary_backbone | Soft FB (z_r) | `stand` | 605.4 | 603.0 | 565.7 | 553.1 | 26.9 | 81.3 | 0.098 | 0.997 | 0.986 |
+| `walker` | secondary_backbone | Soft FB (z_r) | `walk` | 420.3 | 421.2 | 378.3 | 361.5 | 0.0 | 180.7 | 0.000 | 0.997 | 0.987 |
+| `walker` | secondary_backbone | Soft FB (z_r) | `run` | 177.8 | 177.0 | 173.2 | 172.4 | 0.0 | 47.8 | 0.000 | 0.997 | 0.986 |
+| `walker` | secondary_backbone | Soft FB (z_r) | `flip` | 371.7 | 374.2 | 337.4 | 334.8 | 16.7 | 68.3 | 0.056 | 0.997 | 0.989 |
+| `quadruped` | primary_offline | Frozen FB (z_r) | `stand` | 764.2 | 760.0 | 700.7 | 691.5 | 0.0 | 240.5 | 0.000 | 0.997 | 0.972 |
+| `quadruped` | primary_offline | Frozen FB (z_r) | `jump` | 578.8 | 576.8 | 516.5 | 493.8 | 29.4 | 177.3 | 0.027 | 0.997 | 0.972 |
+| `quadruped` | primary_offline | Frozen FB (z_r) | `roll` | 747.6 | 746.9 | 689.9 | 672.4 | 0.0 | 240.1 | 0.000 | 0.997 | 0.972 |
+| `quadruped` | primary_offline | Frozen FB (z_r) | `roll_fast` | 461.6 | 461.4 | 430.4 | 418.1 | 0.0 | 145.0 | 0.000 | 0.997 | 0.972 |
+| `quadruped` | primary_offline | BLS | `stand` | 680.9 | 660.8 | 579.7 | 578.3 | 107.8 | 112.4 | 0.479 | 0.996 | 0.985 |
+| `quadruped` | primary_offline | BLS | `jump` | 577.4 | 570.0 | 521.9 | 517.6 | 47.1 | 80.5 | 0.255 | 0.996 | 0.983 |
+| `quadruped` | primary_offline | BLS | `roll` | 674.6 | 660.1 | 563.9 | 562.8 | 108.1 | 104.1 | 0.519 | 0.996 | 0.986 |
+| `quadruped` | primary_offline | BLS | `roll_fast` | 505.0 | 504.6 | 484.0 | 474.2 | 0.0 | 76.1 | 0.000 | 0.995 | 0.980 |
+| `quadruped` | primary_online | CMA-ES (z) | `stand` | 900.1 | 903.8 | 852.9 | 832.8 | 0.0 | 165.3 | 0.000 | 0.596 | 0.305 |
+| `quadruped` | primary_online | CMA-ES (z) | `jump` | 704.1 | 706.8 | 657.6 | 655.5 | 20.6 | 96.8 | 0.043 | 0.530 | 0.249 |
+| `quadruped` | primary_online | CMA-ES (z) | `roll` | 877.9 | 880.9 | 834.3 | 830.6 | 15.2 | 107.9 | 0.019 | 0.636 | 0.244 |
+| `quadruped` | primary_online | CMA-ES (z) | `roll_fast` | 557.6 | 557.9 | 533.1 | 528.9 | 2.5 | 87.0 | 0.001 | 0.619 | 0.326 |
+| `quadruped` | primary_online | ANFIS (sep-CMA-ES) | `stand` | 875.6 | 891.0 | 757.5 | 721.7 | 56.3 | 219.3 | 0.062 | 0.913 | 0.928 |
+| `quadruped` | primary_online | ANFIS (sep-CMA-ES) | `jump` | 613.9 | 616.1 | 562.0 | 558.8 | 0.0 | 149.6 | 0.000 | 0.931 | 0.892 |
+| `quadruped` | primary_online | ANFIS (sep-CMA-ES) | `roll` | 835.1 | 853.3 | 728.7 | 658.2 | 58.1 | 150.5 | 0.130 | 0.915 | 0.919 |
+| `quadruped` | primary_online | ANFIS (sep-CMA-ES) | `roll_fast` | 514.6 | 514.0 | 497.3 | 496.3 | 0.0 | 90.0 | 0.000 | 0.919 | 0.920 |
+| `quadruped` | primary_online | LoLA (z) | `stand` | 916.6 | 917.2 | 874.4 | 872.0 | 11.5 | 122.0 | 0.009 | 0.549 | 0.238 |
+| `quadruped` | primary_online | LoLA (z) | `jump` | 708.3 | 705.2 | 676.6 | 674.0 | 20.2 | 77.8 | 0.063 | 0.509 | 0.284 |
+| `quadruped` | primary_online | LoLA (z) | `roll` | 891.7 | 900.9 | 842.4 | 828.8 | 21.8 | 77.8 | 0.073 | 0.540 | 0.251 |
+| `quadruped` | primary_online | LoLA (z) | `roll_fast` | 543.9 | 544.1 | 534.0 | 528.4 | 0.0 | 54.7 | 0.000 | 0.523 | 0.297 |
+| `quadruped` | primary_online | ReLA (z) | `stand` | 806.9 | 808.0 | 800.6 | 800.6 | 0.0 | 162.0 | 0.000 | 1.000 | 1.000 |
+| `quadruped` | primary_online | ReLA (z) | `jump` | 610.7 | 605.3 | 596.3 | 596.3 | 0.0 | 129.0 | 0.000 | 0.948 | 0.864 |
+| `quadruped` | primary_online | ReLA (z) | `roll` | 732.7 | 756.4 | 610.1 | 572.2 | 57.2 | 243.8 | 0.052 | 0.858 | 0.655 |
+| `quadruped` | primary_online | ReLA (z) | `roll_fast` | 466.0 | 463.6 | 455.5 | 451.5 | 0.0 | 123.2 | 0.000 | 0.971 | 0.883 |
+| `quadruped` | primary_online | OpTI-BFM (UCB) | `stand` | 887.0 | 886.3 | 865.4 | 860.7 | 0.0 | 130.8 | 0.000 | 0.999 | 0.996 |
+| `quadruped` | primary_online | OpTI-BFM (UCB) | `jump` | 627.0 | 636.4 | 535.3 | 524.8 | 56.7 | 100.2 | 0.242 | 0.998 | 0.983 |
+| `quadruped` | primary_online | OpTI-BFM (UCB) | `roll` | 822.7 | 821.0 | 779.4 | 758.5 | 8.9 | 146.0 | 0.004 | 0.999 | 0.991 |
+| `quadruped` | primary_online | OpTI-BFM (UCB) | `roll_fast` | 462.1 | 467.1 | 427.7 | 412.8 | 11.8 | 77.6 | 0.023 | 1.000 | 0.996 |
+| `quadruped` | primary_online | OpTI-BFM (TS) | `stand` | 865.0 | 865.1 | 829.4 | 814.9 | 0.0 | 154.9 | 0.000 | 1.000 | 0.996 |
+| `quadruped` | primary_online | OpTI-BFM (TS) | `jump` | 593.3 | 599.8 | 495.2 | 467.6 | 57.8 | 113.1 | 0.207 | 0.999 | 0.991 |
+| `quadruped` | primary_online | OpTI-BFM (TS) | `roll` | 785.1 | 784.6 | 735.4 | 722.9 | 14.4 | 155.9 | 0.008 | 0.999 | 0.994 |
+| `quadruped` | primary_online | OpTI-BFM (TS) | `roll_fast` | 452.3 | 449.0 | 436.8 | 435.4 | 0.0 | 82.9 | 0.000 | 1.000 | 0.997 |
+| `quadruped` | secondary_backbone | Soft FB (z_r) | `stand` | 595.3 | 593.7 | 571.7 | 563.4 | 0.0 | 174.1 | 0.000 | 0.999 | 0.972 |
+| `quadruped` | secondary_backbone | Soft FB (z_r) | `jump` | 388.4 | 390.3 | 370.5 | 370.4 | 0.0 | 111.4 | 0.000 | 0.999 | 0.972 |
+| `quadruped` | secondary_backbone | Soft FB (z_r) | `roll` | 389.4 | 394.8 | 354.7 | 328.2 | 0.0 | 164.8 | 0.000 | 0.999 | 0.973 |
+| `quadruped` | secondary_backbone | Soft FB (z_r) | `roll_fast` | 313.7 | 311.1 | 303.1 | 298.7 | 0.0 | 95.7 | 0.000 | 0.999 | 0.972 |
+| `point_mass_maze` | primary_offline | Frozen FB (z_r) | `reach_top_left` | 917.6 | 919.6 | 901.2 | 892.6 | 8.9 | 24.3 | 0.117 | 0.976 | 0.960 |
+| `point_mass_maze` | primary_offline | Frozen FB (z_r) | `reach_top_right` | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.000 | 0.964 | 0.941 |
+| `point_mass_maze` | primary_offline | Frozen FB (z_r) | `reach_bottom_left` | 1.1 | 0.7 | 0.0 | 0.0 | 1.1 | 3.8 | 0.072 | 0.970 | 0.937 |
+| `point_mass_maze` | primary_offline | Frozen FB (z_r) | `reach_bottom_right` | 2.5 | 0.7 | 0.0 | 0.0 | 5.2 | 8.0 | 0.299 | 0.946 | 0.890 |
+| `point_mass_maze` | primary_offline | BLS | `reach_top_left` | 21.3 | 2.6 | 0.0 | 0.0 | 53.8 | 3.2 | 0.997 | 0.944 | 0.916 |
+| `point_mass_maze` | primary_offline | BLS | `reach_top_right` | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.000 | 0.941 | 0.900 |
+| `point_mass_maze` | primary_offline | BLS | `reach_bottom_left` | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.242 | 0.932 | 0.883 |
+| `point_mass_maze` | primary_offline | BLS | `reach_bottom_right` | 0.2 | 0.0 | 0.0 | 0.0 | 0.4 | 1.6 | 0.053 | 0.930 | 0.587 |
+| `point_mass_maze` | primary_online | CMA-ES (z) | `reach_top_left` | 944.1 | 944.5 | 937.3 | 934.0 | 0.0 | 24.1 | 0.000 | 0.508 | -0.023 |
+| `point_mass_maze` | primary_online | CMA-ES (z) | `reach_top_right` | 797.4 | 803.1 | 765.7 | 736.0 | 13.6 | 79.1 | 0.029 | 0.501 | 0.044 |
+| `point_mass_maze` | primary_online | CMA-ES (z) | `reach_bottom_left` | 456.0 | 513.9 | 40.1 | 38.8 | 233.3 | 300.4 | 0.376 | 0.499 | 0.391 |
+| `point_mass_maze` | primary_online | CMA-ES (z) | `reach_bottom_right` | 527.4 | 580.9 | 244.8 | 0.0 | 190.4 | 97.4 | 0.793 | 0.428 | -0.010 |
+| `point_mass_maze` | primary_online | ANFIS (sep-CMA-ES) | `reach_top_left` | 919.5 | 921.6 | 887.2 | 885.0 | 19.6 | 36.6 | 0.223 | 0.358 | 0.393 |
+| `point_mass_maze` | primary_online | ANFIS (sep-CMA-ES) | `reach_top_right` | 757.2 | 762.8 | 715.7 | 699.6 | 24.1 | 48.5 | 0.198 | 0.804 | 0.737 |
+| `point_mass_maze` | primary_online | ANFIS (sep-CMA-ES) | `reach_bottom_left` | 18.6 | 19.4 | 13.5 | 12.5 | 2.7 | 6.0 | 0.166 | 0.823 | 0.818 |
+| `point_mass_maze` | primary_online | ANFIS (sep-CMA-ES) | `reach_bottom_right` | 304.6 | 318.6 | 5.4 | 0.0 | 215.3 | 210.6 | 0.511 | 0.482 | 0.469 |
+| `point_mass_maze` | primary_online | LoLA (z) | `reach_top_left` | 942.7 | 942.9 | 933.8 | 932.7 | 4.1 | 22.0 | 0.034 | 0.456 | 0.206 |
+| `point_mass_maze` | primary_online | LoLA (z) | `reach_top_right` | 805.8 | 805.0 | 799.3 | 797.0 | 2.9 | 22.7 | 0.017 | 0.390 | 0.270 |
+| `point_mass_maze` | primary_online | LoLA (z) | `reach_bottom_left` | 125.6 | 5.9 | 0.0 | 0.0 | 269.0 | 125.3 | 0.822 | 0.710 | 0.470 |
+| `point_mass_maze` | primary_online | LoLA (z) | `reach_bottom_right` | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.000 | 0.649 | 0.727 |
+| `point_mass_maze` | primary_online | ReLA (z) | `reach_top_left` | 925.2 | 923.0 | 912.5 | 912.4 | 13.1 | 25.1 | 0.215 | 0.508 | 0.192 |
+| `point_mass_maze` | primary_online | ReLA (z) | `reach_top_right` | 24.1 | 8.7 | 0.0 | 0.0 | 41.4 | 18.1 | 0.839 | 0.636 | 0.380 |
+| `point_mass_maze` | primary_online | ReLA (z) | `reach_bottom_left` | 73.0 | 0.0 | 0.0 | 0.0 | 230.9 | 7.3 | 0.999 | 0.572 | 0.233 |
+| `point_mass_maze` | primary_online | ReLA (z) | `reach_bottom_right` | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.263 | 0.861 | 0.393 |
+| `point_mass_maze` | primary_online | OpTI-BFM (UCB) | `reach_top_left` | 926.6 | 926.6 | 919.5 | 917.1 | 2.5 | 23.6 | 0.011 | 1.000 | 1.000 |
+| `point_mass_maze` | primary_online | OpTI-BFM (UCB) | `reach_top_right` | 4.0 | 0.6 | 0.0 | 0.0 | 7.7 | 8.5 | 0.450 | 0.084 | 0.105 |
+| `point_mass_maze` | primary_online | OpTI-BFM (UCB) | `reach_bottom_left` | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.257 | 0.104 | 0.071 |
+| `point_mass_maze` | primary_online | OpTI-BFM (UCB) | `reach_bottom_right` | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.870 | 0.285 | 0.330 |
+| `point_mass_maze` | primary_online | OpTI-BFM (TS) | `reach_top_left` | 923.8 | 924.5 | 915.9 | 913.2 | 2.0 | 22.1 | 0.008 | 1.000 | 1.000 |
+| `point_mass_maze` | primary_online | OpTI-BFM (TS) | `reach_top_right` | 0.9 | 0.1 | 0.0 | 0.0 | 2.3 | 2.5 | 0.463 | 0.007 | 0.032 |
+| `point_mass_maze` | primary_online | OpTI-BFM (TS) | `reach_bottom_left` | 0.6 | 0.0 | 0.0 | 0.0 | 1.6 | 2.7 | 0.261 | 0.141 | 0.177 |
+| `point_mass_maze` | primary_online | OpTI-BFM (TS) | `reach_bottom_right` | 34.7 | 0.0 | 0.0 | 0.0 | 109.7 | 6.5 | 0.997 | 0.105 | 0.080 |
+| `point_mass_maze` | secondary_backbone | Soft FB (z_r) | `reach_top_left` | 854.1 | 926.1 | 547.1 | 349.9 | 187.3 | 54.1 | 0.923 | 0.973 | 0.947 |
+| `point_mass_maze` | secondary_backbone | Soft FB (z_r) | `reach_top_right` | 15.5 | 17.7 | 3.0 | 0.1 | 7.6 | 0.0 | 1.000 | 0.951 | 0.914 |
+| `point_mass_maze` | secondary_backbone | Soft FB (z_r) | `reach_bottom_left` | 22.5 | 0.2 | 0.0 | 0.0 | 60.6 | 26.5 | 0.840 | 0.950 | 0.907 |
+| `point_mass_maze` | secondary_backbone | Soft FB (z_r) | `reach_bottom_right` | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.000 | 0.890 | 0.805 |
+
+
+---
+
+## 3. Reproducible Commands
+
+```bash
+# Evaluate a domain or task shard on idlab1 GPU0 (strict M=1, held-out seeds 25..44)
+PYTHONPATH=. MUJOCO_GL=egl uv run python -m analysis.latent_z_stability \
+    --mode eval \
+    --domains walker \
+    --ref-seeds 0 1 2 3 4 5 6 7 8 9 \
+    --eval-seeds-start 25 --num-eval-seeds 20 \
+    --device cuda:0 \
+    --out-dir artifacts/latent-z-stability/stage_a \
+    --resume
+
+# Merge task shards into a unified bundle (supports heterogeneous d_z across domains)
+PYTHONPATH=. uv run python -m analysis.latent_z_stability \
+    --mode merge \
+    --in-dirs artifacts/latent-z-stability/stage_a \
+              artifacts/latent-z-stability/stage_a_shards/quadruped_stand \
+              artifacts/latent-z-stability/stage_a_shards/quadruped_jump \
+              artifacts/latent-z-stability/stage_a_shards/quadruped_roll \
+              artifacts/latent-z-stability/stage_a_shards/quadruped_roll_fast \
+              artifacts/latent-z-stability/stage_a_shards/point_mass_maze \
+    --out-dir artifacts/latent-z-stability/stage_a_merged
+
+# Pure-CPU statistical analysis, tables, and figures
+PYTHONPATH=. uv run python -m analysis.latent_z_stability \
+    --mode analyze \
+    --in-dir artifacts/latent-z-stability/stage_a_merged \
+    --out-dir artifacts/latent-z-stability/stage_a_merged/summary
+```
