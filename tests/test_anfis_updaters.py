@@ -1047,10 +1047,17 @@ class LolaStageBTest(unittest.TestCase):
         _, _, s_raw, _ = compute_z_dict_svd(model, feats, B)
         raw_cond = float((s_raw[0] / s_raw[-1]).item())
 
+        # Shrink consequent so ||u_0||_2 << sqrt(d_z) (like post-warmstart) before wrapping.
+        with torch.no_grad():
+            for p in model.consequent.parameters():
+                p.mul_(0.05)
+
         whitened = WhitenedANFISLatent(anfis_latent, ridge_lambda=1e-4)
         with torch.no_grad():
             z_step0 = whitened.compute_z()
             z_anfis_step0 = anfis_latent.compute_z()
+            u_step0_norm = float(whitened.compute_u().norm().item())
+        self.assertAlmostEqual(u_step0_norm, math.sqrt(B.shape[1]), places=4)
         torch.testing.assert_close(z_step0, z_before, atol=1e-4, rtol=1e-4)
         torch.testing.assert_close(z_anfis_step0, z_step0, atol=1e-4, rtol=1e-4)
 

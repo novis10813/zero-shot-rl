@@ -290,6 +290,9 @@ class WhitenedANFISLatent(LatentParam):
 
         theta_0 = get_consequent_theta(anfis_latent.model).detach().to(device="cpu", dtype=torch.float64)
         tilde_theta_0 = denom * (v.T @ theta_0)
+        u0_norm = float((u_map_64 @ tilde_theta_0).norm().item())
+        if u0_norm > 1e-12:
+            tilde_theta_0 = tilde_theta_0 * (math.sqrt(self.z_dim) / u0_norm)
 
         device = anfis_latent.backward_repr.device
         dtype = anfis_latent.backward_repr.dtype
