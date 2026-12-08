@@ -349,23 +349,25 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
 
     device = torch.device(args.device if args.device else ("cuda" if torch.cuda.is_available() else "cpu"))
     anfis_cfg = load_anfis_config(args.anfis_config)
-    domain, sensor_specs, _ = resolve_anfis_sensors(anfis_cfg)
+    domain, _, sensor_names = resolve_anfis_sensors(anfis_cfg)
     tasks = list(args.tasks) if args.tasks else list(DOMAIN_TASKS[domain])
 
-    agent = load_agent(args.checkpoint, device=device)
-    features, backward_repr, target_rewards_by_task, _ = collect_reference_set(
-        agent=agent,
-        dataset_path=args.dataset_path,
+    observations, features, target_rewards_by_task, _ = collect_reference_set(
+        dataset_path=Path(args.dataset_path),
         domain=domain,
+        sensor_names=sensor_names,
         tasks=tasks,
-        sensor_specs=sensor_specs,
         dataset_transitions=int(args.dataset_transitions),
         z_inference_steps=int(args.z_inference_steps),
-        discount=float(args.discount),
         seed=int(args.reference_seed),
+        discount=float(args.discount),
         device=device,
     )
     assert features is not None
+    agent = load_agent(Path(args.checkpoint), device=device)
+    agent.eval()
+    with torch.no_grad():
+        backward_repr = agent.FB.backward_representation(observations).detach()
 
     warmstart_models: Dict[str, Optional[ANFIS]] = {}
     ws_ref_desc: str
