@@ -273,5 +273,121 @@ class TestEndToEndAnalyzeAndResume(unittest.TestCase):
             self.assertIn("TRIGGERED", md_text)
 
 
+
+class TestTasksFilterAndMergeRoundtrip(unittest.TestCase):
+    def test_resolve_domain_tasks_and_manifest_filtering(self) -> None:
+        self.assertEqual(
+            lzs.resolve_domain_tasks("walker", ["walk", "stand"]),
+            ["stand", "walk"],
+        )
+        with self.assertRaises(ValueError):
+            lzs.resolve_domain_tasks("walker", ["nonexistent_task"])
+        with self.assertRaises(ValueError):
+            lzs.resolve_domain_tasks("walker", ["stand", "bad_task"], strict_unknown=True)
+
+        specs = lzs.load_online_manifest_specs("walker", repo_root=REPO_ROOT, tasks=["stand", "flip"])
+        # 6 online methods x 2 tasks x 10 seeds = 120
+        self.assertEqual(len(specs), 120)
+        self.assertEqual({sp.task for sp in specs}, {"stand", "flip"})
+
+    def test_merge_shards_and_analyze_roundtrip(self) -> None:
+        rng = np.random.default_rng(19)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            shard1 = root / "shard_stand"
+            shard2 = root / "shard_walk"
+            merged = root / "merged"
+            summary = root / "summary"
+
+            arms = [
+                (lzs.GROUP_PRIMARY_OFFLINE, "Frozen FB (z_r)"),
+                (lzs.GROUP_PRIMARY_ONLINE, "CMA-ES (z)"),
+                (lzs.GROUP_SECONDARY_BACKBONE, "Soft FB (z_r)"),
+            ]
+            eval_seeds = list(range(25, 35))
+            b_ref = rng.standard_normal((120, 8))
+
+            def _write_shard(shard_dir: Path, task: str, duplicate_row: dict | None = None) -> dict:
+                shard_dir.mkdir(parents=True, exist_ok=True)
+                rows = []
+                latents = {}
+                corr = {}
+                for grp, meth in arms:
+                    lids = [f"ref{i}" if grp != lzs.GROUP_PRIMARY_ONLINE else f"ft{1000 + 10 * i}" for i in range(5)]
+                    base = rng.standard_normal(8)
+                    zs = []
+                    for i, lid in enumerate(lids):
+                        z_vec = (base + 0.05 * rng.standard_normal(8)).astype(np.float32)
+                        latents[("walker", grp, meth, task, lid)] = z_vec
+                        zs.append(z_vec)
+                        for s in eval_seeds:
+                            rows.append(
+                                {
+                                    "domain": "walker",
+                                    "group": grp,
+                                    "method": meth,
+                                    "task": task,
+                                    "latent_id": lid,
+                                    "eval_seed": s,
+                                    "episode_return": 400.0 + 10.0 * i + float(rng.normal(0.0, 2.0)),
+                                }
+                            )
+                    cinfo = lzs.implied_reward_correlation(b_ref, np.stack(zs, axis=0))
+                    corr[f"walker|{grp}|{meth}|{task}"] = {
+                        "domain": "walker",
+                        "group": grp,
+                        "method": meth,
+                        "task": task,
+                        "latent_ids": lids,
+                        "mean_offdiag_corr": cinfo["mean_offdiag_corr"],
+                        "corr_matrix": cinfo["corr_matrix"].tolist(),
+                    }
+                if duplicate_row is not None:
+                    rows.append(dict(duplicate_row))
+                lzs.atomic_write_csv(shard_dir / "eval_episodes.csv", lzs.EVAL_EPISODE_FIELDS, rows)
+                lzs.save_latents_bundle(shard_dir, latents)
+                lzs.atomic_write_text(shard_dir / "implied_rewards_corr.json", json.dumps(corr, indent=2))
+                lzs.atomic_write_text(
+                    shard_dir / "metadata.json",
+                    json.dumps({"domains": ["walker"], "tasks": [task]}, indent=2),
+                )
+                return rows[0]
+
+            first_row = _write_shard(shard1, "stand")
+            # Include an overlapping duplicate row from shard1 to verify deduplication
+            _write_shard(shard2, "walk", duplicate_row=first_row)
+
+            lzs.main(
+                [
+                    "--mode",
+                    "merge",
+                    "--in-dirs",
+                    str(shard1),
+                    str(shard2),
+                    "--out-dir",
+                    str(merged),
+                ]
+            )
+
+            # Expected unique rows: 2 tasks x 3 arms x 5 latents x 10 seeds = 300
+            with open(merged / "eval_episodes.csv", newline="", encoding="utf-8") as f:
+                merged_rows = list(csv.DictReader(f))
+            self.assertEqual(len(merged_rows), 300)
+            merged_meta = json.loads((merged / "metadata.json").read_text(encoding="utf-8"))
+            self.assertEqual(len(merged_meta["shards"]), 2)
+            self.assertEqual(merged_meta["n_episode_rows"], 300)
+            self.assertEqual(merged_meta["n_latents"], 30)
+            self.assertEqual(merged_meta["n_implied_corr_entries"], 6)
+
+            # Run --mode analyze directly on merged directory
+            lzs.main(["--mode", "analyze", "--in-dir", str(merged), "--out-dir", str(summary)])
+            with open(summary / "stability_per_task.csv", newline="", encoding="utf-8") as f:
+                per_task = list(csv.DictReader(f))
+            self.assertEqual(len(per_task), 6)
+            self.assertEqual({r["task"] for r in per_task}, {"stand", "walk"})
+            self.assertTrue((summary / "variance_decomposition.png").exists())
+            self.assertTrue((summary / "per_z_return_spread.png").exists())
+
+
 if __name__ == "__main__":
     unittest.main()

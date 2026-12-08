@@ -202,10 +202,38 @@ def method_sort_key(method: str) -> Tuple[int, str]:
         return (len(METHOD_ORDER), method)
 
 
+def resolve_domain_tasks(
+    domain: str,
+    requested_tasks: Optional[Sequence[str]] = None,
+    strict_unknown: bool = False,
+) -> List[str]:
+    """Resolve ordered task list for ``domain``, optionally filtered by ``requested_tasks``."""
+    if domain not in DOMAIN_CONFIGS:
+        raise ValueError(f"Unsupported domain {domain!r}; expected one of {tuple(DOMAIN_CONFIGS)}")
+    valid_tasks = list(DOMAIN_CONFIGS[domain]["tasks"])
+    if requested_tasks is None:
+        return valid_tasks
+    req_list = [str(t).strip() for t in requested_tasks]
+    req_set = set(req_list)
+    if strict_unknown:
+        unknown = [t for t in req_list if t not in valid_tasks]
+        if unknown:
+            raise ValueError(
+                f"Unknown tasks {unknown} for domain {domain!r}; valid tasks are {valid_tasks}"
+            )
+    matched = [t for t in valid_tasks if t in req_set]
+    if not matched:
+        raise ValueError(
+            f"None of requested tasks {req_list} match domain {domain!r}; valid tasks are {valid_tasks}"
+        )
+    return matched
+
+
 def load_online_manifest_specs(
     domain: str,
     repo_root: Optional[Path] = None,
     manifest_paths: Optional[Sequence[Path]] = None,
+    tasks: Optional[Sequence[str]] = None,
 ) -> List[OnlineLatentSpec]:
     """Load and deduplicate online finetuned ``.pt`` specs for a clean domain.
 
@@ -266,8 +294,10 @@ def load_online_manifest_specs(
                 )
             dedup[key] = spec
 
+    allowed_tasks = set(resolve_domain_tasks(domain, tasks)) if tasks is not None else None
+    specs = [sp for sp in dedup.values() if allowed_tasks is None or sp.task in allowed_tasks]
     return sorted(
-        dedup.values(),
+        specs,
         key=lambda sp: (method_sort_key(sp.method), task_order[sp.task], sp.latent_id),
     )
 
@@ -812,6 +842,7 @@ def run_eval(args: argparse.Namespace) -> None:
             torch.cuda.get_device_name(device) if device.type == "cuda" and torch.cuda.is_available() else None
         ),
         "domains": list(args.domains),
+        "tasks": list(args.tasks) if args.tasks is not None else None,
         "ref_seeds": ref_seeds,
         "implied_ref_seed": int(args.implied_ref_seed),
         "eval_seeds": eval_seeds,
@@ -837,7 +868,12 @@ def run_eval(args: argparse.Namespace) -> None:
 
     for domain in args.domains:
         cfg = DOMAIN_CONFIGS[domain]
-        tasks = list(cfg["tasks"])
+        tasks = resolve_domain_tasks(
+            domain,
+            args.tasks,
+            strict_unknown=(len(args.domains) == 1),
+        )
+        task_set = set(tasks)
         dataset_path = Path(cfg["dataset_path"])
         fb_ckpt = Path(cfg["fb_checkpoint"])
         softfb_ckpt = Path(cfg["softfb_checkpoint"])
@@ -934,7 +970,7 @@ def run_eval(args: argparse.Namespace) -> None:
             del obs_t, b_repr
 
         # Online finetuned checkpoints from T6.5 clean manifests
-        online_specs = load_online_manifest_specs(domain, repo_root=repo_root)
+        online_specs = load_online_manifest_specs(domain, repo_root=repo_root, tasks=tasks)
         print(f"[{domain}] Loaded {len(online_specs)} online finetuned latent specs from T6.5 manifests", flush=True)
         for sp in online_specs:
             z_pt = _load_z_from_pt(sp.source_path, device=device)
@@ -946,7 +982,7 @@ def run_eval(args: argparse.Namespace) -> None:
         # Compute implied-reward correlations for all Frozen FB arms on this domain
         fb_grouped: Dict[Tuple[str, str, str, str], List[Tuple[str, np.ndarray]]] = {}
         for (dom, grp, meth, tsk, lid), z_vec in latents_map.items():
-            if dom == domain and grp != GROUP_SECONDARY_BACKBONE:
+            if dom == domain and grp != GROUP_SECONDARY_BACKBONE and tsk in task_set:
                 fb_grouped.setdefault((dom, grp, meth, tsk), []).append((lid, z_vec))
         for (dom, grp, meth, tsk), pairs in sorted(fb_grouped.items()):
             pairs_sorted = sorted(pairs, key=lambda x: x[0])
@@ -1510,6 +1546,102 @@ def run_analyze(args: argparse.Namespace) -> Dict[str, Any]:
     }
 
 
+def run_merge(args: argparse.Namespace) -> Dict[str, Any]:
+    """Merge multiple Stage A shard directories into a single unified output directory."""
+    if not args.in_dirs:
+        raise ValueError("--in-dirs is required for --mode merge")
+    if args.out_dir is None:
+        raise ValueError("--out-dir is required for --mode merge")
+
+    in_dirs = [Path(d) for d in args.in_dirs]
+    out_dir = Path(args.out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    dedup_rows: Dict[Tuple[str, str, str, str, str, int], Dict[str, Any]] = {}
+    merged_latents: Dict[Tuple[str, str, str, str, str], np.ndarray] = {}
+    merged_corr: Dict[str, Any] = {}
+    shard_metas: List[Dict[str, Any]] = []
+
+    for shard_dir in in_dirs:
+        if not shard_dir.exists():
+            raise FileNotFoundError(f"Shard directory does not exist: {shard_dir}")
+
+        shard_csv = shard_dir / "eval_episodes.csv"
+        if not shard_csv.exists():
+            raise FileNotFoundError(f"Missing eval_episodes.csv in shard: {shard_dir}")
+        with open(shard_csv, newline="", encoding="utf-8") as f:
+            for row in csv.DictReader(f):
+                key = (
+                    str(row["domain"]),
+                    str(row["group"]),
+                    str(row["method"]),
+                    str(row["task"]),
+                    str(row["latent_id"]),
+                    int(row["eval_seed"]),
+                )
+                dedup_rows[key] = {
+                    "domain": key[0],
+                    "group": key[1],
+                    "method": key[2],
+                    "task": key[3],
+                    "latent_id": key[4],
+                    "eval_seed": key[5],
+                    "episode_return": float(row["episode_return"]),
+                }
+
+        merged_latents.update(load_latents_bundle(shard_dir))
+
+        shard_corr = shard_dir / "implied_rewards_corr.json"
+        if shard_corr.exists():
+            merged_corr.update(json.loads(shard_corr.read_text(encoding="utf-8")))
+
+        shard_meta_path = shard_dir / "metadata.json"
+        if shard_meta_path.exists():
+            shard_meta = json.loads(shard_meta_path.read_text(encoding="utf-8"))
+        else:
+            shard_meta = {}
+        shard_metas.append({"shard_dir": str(shard_dir), "metadata": shard_meta})
+
+    ordered_rows = [
+        dedup_rows[k]
+        for k in sorted(
+            dedup_rows.keys(),
+            key=lambda k: (k[0], k[1], method_sort_key(k[2]), k[3], k[4], k[5]),
+        )
+    ]
+
+    atomic_write_csv(out_dir / "eval_episodes.csv", EVAL_EPISODE_FIELDS, ordered_rows)
+    save_latents_bundle(out_dir, merged_latents)
+    atomic_write_text(
+        out_dir / "implied_rewards_corr.json",
+        json.dumps(merged_corr, indent=2) + "\n",
+    )
+
+    merged_meta = {
+        "merged_at_utc": datetime.now(timezone.utc).isoformat(),
+        "command": " ".join(sys.argv),
+        "in_dirs": [str(d) for d in in_dirs],
+        "n_episode_rows": len(ordered_rows),
+        "n_latents": len(merged_latents),
+        "n_implied_corr_entries": len(merged_corr),
+        "shards": shard_metas,
+    }
+    atomic_write_text(out_dir / "metadata.json", json.dumps(merged_meta, indent=2) + "\n")
+
+    print(
+        f"Merged {len(in_dirs)} shards -> {out_dir} "
+        f"({len(ordered_rows)} episode rows, {len(merged_latents)} latents, "
+        f"{len(merged_corr)} implied-reward entries)",
+        flush=True,
+    )
+    return {
+        "out_dir": out_dir,
+        "n_episode_rows": len(ordered_rows),
+        "n_latents": len(merged_latents),
+        "n_implied_corr_entries": len(merged_corr),
+    }
+
+
 def build_parser() -> argparse.ArgumentParser:
     """Build CLI argument parser for Stage A eval and analyze modes."""
     parser = argparse.ArgumentParser(
@@ -1519,8 +1651,8 @@ def build_parser() -> argparse.ArgumentParser:
         "--mode",
         type=str,
         required=True,
-        choices=("eval", "analyze"),
-        help="Run GPU evaluation ('eval') or CPU statistical analysis ('analyze')",
+        choices=("eval", "merge", "analyze"),
+        help="Run GPU evaluation ('eval'), shard merge ('merge'), or CPU analysis ('analyze')",
     )
     # Eval arguments
     parser.add_argument(
@@ -1530,6 +1662,13 @@ def build_parser() -> argparse.ArgumentParser:
         default=["walker", "quadruped", "point_mass_maze"],
         choices=tuple(DOMAIN_CONFIGS.keys()),
         help="Domains to evaluate in --mode eval",
+    )
+    parser.add_argument(
+        "--tasks",
+        type=str,
+        nargs="+",
+        default=None,
+        help="Optional subset of task names to evaluate in --mode eval (default: all tasks for domain)",
     )
     parser.add_argument(
         "--ref-seeds",
@@ -1572,6 +1711,15 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--repo-root", type=Path, default=None)
 
+    # Merge arguments
+    parser.add_argument(
+        "--in-dirs",
+        type=Path,
+        nargs="+",
+        default=None,
+        help="Input shard directories to merge (required for --mode merge)",
+    )
+
     # Analyze arguments
     parser.add_argument(
         "--in-dir",
@@ -1596,6 +1744,8 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
         if args.out_dir is None:
             args.out_dir = Path("artifacts/latent-z-stability/stage_a")
         run_eval(args)
+    elif args.mode == "merge":
+        run_merge(args)
     elif args.mode == "analyze":
         run_analyze(args)
     else:
