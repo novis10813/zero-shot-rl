@@ -8,7 +8,9 @@ All active tasks and historical experiment reports in one place.
 
 | Task | Status | Question | Summary |
 |---|---|---|---|
-| *(none yet)* | — | Add a new folder `docs/<task-slug>/index.md` for the next investigation | — |
+| [latent-z-stability](latent-z-stability/index.md) | Plan only | Are finetuned latents $z$ more stable than zero-shot $z_r$ and BLS on clean environments? | Variance decomposition (data-seed vs finetune-seed vs eval-seed) + latent geometry across 3 clean domains |
+| [anfis-semantic-viz](anfis-semantic-viz/index.md) | Plan only | Does 4-sensor ANFIS learn distinct, causally relevant `IF...THEN...` rules on clean tasks? | Delta-reward views, conditional 2D rule partitions, structured `IF...THEN...` tables, rollout timelines, and causal rule ablation |
+| [lola-anfis-diagnosis](lola-anfis-diagnosis/index.md) | Plan only | Why does `LoLA + ANFIS` trail `LoLA (z)` despite full $\mathbb{R}^{50}$ span, and can we fix it on clean Walker? | Stage A SVD projection & step telemetry → Stage B membership freezing, SVD whitening, and decoupled ridge projection |
 
 ## Legacy Tasks (T01–T6.5, frozen)
 
