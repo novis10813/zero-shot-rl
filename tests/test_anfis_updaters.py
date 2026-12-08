@@ -4,6 +4,7 @@ import copy
 import math
 import tempfile
 import unittest
+import unittest.mock
 from pathlib import Path
 
 import numpy as np
@@ -1005,6 +1006,382 @@ class TestLolaStageAPrereqs(unittest.TestCase):
         rollout_md = _format_rollout_md(rollout_summary)
         self.assertIn("`lola`", rollout_md)
         self.assertIn("`anfis_run_0`", rollout_md)
+
+
+
+class LolaStageBTest(unittest.TestCase):
+    """Unit & integration tests for Stage B remedies (T2 SVD-whitening, T3 decoupled ridge, interpretability)."""
+
+    def _make_full_rank_anfis_problem(self, z_dim: int = 8, n_samples: int = 96, seed: int = 19):
+        torch.manual_seed(seed)
+        cfg = _tiny_anfis_cfg()["anfis"]
+        # 3x3 = 9 rules, 1st-order consequent on 2 sensors -> P = 27 >= z_dim = 8.
+        cfg["sensors"] = [
+            {"name": "torso_upright", "num_terms": 3},
+            {"name": "torso_height", "num_terms": 3},
+        ]
+        feats = torch.randn(n_samples, 2)
+        B = torch.randn(n_samples, z_dim)
+        rewards = torch.sigmoid(feats[:, 0] + 0.5 * feats[:, 1])
+        model = ANFIS.from_config(cfg, out_dim=1)
+        model.init_from_data(feats, seed=seed)
+        z_r = weighted_z(rewards, B).detach()
+        return cfg, model, feats, B, rewards, z_r
+
+    def test_t2_whitened_anfis_step0_parity_conditioning_sync_and_roundtrip(self):
+        from zero_shot_rl.finetune.anfis_updaters import (
+            LOLA_TELEMETRY_FIELDS,
+            WhitenedANFISLatent,
+        )
+        from zero_shot_rl.latent.anfis import compute_z_dict_svd, fit_consequent_to_z, get_consequent_theta
+
+        _, model, feats, B, _, z_r = self._make_full_rank_anfis_problem(z_dim=8, n_samples=96, seed=19)
+        fit_consequent_to_z(model, feats, B, z_r)
+        anfis_latent = ANFISLatent(model, feats, B)
+
+        with torch.no_grad():
+            z_before = anfis_latent.compute_z().clone()
+        self.assertLess(float((z_before - z_r).norm().item()), 1e-4)
+
+        # Raw Z_dict conditioning vs whitened u_map conditioning at lambda = 1e-4.
+        _, _, s_raw, _ = compute_z_dict_svd(model, feats, B)
+        raw_cond = float((s_raw[0] / s_raw[-1]).item())
+
+        whitened = WhitenedANFISLatent(anfis_latent, ridge_lambda=1e-4)
+        with torch.no_grad():
+            z_step0 = whitened.compute_z()
+            z_anfis_step0 = anfis_latent.compute_z()
+        torch.testing.assert_close(z_step0, z_before, atol=1e-4, rtol=1e-4)
+        torch.testing.assert_close(z_anfis_step0, z_step0, atol=1e-4, rtol=1e-4)
+
+        s_white = torch.linalg.svdvals(whitened.u_map.to(dtype=torch.float64))
+        white_cond = float((s_white[0] / s_white[-1]).item())
+        self.assertLess(white_cond, 1.5, f"Expected near-unit whitened condition number, got {white_cond}")
+        self.assertLessEqual(white_cond, raw_cond)
+
+        # Snapshot before updates; verify memberships stay frozen and consequent stays synced.
+        memb_before = [p.detach().clone() for p in model.memberships.parameters()]
+        snap0 = whitened.snapshot_state()
+
+        z_dim = B.shape[1]
+        log_std = torch.nn.Parameter(torch.full((z_dim,), math.log(0.4)))
+        opt = torch.optim.Adam([
+            {"params": whitened.param_tensors("consequent"), "lr": 5e-2},
+            {"params": [log_std], "lr": 1e-2},
+        ])
+        v_star = F.normalize(torch.randn(z_dim), dim=0)
+        gen = torch.Generator().manual_seed(23)
+
+        for _ in range(4):
+            with torch.no_grad():
+                mu = whitened.compute_z()
+                sigma = torch.exp(log_std)
+                z_samples = mu.view(1, 1, -1) + sigma.view(1, 1, -1) * torch.randn(2, 5, z_dim, generator=gen)
+                z_sphere = math.sqrt(z_dim) * F.normalize(z_samples, dim=-1, eps=1e-8)
+                rets = z_sphere @ v_star
+            stats = lola_update_step(
+                whitened,
+                log_std,
+                opt,
+                z_samples,
+                rets,
+                learn_std=True,
+                grad_clip=1.0,
+                param_scope="consequent",
+            )
+            for key in LOLA_TELEMETRY_FIELDS:
+                self.assertIn(key, stats)
+            self.assertTrue(math.isnan(stats["proj_residual"]))
+
+        # Memberships bit-identical; model.consequent synced with W @ tilde_theta.
+        for p, b in zip(model.memberships.parameters(), memb_before):
+            self.assertTrue(torch.equal(p.detach(), b))
+        with torch.no_grad():
+            realized = whitened.realized_theta()
+            model_theta = get_consequent_theta(model)
+            torch.testing.assert_close(model_theta, realized, atol=1e-5, rtol=1e-5)
+            torch.testing.assert_close(anfis_latent.compute_z(), whitened.compute_z(), atol=1e-4, rtol=1e-4)
+            self.assertAlmostEqual(stats["theta_norm"], float(realized.norm().item()), places=4)
+            self.assertAlmostEqual(stats["u_norm"], float(whitened.compute_u().norm().item()), places=4)
+
+        # Save/load checkpoint round-trip produces a standard ANFIS checkpoint.
+        with tempfile.TemporaryDirectory() as tmp:
+            ckpt_path = Path(tmp) / "stand_final.pt"
+            whitened.save_checkpoint(ckpt_path, task="stand")
+            loaded, meta = load_latent_checkpoint(ckpt_path)
+            self.assertIsInstance(loaded, ANFIS)
+            self.assertEqual(meta["param_type"], "anfis")
+            with torch.no_grad():
+                z_loaded = weighted_z(loaded(feats), B)
+                torch.testing.assert_close(z_loaded, whitened.compute_z(), atol=1e-4, rtol=1e-4)
+
+        # Snapshot/load_snapshot restores both tilde_theta and model weights.
+        whitened.load_snapshot(snap0)
+        with torch.no_grad():
+            torch.testing.assert_close(whitened.compute_z(), z_step0, atol=1e-4, rtol=1e-4)
+            torch.testing.assert_close(anfis_latent.compute_z(), z_step0, atol=1e-4, rtol=1e-4)
+
+    def test_t3_decoupled_ridge_projector_residual_and_frozen_memberships(self):
+        from zero_shot_rl.finetune.anfis_updaters import DecoupledRidgeProjector
+
+        _, model, feats, B, _, z_r = self._make_full_rank_anfis_problem(z_dim=8, n_samples=96, seed=29)
+        anfis_latent = ANFISLatent(model, feats, B)
+        memb_before = [p.detach().clone() for p in model.memberships.parameters()]
+
+        target_z = F.normalize(torch.randn(8), dim=0) * math.sqrt(8)
+
+        proj_hi = DecoupledRidgeProjector(anfis_latent, ridge_lambda=1e-1)
+        _, mu_hi, res_hi, u_hi, th_hi = proj_hi.project(target_z)
+        self.assertTrue(math.isfinite(res_hi) and res_hi >= 0.0)
+        self.assertTrue(math.isfinite(u_hi) and u_hi > 0.0)
+        self.assertTrue(math.isfinite(th_hi) and th_hi > 0.0)
+
+        proj_lo = DecoupledRidgeProjector(anfis_latent, ridge_lambda=1e-8)
+        _, mu_lo, res_lo, _, _ = proj_lo.project(target_z)
+        self.assertTrue(math.isfinite(res_lo) and res_lo >= 0.0)
+        self.assertLess(res_lo, 1e-4, "proj_residual should approach 0 as lambda -> 0 on full-rank Z_dict")
+        self.assertLessEqual(res_lo, res_hi + 1e-6)
+        torch.testing.assert_close(mu_lo, anfis_latent.compute_z(), atol=1e-5, rtol=1e-5)
+
+        for p, b in zip(model.memberships.parameters(), memb_before):
+            self.assertTrue(torch.equal(p.detach(), b))
+
+    def test_t2_t3_mutual_exclusion_and_end_to_end_lola_updater(self):
+        agent = _make_tiny_fb(obs_dim=24, act_dim=6, z_dim=12)
+        torch.manual_seed(31)
+        obs = torch.randn(48, 24)
+        feats = torch.randn(48, 2)
+        rewards = torch.rand(48, 1)
+        with torch.no_grad():
+            B = agent.FB.backward_representation(obs).detach()
+        def reward_fn(physics):
+            return float(physics.torso_upright())
+
+        # Mutual exclusion raises ValueError.
+        with tempfile.TemporaryDirectory() as tmp:
+            cfg_bad = _tiny_anfis_cfg()
+            cfg_bad["algo"] = "lola"
+            cfg_bad["param"] = "anfis"
+            cfg_bad["budget"]["max_env_steps"] = 30
+            cfg_bad["budget"]["eval_every_env_steps"] = 30
+            cfg_bad["lola"]["horizon"] = 5
+            cfg_bad["lola"]["num_start_states"] = 2
+            cfg_bad["lola"]["num_latents"] = 3
+            cfg_bad["lola"]["svd_whiten_lambda"] = 1e-2
+            cfg_bad["lola"]["decoupled_ridge_lambda"] = 1e-2
+            with self.assertRaises(ValueError):
+                train_task(
+                    task="stand",
+                    task_index=0,
+                    domain="walker",
+                    agent=agent,
+                    features=feats,
+                    backward_repr=B,
+                    target_rewards=rewards,
+                    reward_fn=reward_fn,
+                    cfg=cfg_bad,
+                    dynamics=None,
+                    out_dir=Path(tmp),
+                    device=torch.device("cpu"),
+                )
+
+        # End-to-end T2 and T3 via train_task (produces standard ANFIS checkpoints & valid telemetry).
+        for mode, extra_cfg in (
+            ("t2", {"svd_whiten_lambda": 1e-2}),
+            ("t3", {"decoupled_ridge_lambda": 1e-2}),
+        ):
+            with self.subTest(mode=mode), tempfile.TemporaryDirectory() as tmp:
+                cfg = _tiny_anfis_cfg()
+                cfg["algo"] = "lola"
+                cfg["param"] = "anfis"
+                cfg["budget"]["max_env_steps"] = 60
+                cfg["budget"]["eval_every_env_steps"] = 30
+                cfg["lola"]["horizon"] = 5
+                cfg["lola"]["num_start_states"] = 2
+                cfg["lola"]["num_latents"] = 3
+                cfg["lola"]["init_state_prob"] = 0.5
+                cfg["lola"].update(extra_cfg)
+
+                out_dir = Path(tmp)
+                res = train_task(
+                    task="stand",
+                    task_index=0,
+                    domain="walker",
+                    agent=agent,
+                    features=feats,
+                    backward_repr=B,
+                    target_rewards=rewards,
+                    reward_fn=reward_fn,
+                    cfg=cfg,
+                    dynamics=None,
+                    out_dir=out_dir,
+                    device=torch.device("cpu"),
+                )
+                self.assertEqual(len(res["train_rows"]), 2)
+                for row in res["train_rows"]:
+                    self.assertIn("proj_residual", row)
+                    if mode == "t3":
+                        self.assertTrue(math.isfinite(row["proj_residual"]))
+                        self.assertGreaterEqual(row["proj_residual"], 0.0)
+                    else:
+                        self.assertTrue(math.isnan(row["proj_residual"]))
+
+                loaded_final, meta_final = load_latent_checkpoint(out_dir / "models" / "stand_final.pt")
+                self.assertIsInstance(loaded_final, ANFIS)
+                self.assertEqual(meta_final["param_type"], "anfis")
+                if (out_dir / "models" / "stand_best.pt").exists():
+                    loaded_best, _ = load_latent_checkpoint(out_dir / "models" / "stand_best.pt")
+                    self.assertIsInstance(loaded_best, ANFIS)
+
+    def test_t3_feeds_projected_theta_into_next_step_mu_z(self):
+        from zero_shot_rl.finetune.anfis_updaters import DirectZLatent, LolaUpdater
+
+        agent = _make_tiny_fb(obs_dim=24, act_dim=6, z_dim=12)
+        torch.manual_seed(37)
+        obs = torch.randn(48, 24)
+        feats = torch.randn(48, 2)
+        rewards = torch.rand(48, 1)
+        with torch.no_grad():
+            B = agent.FB.backward_representation(obs).detach()
+        z_r = weighted_z(rewards, B).detach()
+        w_r = unnormalized_w_r(rewards, B).detach()
+
+        model = ANFIS.from_config(_tiny_anfis_cfg()["anfis"], out_dim=1)
+        model.init_from_data(feats, seed=37)
+        anfis_latent = ANFISLatent(model, feats, B)
+        memb_before = [p.detach().clone() for p in model.memberships.parameters()]
+
+        recorded_pairs = []
+        orig_compute_z = DirectZLatent.compute_z
+
+        def spy_compute_z(self_z):
+            z_proxy_val = orig_compute_z(self_z)
+            recorded_pairs.append((z_proxy_val.detach().clone(), anfis_latent.compute_z().detach().clone()))
+            return z_proxy_val
+
+        cfg = {
+            "horizon": 4,
+            "num_start_states": 2,
+            "num_latents": 2,
+            "init_state_prob": 1.0,
+            "bootstrap": False,
+            "lr": 0.1,
+            "decoupled_ridge_lambda": 0.1,
+            "seed": 37,
+        }
+        updater = LolaUpdater(cfg)
+        with unittest.mock.patch.object(DirectZLatent, "compute_z", spy_compute_z):
+            rows = updater.run(
+                task="stand",
+                domain="walker",
+                agent=agent,
+                latent_param=anfis_latent,
+                z_r=z_r,
+                w_r=w_r,
+                reward_fn=lambda physics: float(physics.torso_upright()),
+                dynamics=None,
+                seed=37,
+                eval_callback=lambda steps: None,
+                budget_cfg={"max_env_steps": 32, "eval_every_env_steps": 0},
+                device=torch.device("cpu"),
+            )
+
+        self.assertEqual(len(rows), 2)
+        # First call in step 2 (after step 1 projection feedback) must match ANFISLatent.compute_z().
+        # In each step, DirectZLatent.compute_z is called: (a) start of step, (b) inside lola_update_step (2x),
+        # (c) after lola_update_step before projection -> 4 calls per step; index 4 is start of step 2!
+        self.assertGreaterEqual(len(recorded_pairs), 5)
+        z_step2_proxy, z_step2_anfis = recorded_pairs[4]
+        torch.testing.assert_close(z_step2_proxy, z_step2_anfis, atol=1e-5, rtol=1e-5)
+
+        for p, b in zip(model.memberships.parameters(), memb_before):
+            self.assertTrue(torch.equal(p.detach(), b))
+
+    def test_interpretability_metrics_and_scale_invariance(self):
+        from analysis.lola_anfis_interpretability import (
+            _format_interpretability_md,
+            compute_interpretability_metrics,
+        )
+
+        _, model, feats, B, rewards, _ = self._make_full_rank_anfis_problem(z_dim=8, n_samples=128, seed=41)
+        ws_model = copy.deepcopy(model)
+        with torch.no_grad():
+            for p in model.consequent.parameters():
+                p.add_(0.25 * torch.randn_like(p))
+
+        m_base = compute_interpretability_metrics(
+            model=model,
+            features=feats,
+            backward_repr=B,
+            target_rewards=rewards,
+            warmstart_model=ws_model,
+            grad_batch_size=32,
+        )
+        for key in (
+            "implied_reward_r2",
+            "pearson_r2",
+            "pearson_r",
+            "theta_norm_fixed_u",
+            "top5_rule_conc",
+            "sensor_smoothness",
+            "cos_to_zr",
+        ):
+            self.assertTrue(math.isfinite(m_base[key]), f"{key} is not finite: {m_base[key]}")
+
+        self.assertAlmostEqual(m_base["implied_reward_r2"], m_base["pearson_r2"], places=10)
+        self.assertGreaterEqual(m_base["top5_rule_conc"], 0.0)
+        self.assertLessEqual(m_base["top5_rule_conc"], 1.0 + 1e-9)
+        self.assertGreater(m_base["sensor_smoothness"], 0.0)
+
+        # Also test with warmstart_model=None (zero baseline).
+        m_zero = compute_interpretability_metrics(
+            model=model,
+            features=feats,
+            backward_repr=B,
+            target_rewards=rewards,
+            warmstart_model=None,
+            grad_batch_size=32,
+        )
+        self.assertGreaterEqual(m_zero["top5_rule_conc"], 0.0)
+        self.assertLessEqual(m_zero["top5_rule_conc"], 1.0 + 1e-9)
+
+        # Scaling consequent parameters by 10x must leave theta_norm_fixed_u and sensor_smoothness invariant.
+        model_10x = copy.deepcopy(model)
+        with torch.no_grad():
+            for p in model_10x.consequent.parameters():
+                p.mul_(10.0)
+        m_10x = compute_interpretability_metrics(
+            model=model_10x,
+            features=feats,
+            backward_repr=B,
+            target_rewards=rewards,
+            warmstart_model=None,
+            grad_batch_size=32,
+        )
+        self.assertAlmostEqual(m_10x["theta_norm_fixed_u"], m_base["theta_norm_fixed_u"], places=4)
+        self.assertAlmostEqual(m_10x["sensor_smoothness"], m_base["sensor_smoothness"], places=4)
+        self.assertAlmostEqual(m_10x["implied_reward_r2"], m_base["implied_reward_r2"], places=6)
+
+        # Verify Markdown formatter runs cleanly.
+        md = _format_interpretability_md({
+            "anfis_config": "configs/anfis/walker.yaml",
+            "checkpoint": "660000.pt",
+            "dataset_path": "dataset.npz",
+            "num_samples": 128,
+            "ckpt_tag": "best",
+            "warmstart_ref": "zero",
+            "tasks": ["stand"],
+            "runs": {
+                "t2_lam1e-2": {
+                    "run_dir": "runs/t2",
+                    "per_task": {"stand": m_base},
+                    "mean_across_tasks": {"num_tasks": 1, **m_base},
+                }
+            },
+        })
+        self.assertIn("`t2_lam1e-2`", md)
+        self.assertIn("`stand`", md)
+
 
 if __name__ == "__main__":
     unittest.main()

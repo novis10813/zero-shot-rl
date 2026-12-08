@@ -931,6 +931,65 @@ def rule_basis(model: ANFIS, features: torch.Tensor) -> torch.Tensor:
     raise ValueError(f"unsupported consequent {type(model.consequent).__name__}")
 
 
+def get_consequent_theta(model: ANFIS) -> torch.Tensor:
+    """Flatten linear consequent parameters into 1D ``theta [P]`` matching ``rule_basis(model, features)``."""
+    if model.out_dim != 1:
+        raise ValueError(f"get_consequent_theta requires out_dim == 1, got {model.out_dim}")
+    if isinstance(model.consequent, ZeroOrderConsequent):
+        return model.consequent.bias.reshape(-1)
+    if isinstance(model.consequent, FirstOrderConsequent):
+        return torch.cat([model.consequent.weight[:, 0, :], model.consequent.bias], dim=1).reshape(-1)
+    raise ValueError(f"unsupported consequent {type(model.consequent).__name__}")
+
+
+@torch.no_grad()
+def set_consequent_theta(model: ANFIS, theta: torch.Tensor) -> None:
+    """Write 1D consequent vector ``theta [P]`` (matching ``rule_basis`` column order) into ``model.consequent``."""
+    if model.out_dim != 1:
+        raise ValueError(f"set_consequent_theta requires out_dim == 1, got {model.out_dim}")
+    theta_1d = theta.reshape(-1)
+    if isinstance(model.consequent, ZeroOrderConsequent):
+        expected = model.num_rules
+        if theta_1d.numel() != expected:
+            raise ValueError(f"Expected theta length {expected}, got {theta_1d.numel()}")
+        model.consequent.bias.data.copy_(
+            theta_1d.to(device=model.consequent.bias.device, dtype=model.consequent.bias.dtype).reshape(
+                model.num_rules, 1
+            )
+        )
+    elif isinstance(model.consequent, FirstOrderConsequent):
+        expected = model.num_rules * (model.in_dim + 1)
+        if theta_1d.numel() != expected:
+            raise ValueError(f"Expected theta length {expected}, got {theta_1d.numel()}")
+        t_mat = theta_1d.to(device=model.consequent.weight.device, dtype=model.consequent.weight.dtype).reshape(
+            model.num_rules, model.in_dim + 1
+        )
+        model.consequent.weight.data.copy_(t_mat[:, : model.in_dim].unsqueeze(1))
+        model.consequent.bias.data.copy_(t_mat[:, model.in_dim :].reshape(model.num_rules, 1))
+    else:
+        raise ValueError(f"unsupported consequent {type(model.consequent).__name__}")
+
+
+@torch.no_grad()
+def compute_z_dict_svd(
+    model: ANFIS,
+    features: torch.Tensor,
+    backward_repr: torch.Tensor,
+) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
+    """Compute ``Z_dict = (B^T Psi) / N`` and its thin SVD ``U, S, V`` in float64 on CPU.
+
+    Returns:
+        Tuple ``(z_dict, u, s, v)`` with shapes ``([d_z, P], [d_z, r], [r], [P, r])``,
+        where ``r = min(d_z, P)`` and ``z_dict == u @ diag(s) @ v.T``.
+    """
+    psi = rule_basis(model, features)
+    n_samples = float(features.shape[0])
+    z_dict = (backward_repr.T.to(dtype=torch.float64) @ psi.to(dtype=torch.float64)) / n_samples
+    z_dict_cpu = z_dict.cpu()
+    u, s, vh = torch.linalg.svd(z_dict_cpu, full_matrices=False)
+    return z_dict_cpu, u, s, vh.T
+
+
 @torch.no_grad()
 def fit_consequent_to_z(
     model: ANFIS,
@@ -964,20 +1023,7 @@ def fit_consequent_to_z(
         theta = theta * scale
         u = u * scale
 
-    if isinstance(model.consequent, ZeroOrderConsequent):
-        model.consequent.bias.data.copy_(
-            theta.to(device=model.consequent.bias.device, dtype=model.consequent.bias.dtype).reshape(
-                model.num_rules, 1
-            )
-        )
-    elif isinstance(model.consequent, FirstOrderConsequent):
-        t_mat = theta.to(device=model.consequent.weight.device, dtype=model.consequent.weight.dtype).reshape(
-            model.num_rules, model.in_dim + 1
-        )
-        model.consequent.weight.data.copy_(t_mat[:, : model.in_dim].unsqueeze(1))
-        model.consequent.bias.data.copy_(t_mat[:, model.in_dim :].reshape(model.num_rules, 1))
-    else:
-        raise ValueError(f"unsupported consequent {type(model.consequent).__name__}")
+    set_consequent_theta(model, theta)
 
     w_actual = model(features).reshape(-1, 1)
     u_actual = (w_actual.T @ backward_repr) / n_samples

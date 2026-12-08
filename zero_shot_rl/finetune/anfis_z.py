@@ -177,6 +177,8 @@ DEFAULT_CONFIG: Dict[str, Any] = {
         "grad_clip": 1.0,
         "normalize_advantages": False,
         "param_scope": "all",
+        "svd_whiten_lambda": None,
+        "decoupled_ridge_lambda": None,
         "buffer_size": 100000,
         "train_seed_offset": 10000,
         "seed": 0,
@@ -734,7 +736,8 @@ def train_task(
     if best_state is not None:
         if param_type == "anfis":
             best_anfis = ANFIS.from_config(cfg["anfis"], out_dim=1)
-            best_anfis.load_state_dict(best_state)
+            best_model_state = {k: v for k, v in best_state.items() if k != "__tilde_theta__"}
+            best_anfis.load_state_dict(best_model_state)
             best_wrapper: LatentParam = ANFISLatent(best_anfis, features.cpu(), backward_repr.cpu())  # type: ignore[union-attr]
         else:
             best_wrapper = DirectZLatent(z_dim=int(backward_repr.shape[-1]))
