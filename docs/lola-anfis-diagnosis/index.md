@@ -6,4 +6,5 @@
 
 | Experiment | Status | Document | Notes |
 |---|---|---|---|
-| Stage A diagnosis & Stage B remedies on clean Walker | Plan only | [lola-anfis-plan.md](lola-anfis-plan.md) | Clean env only; Stage A SVD projection + step telemetry gates Stage B training arms |
+| Stage A diagnosis & Stage B remedies (plan) | Approved | [lola-anfis-plan.md](lola-anfis-plan.md) | Clean Walker; A0–A3 causal diagnosis gates Stage B remedies |
+| Stage A diagnosis results (A0–A3) | Complete (Gate passed) | [stage-a-report.md](stage-a-report.md) | Tangent $\kappa = 1{,}424\text{--}1{,}840$; $k=10$ loses 81–100% gain; `tangent_align` drops 3×; $\theta^*$-init collapses; Stage B unlocked |

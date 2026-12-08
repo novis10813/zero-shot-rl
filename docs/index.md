@@ -10,7 +10,7 @@ All active tasks and historical experiment reports in one place.
 |---|---|---|---|
 | [latent-z-stability](latent-z-stability/index.md) | Stage A complete (Stage B waived) | Are finetuned latents $z$ more stable than zero-shot $z_r$ and BLS on clean environments? | [Stage A report](latent-z-stability/stability-report.md): online finetuning lifts CVaR-20% & cuts $\hat{\sigma}_e$, direct-$z$ diverges across seeds, while `ANFIS (sep-CMA-ES)` preserves high latent/semantic consistency; Stage B waived (`Frozen FB z_r` $\hat{\sigma}_z < 30$ on 11/12 tasks) |
 | [anfis-semantic-viz](anfis-semantic-viz/index.md) | Plan only | Does 4-sensor ANFIS learn distinct, causally relevant `IF...THEN...` rules on clean tasks? | Delta-reward views, conditional 2D rule partitions, structured `IF...THEN...` tables, rollout timelines, and causal rule ablation |
-| [lola-anfis-diagnosis](lola-anfis-diagnosis/index.md) | Plan only | Why does `LoLA + ANFIS` trail `LoLA (z)` despite full $\mathbb{R}^{50}$ span, and can we fix it on clean Walker? | Stage A SVD projection & step telemetry → Stage B membership freezing, SVD whitening, and decoupled ridge projection |
+| [lola-anfis-diagnosis](lola-anfis-diagnosis/index.md) | Stage A complete (Stage B next) | Why does `LoLA + ANFIS` trail `LoLA (z)` despite full $\mathbb{R}^{50}$ span, and can we fix it on clean Walker? | [Stage A report](lola-anfis-diagnosis/stage-a-report.md): tangent $\kappa = 1{,}424\text{--}1{,}840$, $k=10$ loses 81–100% gain, `tangent_align` drops 3× (`0.403 → 0.135`), $\theta^*$-init collapses; Stage B remedies unlocked |
 
 ## Legacy Tasks (T01–T6.5, frozen)
 
