@@ -35,7 +35,14 @@ import torch.nn.functional as F
 from agents.fb.agent import FB
 from zero_shot_rl.env.sensors import make_domain_env
 from zero_shot_rl.env.walker import policy
-from zero_shot_rl.latent.anfis import ANFIS, load_anfis, weighted_z
+from zero_shot_rl.latent.anfis import (
+    ANFIS,
+    compute_z_dict_svd,
+    get_consequent_theta,
+    load_anfis,
+    set_consequent_theta,
+    weighted_z,
+)
 from zero_shot_rl.online.fb import FBModel
 from zero_shot_rl.online.selectors import TS, UCB
 
@@ -64,6 +71,7 @@ LOLA_TELEMETRY_FIELDS: Tuple[str, ...] = (
     "sigma_max",
     "sigma_clamp_frac",
     "tangent_align",
+    "proj_residual",
 )
 
 
@@ -240,6 +248,158 @@ class ANFISLatent(LatentParam):
             num_rules=self.model.num_rules,
             **meta,
         )
+
+
+class WhitenedANFISLatent(LatentParam):
+    """SVD-whitened consequent wrapper around ``ANFISLatent`` (frozen memberships).
+
+    Computes the thin SVD ``Z_dict = (B^T Psi) / N = U diag(S) V^T`` in float64 and
+    reparameterizes the consequent as ``theta = W tilde_theta`` with
+    ``W = V diag((S^2 + lambda * sigma_1^2)^(-1/2))``. Every ``post_step()`` writes
+    ``theta = W tilde_theta`` back into ``anfis_latent.model.consequent`` so checkpoints
+    remain standard ANFIS models.
+    """
+
+    param_type = "anfis"
+
+    def __init__(self, anfis_latent: ANFISLatent, ridge_lambda: float):
+        super().__init__()
+        lam = float(ridge_lambda)
+        if lam < 0.0:
+            raise ValueError(f"svd_whiten_lambda must be >= 0, got {ridge_lambda}")
+        self.anfis_latent = anfis_latent
+        self.z_dim = anfis_latent.z_dim
+        self.ridge_lambda = lam
+
+        _, u, s, v = compute_z_dict_svd(
+            anfis_latent.model,
+            anfis_latent.features,
+            anfis_latent.backward_repr,
+        )
+        sigma1 = float(s[0].item()) if s.numel() > 0 else 0.0
+        if sigma1 <= 0.0:
+            raise ValueError("Z_dict has zero spectral norm; cannot construct WhitenedANFISLatent")
+        self.sigma1 = sigma1
+
+        alpha = lam * (sigma1 ** 2)
+        denom = torch.sqrt(s.pow(2) + alpha)
+        inv_denom = torch.where(denom > 1e-12 * sigma1, 1.0 / denom, torch.zeros_like(denom))
+
+        whiten_w_64 = v * inv_denom.unsqueeze(0)
+        u_map_64 = u * (s * inv_denom).unsqueeze(0)
+
+        theta_0 = get_consequent_theta(anfis_latent.model).detach().to(device="cpu", dtype=torch.float64)
+        tilde_theta_0 = denom * (v.T @ theta_0)
+        u0_norm = float((u_map_64 @ tilde_theta_0).norm().item())
+        if u0_norm > 1e-12:
+            tilde_theta_0 = tilde_theta_0 * (math.sqrt(self.z_dim) / u0_norm)
+
+        device = anfis_latent.backward_repr.device
+        dtype = anfis_latent.backward_repr.dtype
+        self.register_buffer("whiten_w", whiten_w_64.to(device=device, dtype=dtype))
+        self.register_buffer("u_map", u_map_64.to(device=device, dtype=dtype))
+        self.tilde_theta = nn.Parameter(tilde_theta_0.to(device=device, dtype=dtype))
+        self.post_step()
+
+    @property
+    def model(self) -> ANFIS:
+        return self.anfis_latent.model
+
+    @property
+    def features(self) -> torch.Tensor:
+        return self.anfis_latent.features
+
+    @property
+    def backward_repr(self) -> torch.Tensor:
+        return self.anfis_latent.backward_repr
+
+    def realized_theta(self) -> torch.Tensor:
+        return self.whiten_w @ self.tilde_theta
+
+    def compute_u(self) -> torch.Tensor:
+        return self.u_map @ self.tilde_theta
+
+    def compute_z(self) -> torch.Tensor:
+        u = self.compute_u().unsqueeze(0)
+        return (math.sqrt(self.z_dim) * F.normalize(u, dim=1, eps=1e-8)).squeeze(0)
+
+    @torch.no_grad()
+    def post_step(self) -> None:
+        set_consequent_theta(self.anfis_latent.model, self.realized_theta())
+
+    def parameters(self, recurse: bool = True):  # type: ignore[override]
+        return iter([self.tilde_theta])
+
+    def param_tensors(self, scope: str = "all") -> List[nn.Parameter]:
+        if scope not in PARAM_SCOPES:
+            raise ValueError(f"Unknown param_scope {scope!r}; expected one of {PARAM_SCOPES}")
+        return [self.tilde_theta]
+
+    def snapshot_state(self) -> Dict[str, torch.Tensor]:
+        self.post_step()
+        state = {k: v.detach().cpu().clone() for k, v in self.anfis_latent.model.state_dict().items()}
+        state["__tilde_theta__"] = self.tilde_theta.detach().cpu().clone()
+        return state
+
+    def load_snapshot(self, state: Dict[str, torch.Tensor]) -> None:
+        model_state = {k: v for k, v in state.items() if k != "__tilde_theta__"}
+        self.anfis_latent.model.load_state_dict(model_state)
+        if "__tilde_theta__" in state:
+            self.tilde_theta.data.copy_(
+                state["__tilde_theta__"].to(device=self.tilde_theta.device, dtype=self.tilde_theta.dtype)
+            )
+
+    def save_checkpoint(self, path: Path, **meta: Any) -> None:
+        self.post_step()
+        self.anfis_latent.save_checkpoint(path, **meta)
+
+
+class DecoupledRidgeProjector:
+    """Closed-form scale-relative ridge projector from target z-space mean ``mu_z'`` to ANFIS consequent.
+
+    Precomputes ``R_lambda = V diag(S / (S^2 + lambda * sigma_1^2)) U^T`` from the thin SVD of
+    ``Z_dict = (B^T Psi) / N`` with frozen memberships.
+    """
+
+    def __init__(self, anfis_latent: ANFISLatent, ridge_lambda: float):
+        lam = float(ridge_lambda)
+        if lam < 0.0:
+            raise ValueError(f"decoupled_ridge_lambda must be >= 0, got {ridge_lambda}")
+        self.anfis_latent = anfis_latent
+        self.ridge_lambda = lam
+
+        _, u, s, v = compute_z_dict_svd(
+            anfis_latent.model,
+            anfis_latent.features,
+            anfis_latent.backward_repr,
+        )
+        sigma1 = float(s[0].item()) if s.numel() > 0 else 0.0
+        if sigma1 <= 0.0:
+            raise ValueError("Z_dict has zero spectral norm; cannot construct DecoupledRidgeProjector")
+        self.sigma1 = sigma1
+
+        alpha = lam * (sigma1 ** 2)
+        denom = s.pow(2) + alpha
+        filt = torch.where(denom > 1e-24 * (sigma1 ** 2), s / denom, torch.zeros_like(s))
+        proj_mat_64 = (v * filt.unsqueeze(0)) @ u.T
+
+        device = anfis_latent.backward_repr.device
+        dtype = anfis_latent.backward_repr.dtype
+        self.proj_mat = proj_mat_64.to(device=device, dtype=dtype)
+
+    @torch.no_grad()
+    def project(self, target_mu_z: torch.Tensor) -> Tuple[torch.Tensor, torch.Tensor, float, float, float]:
+        """Project ``target_mu_z`` into ``anfis_latent.model.consequent`` and return telemetry."""
+        mu_prime = target_mu_z.detach().reshape(self.anfis_latent.z_dim)
+        theta = self.proj_mat @ mu_prime
+        set_consequent_theta(self.anfis_latent.model, theta)
+        w_after = self.anfis_latent.model(self.anfis_latent.features).reshape(-1, 1)
+        u_vec = (w_after.T @ self.anfis_latent.backward_repr) / float(w_after.shape[0])
+        mu_proj = (math.sqrt(self.anfis_latent.z_dim) * F.normalize(u_vec, dim=1, eps=1e-8)).squeeze(0)
+        proj_residual = float((mu_proj - mu_prime).norm().item())
+        u_norm = float(u_vec.norm().item())
+        theta_norm = float(theta.norm().item())
+        return theta, mu_proj, proj_residual, u_norm, theta_norm
 
 
 class DirectZLatent(LatentParam):
@@ -958,14 +1118,17 @@ def lola_update_step(
         delta_mu_z = mu_z_after - mu_z_before
         delta_mu_z_norm = float(delta_mu_z.norm().item())
 
-        if isinstance(latent_param, ANFISLatent):
+        if isinstance(latent_param, WhitenedANFISLatent):
+            u_norm = float(latent_param.compute_u().detach().norm().item())
+            theta_norm = float(latent_param.realized_theta().detach().norm().item())
+        elif isinstance(latent_param, ANFISLatent):
             w_after = latent_param.model(latent_param.features).reshape(-1, 1)
             u_vec = (w_after.T @ latent_param.backward_repr) / float(w_after.shape[0])
             u_norm = float(u_vec.norm().item())
+            theta_norm = float(math.sqrt(sum(float(p.detach().pow(2).sum().item()) for p in opt_params)))
         else:
             u_norm = float("nan")
-
-        theta_norm = float(math.sqrt(sum(float(p.detach().pow(2).sum().item()) for p in opt_params)))
+            theta_norm = float(math.sqrt(sum(float(p.detach().pow(2).sum().item()) for p in opt_params)))
 
         sigma_after = torch.exp(log_std.detach().clamp(math.log(min_sigma), math.log(max_sigma)))
         sigma_min = float(sigma_after.min().item())
@@ -998,6 +1161,7 @@ def lola_update_step(
         "sigma_max": sigma_max,
         "sigma_clamp_frac": sigma_clamp_frac,
         "tangent_align": tangent_align,
+        "proj_residual": float("nan"),
     }
 
 
@@ -1046,8 +1210,35 @@ class LolaUpdater:
         grad_clip = c.get("grad_clip", 1.0)
         normalize_adv = bool(c.get("normalize_advantages", False))
         param_scope = str(c.get("param_scope", "all"))
+        svd_whiten_lambda = c.get("svd_whiten_lambda")
+        decoupled_ridge_lambda = c.get("decoupled_ridge_lambda")
+        if svd_whiten_lambda is not None and decoupled_ridge_lambda is not None:
+            raise ValueError("svd_whiten_lambda and decoupled_ridge_lambda are mutually exclusive")
         buffer_size = int(c.get("buffer_size", 100000))
         train_offset = int(c.get("train_seed_offset", 10000))
+
+        ridge_projector: Optional[DecoupledRidgeProjector] = None
+        if svd_whiten_lambda is not None and isinstance(latent_param, ANFISLatent):
+            active_latent: LatentParam = WhitenedANFISLatent(
+                latent_param, ridge_lambda=float(svd_whiten_lambda)
+            )
+            effective_scope = "consequent"
+        elif decoupled_ridge_lambda is not None and isinstance(latent_param, ANFISLatent):
+            ridge_projector = DecoupledRidgeProjector(
+                latent_param, ridge_lambda=float(decoupled_ridge_lambda)
+            )
+            with torch.no_grad():
+                init_mu = latent_param.compute_z().detach()
+            active_latent = DirectZLatent(
+                z_dim=latent_param.z_dim,
+                init_z=init_mu,
+                device=device,
+                dtype=init_mu.dtype,
+            )
+            effective_scope = "all"
+        else:
+            active_latent = latent_param
+            effective_scope = param_scope
 
         rng = np.random.default_rng(seed)
         gen = torch.Generator(device=device).manual_seed(seed)
@@ -1056,7 +1247,7 @@ class LolaUpdater:
             torch.full((latent_param.z_dim,), math.log(init_sigma), dtype=torch.float32, device=device),
             requires_grad=learn_std,
         )
-        opt_params = latent_param.param_tensors(param_scope)
+        opt_params = active_latent.param_tensors(effective_scope)
         param_groups: List[Dict[str, Any]] = [
             {"params": opt_params, "lr": lr, "weight_decay": weight_decay}
         ]
@@ -1086,9 +1277,9 @@ class LolaUpdater:
         try:
             while env_steps < max_env_steps:
                 grad_step += 1
-                latent_param.eval()
+                active_latent.eval()
                 with torch.no_grad():
-                    mu_z = latent_param.compute_z()
+                    mu_z = active_latent.compute_z()
                     sigma_vec = torch.exp(log_std.clamp(math.log(min_sigma), math.log(max_sigma)))
                     eps = torch.randn(m, k, latent_param.z_dim, generator=gen, device=device, dtype=mu_z.dtype)
                     z_samples = mu_z.view(1, 1, -1) + sigma_vec.view(1, 1, -1) * eps
@@ -1145,7 +1336,7 @@ class LolaUpdater:
 
                 ret_tensor = torch.as_tensor(returns.reshape(m, k), dtype=torch.float32, device=device)
                 stats_step = lola_update_step(
-                    latent_param,
+                    active_latent,
                     log_std,
                     optimizer,
                     z_samples,
@@ -1155,8 +1346,18 @@ class LolaUpdater:
                     max_sigma=max_sigma,
                     grad_clip=grad_clip,
                     normalize_advantages=normalize_adv,
-                    param_scope=param_scope,
+                    param_scope=effective_scope,
                 )
+                if ridge_projector is not None:
+                    with torch.no_grad():
+                        mu_z_prime = active_latent.compute_z()
+                        _, mu_z_proj, proj_res, u_norm_proj, theta_norm_proj = ridge_projector.project(mu_z_prime)
+                        assert isinstance(active_latent, DirectZLatent)
+                        active_latent.raw_z.data.copy_(mu_z_proj.detach())
+                        stats_step["proj_residual"] = proj_res
+                        stats_step["u_norm"] = u_norm_proj
+                        stats_step["theta_norm"] = theta_norm_proj
+                        stats_step["delta_mu_z_norm"] = float((mu_z_proj - mu_z).norm().item())
                 with torch.no_grad():
                     new_mu = latent_param.compute_z()
                     cos = float(F.cosine_similarity(new_mu.unsqueeze(0), z_r.unsqueeze(0)).item())
@@ -1178,6 +1379,7 @@ class LolaUpdater:
                     "sigma_max": stats_step["sigma_max"],
                     "sigma_clamp_frac": stats_step["sigma_clamp_frac"],
                     "tangent_align": stats_step["tangent_align"],
+                    "proj_residual": stats_step["proj_residual"],
                 })
                 scheduler.trigger_due(env_steps)
         finally:
