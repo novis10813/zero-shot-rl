@@ -56,6 +56,16 @@ TRAIN_FIELDS: Tuple[str, ...] = (
     "sigma_mean",
 )
 
+LOLA_TELEMETRY_FIELDS: Tuple[str, ...] = (
+    "delta_mu_z_norm",
+    "u_norm",
+    "theta_norm",
+    "sigma_min",
+    "sigma_max",
+    "sigma_clamp_frac",
+    "tangent_align",
+)
+
 
 def normalize_param_type(name: str) -> str:
     """Canonicalize latent parameterization name to ``'anfis'`` or ``'z'``."""
@@ -894,42 +904,100 @@ def lola_update_step(
     max_sigma: float = 2.0,
     grad_clip: Optional[float] = 1.0,
     normalize_advantages: bool = False,
+    param_scope: str = "all",
 ) -> Dict[str, float]:
     """One LoLA RLOO score-function update on ``latent_param`` (and optionally ``log_std``).
 
     Args:
         z_samples: unprojected Gaussian draws ``[m, k, d_z]``.
         returns: lookahead returns ``[m, k]``.
+        param_scope: parameter subset to optimize (``"all"`` or ``"consequent"``).
     """
+    opt_params = latent_param.param_tensors(param_scope)
+    opt_ids = {id(p) for p in opt_params}
+    all_params = list(latent_param.parameters())
+    frozen_saved: List[Tuple[nn.Parameter, bool]] = []
+    for p in all_params:
+        if id(p) not in opt_ids:
+            frozen_saved.append((p, p.requires_grad))
+            p.requires_grad_(False)
+
     adv = lola_rloo_advantages(returns.detach(), normalize=normalize_advantages)
     latent_param.train()
     optimizer.zero_grad()
-    mu_z = latent_param.compute_z()
-    log_s = log_std if learn_std else log_std.detach()
-    log_s_clamped = log_s.clamp(math.log(min_sigma), math.log(max_sigma))
-    var = torch.exp(2.0 * log_s_clamped)
-    # Exact log N(z | mu, diag(sigma^2)) up to additive constant -0.5 * d_z * log(2 pi).
-    diff_sq = (z_samples.detach() - mu_z.view(1, 1, -1)) ** 2
-    log_prob = -0.5 * (diff_sq / var.view(1, 1, -1) + 2.0 * log_s_clamped.view(1, 1, -1)).sum(dim=-1)
-    loss = -(adv * log_prob).mean()
-    loss.backward()
-    if grad_clip is not None and grad_clip > 0:
-        params: List[nn.Parameter] = list(latent_param.parameters())
-        if learn_std and isinstance(log_std, nn.Parameter):
-            params.append(log_std)
-        torch.nn.utils.clip_grad_norm_(params, grad_clip)
-    optimizer.step()
-    latent_param.post_step()
-    if learn_std:
-        with torch.no_grad():
-            log_std.data.clamp_(math.log(min_sigma), math.log(max_sigma))
-    latent_param.eval()
+    try:
+        mu_z = latent_param.compute_z()
+        mu_z_before = mu_z.detach().clone()
+        if mu_z.requires_grad:
+            mu_z.retain_grad()
+        log_s = log_std if learn_std else log_std.detach()
+        log_s_clamped = log_s.clamp(math.log(min_sigma), math.log(max_sigma))
+        var = torch.exp(2.0 * log_s_clamped)
+        # Exact log N(z | mu, diag(sigma^2)) up to additive constant -0.5 * d_z * log(2 pi).
+        diff_sq = (z_samples.detach() - mu_z.view(1, 1, -1)) ** 2
+        log_prob = -0.5 * (diff_sq / var.view(1, 1, -1) + 2.0 * log_s_clamped.view(1, 1, -1)).sum(dim=-1)
+        loss = -(adv * log_prob).mean()
+        loss.backward()
+        if grad_clip is not None and grad_clip > 0:
+            params: List[nn.Parameter] = list(opt_params)
+            if learn_std and isinstance(log_std, nn.Parameter):
+                params.append(log_std)
+            torch.nn.utils.clip_grad_norm_(params, grad_clip)
+        optimizer.step()
+        latent_param.post_step()
+        if learn_std:
+            with torch.no_grad():
+                log_std.data.clamp_(math.log(min_sigma), math.log(max_sigma))
+    finally:
+        for p, orig_req in frozen_saved:
+            p.requires_grad_(orig_req)
+        latent_param.eval()
+
+    with torch.no_grad():
+        mu_z_after = latent_param.compute_z()
+        delta_mu_z = mu_z_after - mu_z_before
+        delta_mu_z_norm = float(delta_mu_z.norm().item())
+
+        if isinstance(latent_param, ANFISLatent):
+            w_after = latent_param.model(latent_param.features).reshape(-1, 1)
+            u_vec = (w_after.T @ latent_param.backward_repr) / float(w_after.shape[0])
+            u_norm = float(u_vec.norm().item())
+        else:
+            u_norm = float("nan")
+
+        theta_norm = float(math.sqrt(sum(float(p.detach().pow(2).sum().item()) for p in opt_params)))
+
+        sigma_after = torch.exp(log_std.detach().clamp(math.log(min_sigma), math.log(max_sigma)))
+        sigma_min = float(sigma_after.min().item())
+        sigma_max = float(sigma_after.max().item())
+        sigma_clamped = (sigma_after <= min_sigma + 1e-6) | (sigma_after >= max_sigma - 1e-6)
+        sigma_clamp_frac = float(sigma_clamped.float().mean().item())
+
+        if mu_z.grad is not None:
+            g_z = -mu_z.grad.detach()
+            z_hat = F.normalize(mu_z_before, dim=0, eps=1e-12)
+            g_tan = g_z - torch.dot(g_z, z_hat) * z_hat
+            g_tan_norm = float(g_tan.norm().item())
+            if delta_mu_z_norm > 1e-12 and g_tan_norm > 1e-12:
+                tangent_align = float((torch.dot(delta_mu_z, g_tan) / (delta_mu_z_norm * g_tan_norm)).item())
+            else:
+                tangent_align = float("nan")
+        else:
+            tangent_align = float("nan")
+
     return {
         "loss": float(loss.item()),
         "mean_return": float(returns.mean().item()),
         "std_return": float(returns.std(unbiased=False).item()),
         "max_return": float(returns.max().item()),
-        "sigma_mean": float(torch.exp(log_std.detach()).mean().item()),
+        "sigma_mean": float(sigma_after.mean().item()),
+        "delta_mu_z_norm": delta_mu_z_norm,
+        "u_norm": u_norm,
+        "theta_norm": theta_norm,
+        "sigma_min": sigma_min,
+        "sigma_max": sigma_max,
+        "sigma_clamp_frac": sigma_clamp_frac,
+        "tangent_align": tangent_align,
     }
 
 
@@ -977,6 +1045,7 @@ class LolaUpdater:
         weight_decay = float(c.get("weight_decay", 0.0))
         grad_clip = c.get("grad_clip", 1.0)
         normalize_adv = bool(c.get("normalize_advantages", False))
+        param_scope = str(c.get("param_scope", "all"))
         buffer_size = int(c.get("buffer_size", 100000))
         train_offset = int(c.get("train_seed_offset", 10000))
 
@@ -987,8 +1056,9 @@ class LolaUpdater:
             torch.full((latent_param.z_dim,), math.log(init_sigma), dtype=torch.float32, device=device),
             requires_grad=learn_std,
         )
+        opt_params = latent_param.param_tensors(param_scope)
         param_groups: List[Dict[str, Any]] = [
-            {"params": list(latent_param.parameters()), "lr": lr, "weight_decay": weight_decay}
+            {"params": opt_params, "lr": lr, "weight_decay": weight_decay}
         ]
         if learn_std:
             param_groups.append({"params": [log_std], "lr": std_lr, "weight_decay": 0.0})
@@ -1085,6 +1155,7 @@ class LolaUpdater:
                     max_sigma=max_sigma,
                     grad_clip=grad_clip,
                     normalize_advantages=normalize_adv,
+                    param_scope=param_scope,
                 )
                 with torch.no_grad():
                     new_mu = latent_param.compute_z()
@@ -1100,6 +1171,13 @@ class LolaUpdater:
                     "loss": stats_step["loss"],
                     "critic_loss": float("nan"),
                     "sigma_mean": stats_step["sigma_mean"],
+                    "delta_mu_z_norm": stats_step["delta_mu_z_norm"],
+                    "u_norm": stats_step["u_norm"],
+                    "theta_norm": stats_step["theta_norm"],
+                    "sigma_min": stats_step["sigma_min"],
+                    "sigma_max": stats_step["sigma_max"],
+                    "sigma_clamp_frac": stats_step["sigma_clamp_frac"],
+                    "tangent_align": stats_step["tangent_align"],
                 })
                 scheduler.trigger_due(env_steps)
         finally:

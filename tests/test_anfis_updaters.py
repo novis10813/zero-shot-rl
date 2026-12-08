@@ -702,5 +702,242 @@ class ANFISUpdatersIntegrationTest(unittest.TestCase):
                     torch.testing.assert_close(v, fb_snap[k])
 
 
+
+class TestLolaStageAPrereqs(unittest.TestCase):
+    def test_lola_param_scope_consequent_freezes_memberships_and_all_updates_both(self):
+        from zero_shot_rl.finetune.anfis_updaters import LOLA_TELEMETRY_FIELDS
+
+        for scope in ("consequent", "all"):
+            torch.manual_seed(7)
+            z_dim = 12
+            feats = torch.randn(48, 2)
+            B = torch.randn(48, z_dim)
+            model = ANFIS.from_config(_tiny_anfis_cfg()["anfis"], out_dim=1)
+            model.init_from_data(feats, seed=7)
+            latent_param = ANFISLatent(model, feats, B)
+
+            memb_params = list(model.memberships.parameters())
+            cons_params = list(model.consequent.parameters())
+            memb_before = [p.detach().clone() for p in memb_params]
+            cons_before = [p.detach().clone() for p in cons_params]
+
+            log_std = torch.nn.Parameter(torch.full((z_dim,), math.log(0.4)))
+            opt = torch.optim.Adam([
+                {"params": latent_param.param_tensors(scope), "lr": 5e-2},
+                {"params": [log_std], "lr": 1e-2},
+            ])
+            v_star = F.normalize(torch.randn(z_dim), dim=0)
+            gen = torch.Generator().manual_seed(11)
+
+            for _ in range(5):
+                with torch.no_grad():
+                    mu = latent_param.compute_z()
+                    sigma = torch.exp(log_std)
+                    eps = torch.randn(2, 5, z_dim, generator=gen)
+                    z_samples = mu.view(1, 1, -1) + sigma.view(1, 1, -1) * eps
+                    z_sphere = math.sqrt(z_dim) * F.normalize(z_samples, dim=-1, eps=1e-8)
+                    rets = z_sphere @ v_star
+                stats = lola_update_step(
+                    latent_param,
+                    log_std,
+                    opt,
+                    z_samples,
+                    rets,
+                    learn_std=True,
+                    grad_clip=1.0,
+                    param_scope=scope,
+                )
+                for key in LOLA_TELEMETRY_FIELDS:
+                    self.assertIn(key, stats)
+
+            cons_changed = any(
+                not torch.equal(p.detach(), b) for p, b in zip(cons_params, cons_before)
+            )
+            self.assertTrue(cons_changed, f"consequent should update for scope={scope}")
+
+            if scope == "consequent":
+                for p, b in zip(memb_params, memb_before):
+                    self.assertIsNone(p.grad, "membership grad must be None under consequent scope")
+                    self.assertTrue(p.requires_grad, "membership requires_grad must be restored")
+                    self.assertTrue(torch.equal(p.detach(), b), "membership weights must be bit-identical")
+            else:
+                memb_changed = any(
+                    not torch.equal(p.detach(), b) for p, b in zip(memb_params, memb_before)
+                )
+                self.assertTrue(memb_changed, "memberships should update under default scope=all")
+
+    def test_lola_stage_a_telemetry_keys_and_ranges(self):
+        from zero_shot_rl.finetune.anfis_updaters import LOLA_TELEMETRY_FIELDS
+
+        for param_kind in ("anfis", "z"):
+            torch.manual_seed(13)
+            z_dim = 16
+            v_star = F.normalize(torch.randn(z_dim), dim=0)
+            if param_kind == "anfis":
+                feats = torch.randn(64, 2)
+                B = torch.randn(64, z_dim)
+                model = ANFIS.from_config(_tiny_anfis_cfg()["anfis"], out_dim=1)
+                model.init_from_data(feats, seed=13)
+                latent_param = ANFISLatent(model, feats, B)
+            else:
+                latent_param = DirectZLatent(z_dim=z_dim, init_z=None, seed=13)
+
+            min_sigma, max_sigma = 0.05, 1.5
+            log_std = torch.nn.Parameter(torch.full((z_dim,), math.log(0.4)))
+            opt = torch.optim.Adam([
+                {"params": latent_param.param_tensors("all"), "lr": 5e-2},
+                {"params": [log_std], "lr": 1e-2},
+            ])
+            gen = torch.Generator().manual_seed(13)
+            with torch.no_grad():
+                mu = latent_param.compute_z()
+                sigma = torch.exp(log_std)
+                z_samples = mu.view(1, 1, -1) + sigma.view(1, 1, -1) * torch.randn(2, 5, z_dim, generator=gen)
+                z_sphere = math.sqrt(z_dim) * F.normalize(z_samples, dim=-1, eps=1e-8)
+                rets = z_sphere @ v_star
+
+            stats = lola_update_step(
+                latent_param,
+                log_std,
+                opt,
+                z_samples,
+                rets,
+                learn_std=True,
+                min_sigma=min_sigma,
+                max_sigma=max_sigma,
+                grad_clip=1.0,
+            )
+            for key in LOLA_TELEMETRY_FIELDS:
+                self.assertIn(key, stats)
+
+            self.assertTrue(math.isfinite(stats["delta_mu_z_norm"]))
+            self.assertGreater(stats["delta_mu_z_norm"], 0.0)
+            self.assertTrue(math.isfinite(stats["theta_norm"]))
+            self.assertGreater(stats["theta_norm"], 0.0)
+            if param_kind == "anfis":
+                self.assertTrue(math.isfinite(stats["u_norm"]))
+                self.assertGreater(stats["u_norm"], 0.0)
+            else:
+                self.assertTrue(math.isnan(stats["u_norm"]))
+
+            self.assertGreaterEqual(stats["sigma_min"], min_sigma - 1e-6)
+            self.assertLessEqual(stats["sigma_max"], max_sigma + 1e-6)
+            self.assertGreaterEqual(stats["sigma_clamp_frac"], 0.0)
+            self.assertLessEqual(stats["sigma_clamp_frac"], 1.0)
+            self.assertTrue(math.isfinite(stats["tangent_align"]))
+            self.assertGreaterEqual(stats["tangent_align"], -1.0 - 1e-5)
+            self.assertLessEqual(stats["tangent_align"], 1.0 + 1e-5)
+            if param_kind == "z":
+                self.assertGreater(stats["tangent_align"], 0.5)
+
+        # Verify sigma_clamp_frac detects clamped dimensions accurately.
+        torch.manual_seed(0)
+        z_dim = 8
+        lp = DirectZLatent(z_dim=z_dim, seed=0)
+        log_std_clamped = torch.nn.Parameter(torch.full((z_dim,), math.log(0.01)))
+        opt_c = torch.optim.Adam([{"params": lp.param_tensors("all"), "lr": 1e-2}])
+        z_s = torch.randn(2, 4, z_dim)
+        r_s = torch.randn(2, 4)
+        st_c = lola_update_step(lp, log_std_clamped, opt_c, z_s, r_s, learn_std=False, min_sigma=0.05, max_sigma=1.0)
+        self.assertAlmostEqual(st_c["sigma_clamp_frac"], 1.0, places=6)
+
+    def test_fit_consequent_to_z_and_init_from_z_ckpt(self):
+        from zero_shot_rl.finetune.anfis_z import _build_latent_param
+        from zero_shot_rl.latent.anfis import fit_consequent_to_z
+
+        torch.manual_seed(21)
+        z_dim = 8
+        feats = torch.randn(128, 2)
+        B = torch.randn(128, z_dim)
+        cfg = _tiny_anfis_cfg()
+        model = ANFIS.from_config(cfg["anfis"], out_dim=1)
+        model.init_from_data(feats, seed=21)
+        memb_before = [p.detach().clone() for p in model.memberships.parameters()]
+
+        z_star = math.sqrt(z_dim) * F.normalize(torch.randn(z_dim), dim=0)
+        info = fit_consequent_to_z(model, feats, B, z_star)
+        lp = ANFISLatent(model, feats, B)
+        with torch.no_grad():
+            z_err = float((lp.compute_z() - z_star).norm().item())
+        self.assertLess(z_err, 1e-4)
+        self.assertAlmostEqual(info["u_norm"], math.sqrt(z_dim), places=3)
+        for p, b in zip(model.memberships.parameters(), memb_before):
+            self.assertTrue(torch.equal(p.detach(), b))
+
+        # Test _build_latent_param with init_from_z_ckpt (both file and directory)
+        with tempfile.TemporaryDirectory() as tmp:
+            ckpt_dir = Path(tmp)
+            ckpt_path = ckpt_dir / "stand_best.pt"
+            dz = DirectZLatent(z_dim=z_dim, init_z=z_star)
+            dz.save_checkpoint(ckpt_path, z=z_star)
+
+            for spec in (str(ckpt_path), str(ckpt_dir)):
+                cfg_i = _tiny_anfis_cfg()
+                cfg_i["init_from_z_ckpt"] = spec
+                lp_init, ws_info = _build_latent_param(
+                    param_type="anfis",
+                    task="stand",
+                    seed=21,
+                    resume_dir=None,
+                    resume_step=0,
+                    cfg=cfg_i,
+                    features=feats,
+                    backward_repr=B,
+                    target_rewards=torch.randn(128, 1),
+                    z_r=math.sqrt(z_dim) * F.normalize(torch.randn(z_dim), dim=0),
+                    device=torch.device("cpu"),
+                )
+                with torch.no_grad():
+                    err = float((lp_init.compute_z() - z_star).norm().item())
+                self.assertLess(err, 1e-4)
+                self.assertAlmostEqual(ws_info["u_norm"], math.sqrt(z_dim), places=3)
+
+    def test_stage_a_svd_conditioning_and_projection_math(self):
+        from analysis.lola_anfis_stage_a_svd import (
+            conditioning_stats,
+            project_onto_svd_basis,
+            random_subspace_zs,
+            scale_fixed_theta_norm,
+            truncated_svd_z,
+        )
+
+        rng = np.random.default_rng(42)
+        d_z, n_cols = 10, 30
+        scales = np.geomspace(10.0, 0.1, d_z)
+        u_true, _ = np.linalg.qr(rng.standard_normal((d_z, d_z)))
+        v_true, _ = np.linalg.qr(rng.standard_normal((n_cols, d_z)))
+        z_dict = (u_true * scales) @ v_true.T
+
+        z_task = rng.standard_normal(d_z)
+        z_task = z_task * (math.sqrt(d_z) / np.linalg.norm(z_task))
+        cond = conditioning_stats(z_dict, {"stand": z_task}, ks=(2, 5, 10))
+        u_basis = cond.pop("_u_raw")
+
+        self.assertGreater(cond["raw"]["condition_number"], 50.0)
+        self.assertTrue(math.isfinite(cond["column_normalized"]["condition_number"]))
+        t_stand = cond["tangent_column_normalized"]["stand"]
+        self.assertTrue(math.isfinite(t_stand["condition_number"]))
+        self.assertLess(t_stand["sigma_null"], 1e-10)
+
+        energies = project_onto_svd_basis(z_task, u_basis, (2, 5, 10))
+        self.assertLessEqual(energies[2], energies[5] + 1e-12)
+        self.assertLessEqual(energies[5], energies[10] + 1e-12)
+        self.assertAlmostEqual(energies[10], 1.0, places=10)
+
+        z_full = truncated_svd_z(z_task, u_basis, d_z)
+        np.testing.assert_allclose(z_full, z_task, atol=1e-10)
+        z_k5 = truncated_svd_z(z_task, u_basis, 5)
+        self.assertAlmostEqual(float(np.linalg.norm(z_k5)), math.sqrt(d_z), places=10)
+
+        rand_zs = random_subspace_zs(z_task, k=5, num_bases=5, seed=0)
+        self.assertEqual(len(rand_zs), 5)
+        for rz in rand_zs:
+            self.assertAlmostEqual(float(np.linalg.norm(rz)), math.sqrt(d_z), places=10)
+
+        tnorm = scale_fixed_theta_norm(z_dict, z_task)
+        self.assertAlmostEqual(tnorm["u_norm"], math.sqrt(d_z), places=10)
+        self.assertLess(tnorm["ls_residual"], 1e-10)
+        self.assertGreater(tnorm["theta_norm"], 0.0)
+
 if __name__ == "__main__":
     unittest.main()

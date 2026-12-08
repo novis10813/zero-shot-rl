@@ -59,6 +59,7 @@ from zero_shot_rl.env.sensors import (
 )
 from zero_shot_rl.finetune.anfis_updaters import (
     ALGO_TYPES,
+    LOLA_TELEMETRY_FIELDS,
     TRAIN_FIELDS,
     ANFISLatent,
     DirectZLatent,
@@ -72,7 +73,7 @@ from zero_shot_rl.finetune.anfis_updaters import (
     sample_perturbations,
     unnormalized_w_r,
 )
-from zero_shot_rl.latent.anfis import ANFIS, parse_sensor_specs, weighted_z
+from zero_shot_rl.latent.anfis import ANFIS, fit_consequent_to_z, parse_sensor_specs, weighted_z
 from zero_shot_rl.online.fb import FBModel
 from zero_shot_rl.provenance import no_clobber, sha256
 from zero_shot_rl.utils import BASE_DIR, set_seed_everywhere
@@ -104,6 +105,7 @@ DEFAULT_CONFIG: Dict[str, Any] = {
     "algo": "reinforce",
     "param": "anfis",
     "zero_shot_init": True,
+    "init_from_z_ckpt": None,
     "budget": {
         "max_env_steps": None,
         "eval_every_env_steps": None,
@@ -174,6 +176,7 @@ DEFAULT_CONFIG: Dict[str, Any] = {
         "weight_decay": 0.0,
         "grad_clip": 1.0,
         "normalize_advantages": False,
+        "param_scope": "all",
         "buffer_size": 100000,
         "train_seed_offset": 10000,
         "seed": 0,
@@ -464,6 +467,19 @@ def _resolve_budget(cfg: Dict[str, Any], algo: str) -> Dict[str, Any]:
     }
 
 
+def _resolve_init_z_ckpt_path(spec: str, task: str) -> Path:
+    """Resolve a DirectZLatent checkpoint path from a file, directory, or ``{task}`` template."""
+    if "{task}" in spec:
+        return Path(spec.format(task=task))
+    path = Path(spec)
+    if path.is_dir():
+        best = path / f"{task}_best.pt"
+        if best.exists():
+            return best
+        return path / f"{task}_final.pt"
+    return path
+
+
 def _build_latent_param(
     *,
     param_type: str,
@@ -480,6 +496,7 @@ def _build_latent_param(
 ) -> Tuple[LatentParam, Dict[str, float]]:
     ws_info = {"warmstart_mse": float("nan"), "warmstart_cos": float("nan")}
     zero_shot_init = bool(cfg.get("zero_shot_init", True))
+    init_from_z_ckpt = cfg.get("init_from_z_ckpt")
 
     if param_type == "anfis":
         if features is None:
@@ -497,7 +514,28 @@ def _build_latent_param(
         elif anfis_cfg.get("init_from_data", True):
             model.init_from_data(features, seed=seed)
 
-        if (
+        if not resume_dir and init_from_z_ckpt:
+            ckpt_path = _resolve_init_z_ckpt_path(str(init_from_z_ckpt), task)
+            loaded, loaded_meta = load_latent_checkpoint(ckpt_path, device=device)
+            if isinstance(loaded, DirectZLatent):
+                target_z = loaded.compute_z().detach()
+            elif "z" in loaded_meta and loaded_meta["z"] is not None:
+                target_z = loaded_meta["z"].to(device=device, dtype=backward_repr.dtype)
+            else:
+                raise ValueError(f"Cannot extract target z from {ckpt_path}")
+            fit_info = fit_consequent_to_z(model, features, backward_repr, target_z)
+            ws_info = {
+                "warmstart_mse": fit_info["ls_residual"],
+                "warmstart_cos": fit_info["warmstart_cos"],
+                **fit_info,
+            }
+            print(
+                f"[{task}] init_from_z_ckpt ({ckpt_path})  z_err={fit_info['z_err']:.3e}  "
+                f"cos={fit_info['warmstart_cos']:.6f}  ||u||={fit_info['u_norm']:.4f}  "
+                f"||theta*||={fit_info['theta_norm']:.4f}",
+                flush=True,
+            )
+        elif (
             not resume_dir
             and zero_shot_init
             and ws_cfg.get("enabled", True)
@@ -817,6 +855,17 @@ def main():
         action="store_true",
         help="Evaluate frozen FB baseline z_r only (no finetuning)",
     )
+    parser.add_argument(
+        "--init-from-z-ckpt",
+        "--init_from_z_ckpt",
+        dest="init_from_z_ckpt",
+        type=str,
+        default=None,
+        help=(
+            "Optional DirectZLatent checkpoint path, directory (<dir>/<task>_{best,final}.pt), "
+            "or {task}-template used to initialize ANFIS consequent via minimum-norm LS theta*"
+        ),
+    )
     parser.add_argument("--device", type=str, default=None, help="torch device (default: cuda if available else cpu)")
     args = parser.parse_args()
 
@@ -837,6 +886,8 @@ def main():
         cfg["warmstart"]["enabled"] = False
     if args.tasks is not None:
         cfg["eval"]["tasks"] = list(args.tasks)
+    if args.init_from_z_ckpt is not None:
+        cfg["init_from_z_ckpt"] = args.init_from_z_ckpt
 
     algo = cfg["algo"]
     param_type = cfg["param"]
@@ -905,6 +956,7 @@ def main():
         "dynamics": args.dynamics,
         "eval_models_dir": args.eval_models_dir,
         "eval_model_tag": args.eval_model_tag if args.eval_models_dir else None,
+        "init_from_z_ckpt": cfg.get("init_from_z_ckpt"),
     }
     (out_dir / "config_resolved.yaml").write_text(yaml.safe_dump(resolved, sort_keys=False))
 
@@ -1023,6 +1075,8 @@ def main():
     train_fields = list(TRAIN_FIELDS)
     if algo in ("optibfm", "optibfm_ts"):
         train_fields.append("eval_z_source")
+    elif algo == "lola":
+        train_fields.extend(LOLA_TELEMETRY_FIELDS)
     with open(out_dir / "train.csv", "w", newline="") as f:
         writer = csv.DictWriter(f, fieldnames=train_fields)
         writer.writeheader()

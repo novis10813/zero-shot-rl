@@ -912,3 +912,86 @@ def weighted_z(weights: torch.Tensor, backward_repr: torch.Tensor, eps: float = 
         raise ValueError(f"weights length {w.shape[0]} != backward_repr length {backward_repr.shape[0]}")
     z = (w.T @ backward_repr) / w.shape[0]
     return (math.sqrt(backward_repr.shape[1]) * F.normalize(z, dim=1, eps=eps)).squeeze(0)
+
+
+@torch.no_grad()
+def rule_basis(model: ANFIS, features: torch.Tensor) -> torch.Tensor:
+    """Basis matrix Psi `[N, P]` such that `model(features).squeeze(-1) == Psi @ theta` for consequent params."""
+    if model.out_dim != 1:
+        raise ValueError(f"rule_basis requires out_dim == 1, got {model.out_dim}")
+    if model.output_activation != "identity":
+        raise ValueError(f"output_activation must be identity, got {model.output_activation!r}")
+    xn = model.normalize(features)
+    w = model.firing_weights(features)
+    if isinstance(model.consequent, ZeroOrderConsequent):
+        return w
+    if isinstance(model.consequent, FirstOrderConsequent):
+        x1 = torch.cat([xn, torch.ones_like(xn[:, :1])], dim=1)
+        return (w.unsqueeze(2) * x1.unsqueeze(1)).reshape(features.shape[0], -1)
+    raise ValueError(f"unsupported consequent {type(model.consequent).__name__}")
+
+
+@torch.no_grad()
+def fit_consequent_to_z(
+    model: ANFIS,
+    features: torch.Tensor,
+    backward_repr: torch.Tensor,
+    target_z: torch.Tensor,
+) -> Dict[str, float]:
+    """Solve minimum-norm least-squares consequent theta* = Z_dict^+ z* and load it into ``model.consequent``.
+
+    With frozen memberships and identity output activation, ``u = (model(features).T @ B) / N = Z_dict @ theta``.
+    The solution is scaled so that ``||u||_2 == sqrt(d_z)`` (matching the FB latent sphere radius) and written
+    into ``model.consequent``.
+    """
+    psi = rule_basis(model, features)
+    n_samples = float(features.shape[0])
+    z_dict = (backward_repr.T.to(dtype=torch.float64) @ psi.to(dtype=torch.float64)) / n_samples
+    z_dict_cpu = z_dict.cpu()
+
+    d_z = int(backward_repr.shape[1])
+    z_t = target_z.detach().to(device="cpu", dtype=torch.float64).reshape(d_z)
+    z_t_norm = float(z_t.norm().item())
+    if z_t_norm <= 0.0:
+        raise ValueError("target_z must be nonzero")
+    z_sphere = z_t * (math.sqrt(d_z) / z_t_norm)
+
+    theta = torch.linalg.lstsq(z_dict_cpu, z_sphere.unsqueeze(1), driver="gelsd").solution.squeeze(1)
+    u = z_dict_cpu @ theta
+    u_norm = float(u.norm().item())
+    if u_norm > 0.0:
+        scale = math.sqrt(d_z) / u_norm
+        theta = theta * scale
+        u = u * scale
+
+    if isinstance(model.consequent, ZeroOrderConsequent):
+        model.consequent.bias.data.copy_(
+            theta.to(device=model.consequent.bias.device, dtype=model.consequent.bias.dtype).reshape(
+                model.num_rules, 1
+            )
+        )
+    elif isinstance(model.consequent, FirstOrderConsequent):
+        t_mat = theta.to(device=model.consequent.weight.device, dtype=model.consequent.weight.dtype).reshape(
+            model.num_rules, model.in_dim + 1
+        )
+        model.consequent.weight.data.copy_(t_mat[:, : model.in_dim].unsqueeze(1))
+        model.consequent.bias.data.copy_(t_mat[:, model.in_dim :].reshape(model.num_rules, 1))
+    else:
+        raise ValueError(f"unsupported consequent {type(model.consequent).__name__}")
+
+    w_actual = model(features).reshape(-1, 1)
+    u_actual = (w_actual.T @ backward_repr) / n_samples
+    u_norm_actual = float(u_actual.norm().item())
+    z_achieved = weighted_z(w_actual, backward_repr)
+    z_target_dev = z_sphere.to(device=z_achieved.device, dtype=z_achieved.dtype)
+    z_err = float((z_achieved - z_target_dev).norm().item())
+    cos = float(F.cosine_similarity(z_achieved.unsqueeze(0), z_target_dev.unsqueeze(0)).item())
+    ls_residual = float((u - z_sphere).norm().item() / max(float(z_sphere.norm().item()), 1e-12))
+
+    return {
+        "ls_residual": ls_residual,
+        "z_err": z_err,
+        "warmstart_cos": cos,
+        "u_norm": u_norm_actual,
+        "theta_norm": float(theta.norm().item()),
+    }
