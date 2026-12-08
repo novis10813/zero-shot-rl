@@ -12,10 +12,10 @@ Implements the pre-registered Stage A protocol in ``docs/latent-z-stability/stab
     tables, and summary figures.
 
 Usage (repo root on idlab1):
-    PYTHONPATH=. MUJOCO_GL=egl uv run python scripts/latent_z_stability.py \
+    PYTHONPATH=. MUJOCO_GL=egl uv run python -m analysis.latent_z_stability \
         --mode eval --device cuda:0 --out-dir artifacts/latent-z-stability/stage_a
 
-    PYTHONPATH=. uv run python scripts/latent_z_stability.py \
+    PYTHONPATH=. uv run python -m analysis.latent_z_stability \
         --mode analyze --in-dir artifacts/latent-z-stability/stage_a \
         --out-dir artifacts/latent-z-stability/stage_a/summary
 """

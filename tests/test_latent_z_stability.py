@@ -6,18 +6,14 @@ import csv
 import json
 import math
 from pathlib import Path
-import sys
 import tempfile
 import unittest
 
 import numpy as np
 
-REPO_ROOT = Path(__file__).resolve().parent.parent
-SCRIPTS_DIR = REPO_ROOT / "scripts"
-if str(SCRIPTS_DIR) not in sys.path:
-    sys.path.insert(0, str(SCRIPTS_DIR))
+import analysis.latent_z_stability as lzs
 
-import latent_z_stability as lzs  # noqa: E402
+REPO_ROOT = Path(__file__).resolve().parent.parent
 
 
 class TestAnovaVarianceDecomposition(unittest.TestCase):
