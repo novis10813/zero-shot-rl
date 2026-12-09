@@ -113,15 +113,17 @@ The T6.5 runs did not save them (only `meta["warmstart"]`: mse and cosine). For 
 
 ## 6. Decision Criteria
 
-**In plain words.** We compare how far apart the tasks are with how far apart two seeds of one task are. All numbers are reported and described. Nothing is a significance test.
+**In plain words.** We compare how far apart the tasks are with how far apart two seeds of one task are. No separation rule is fixed in advance. All numbers are computed and reported, and the user judges by eye, after seeing the results, whether the new views separate the tasks. Nothing is a significance test.
 
-- **The new views separate the tasks** if, for $\Delta r_\phi$ and for the rule rankings, the cross-task distance is larger than the cross-seed distance within a task (cross-task overlap smaller than same-task overlap), the same-task top-5 overlap is at least 0.6, and the gap between cross-task and cross-seed distance is larger for $\Delta r_\phi$ than for raw $\hat r_\phi$. Then the visualization bottleneck is confirmed: the old plots hid real differences.
-- **The tasks really are nearly the same** if even $\Delta r_\phi$, the conditional (ALE/ICE/2-D) views and the rule-level views look as alike across tasks as two seeds of one task, and the same few rules top every task (cross-task top-5 overlap not lower than same-task overlap).
+- **Reported numbers.** Cross-task and cross-seed overlaps (top-5 Jaccard, Spearman) and distances (1 − Pearson r), for the $\Delta r_\phi$ view and for the raw $\hat r_\phi$ view, side by side. No cutoff is pre-registered.
+- **What to look for (a description, not a threshold).** If the new views separate the tasks, the cross-task distance is visibly larger than the cross-seed distance within a task, the same task keeps similar top rules across seeds, and the gap is larger for $\Delta r_\phi$ than for raw $\hat r_\phi$. Then the old plots hid real differences. If the tasks really are nearly the same, even $\Delta r_\phi$, the conditional (ALE/ICE/2-D) views and the rule-level views look as alike across tasks as two seeds of one task, and the same few rules top every task.
 - Anything between is reported as it is, with the numbers.
 - This plan does not test whether the rules cause the performance. That was done in earlier experiments and is out of scope.
-- Stage B runs only if Walker gives a clear result.
+- Stage B runs only if Walker gives a clear result, as judged by the user.
 
-**Needs your approval:** the rollout set (160 episodes, seeds `1000, 1030, 1060`, env seeds `25..34`); the comparison "cross-task < cross-seed" and "Δ-view gap > raw-view gap" as the meaning of "clearly separate"; the `torso_upright` regime cutoffs (0.7, 0) carried from the old plan; the "two largest-H pairs" rule for 2-D plots.
+**Needs your approval:** the rollout set (160 episodes: `z_r` 4 tasks × 10, and finetuned seeds `1000, 1030, 1060` 4 tasks × 3 seeds × 10, env seeds `25..34`).
+
+**Accepted 2026-12-09:** the `torso_upright` regime cutoffs (0.7, 0) and the "two largest-H pairs" rule for 2-D plots. The earlier request to approve a separation definition ("cross-task < cross-seed", 0.6 overlap, "Δ-view gap > raw-view gap") is withdrawn: the user decided not to define one up front.
 
 ## 7. Not doing
 
