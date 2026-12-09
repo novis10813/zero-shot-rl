@@ -6,4 +6,4 @@
 
 | Experiment | Status | Document | Notes |
 |---|---|---|---|
-| Clean 4-sensor ANFIS rule visualization | Plan only (revised 2026-12-09, rollout set awaiting approval) | [viz-plan.md](viz-plan.md) | CPU analysis of T6.5 `<task>_best.pt` checkpoints (rule table, importance and support in z space, agreement across seeds and tasks) plus a 160-episode inference-only rollout set for timelines |
+| Clean 4-sensor ANFIS rule visualization | Plan rev. 3 draft, awaiting review (D1–D4) | [viz-plan.md](viz-plan.md), [plan-review.md](plan-review.md) | Rollout-only data (no RND); per-task IF-THEN table is the primary deliverable |
