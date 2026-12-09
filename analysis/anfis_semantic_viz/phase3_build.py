@@ -7,7 +7,7 @@ import csv
 import torch
 
 from analysis.anfis_semantic_viz.loaders import load_all_anfis, load_fb_agent
-from analysis.anfis_semantic_viz.paths import ARTIFACT_ROOT, FT_SEEDS, TASKS
+from analysis.anfis_semantic_viz.paths import ANALYZED_SEED, ARTIFACT_ROOT, TASKS
 from analysis.anfis_semantic_viz.rollout import load_rollout
 from analysis.anfis_semantic_viz.states import KINDS, build_task_set, rollout_files
 from analysis.anfis_semantic_viz.table import build_rule_table, to_markdown
@@ -27,8 +27,8 @@ def main() -> None:
             for p in rollout_files(task, kind):
                 _, m = load_rollout(p)
                 sources.append(f"{m['source_key']}#{m['latent_sha256'][:8]}")
-            md = [f"# {task} / {kind}: IF...THEN tables (top rules per seed; full tables in the csv files)\n"]
-            for seed in FT_SEEDS:
+            md = [f"# {task} / {kind}: IF...THEN tables (top rules; the full 36-rule table is in the csv file of the same name)\n"]
+            for seed in (ANALYZED_SEED,):
                 model, meta = models[(task, seed)]
                 executed = meta["z_r" if kind == "zr" else "z"].float()
                 t = build_rule_table(model, states, task, kind, seed, executed)
@@ -38,19 +38,21 @@ def main() -> None:
                     w.writerows(t.rows)
                 md.append(to_markdown(t, sources))
                 c = t.checks
-                summary.append(
-                    {
-                        "task": task,
-                        "kind": kind,
-                        "seed": seed,
-                        "table_max_abs_error": c["table_max_abs_error"],
-                        "top_m": c["top_m"],
-                        "angle_deg": round(c["angle_z_S_vs_executed_deg"], 1),
-                        "n_expected_agree": sum(d["agrees"] for d in c["direction"].values() if d["expected_increasing"]),
-                        "n_expected": sum(d["expected_increasing"] for d in c["direction"].values()),
-                        "n_overlap_flagged_sensors": sum(q["overlap_flag"] for q in t.sensor_quality),
-                    }
-                )
+                row = {
+                    "task": task,
+                    "kind": kind,
+                    "seed": seed,
+                    "n_states": len(states),
+                    "table_max_abs_error": c["table_max_abs_error"],
+                    "top_m": c["top_m"],
+                    "top_m_importance_share": round(c["top_m_importance_share"], 3),
+                    "top_m_support_share": round(c["top_m_support_share"], 3),
+                    "angle_z_S_vs_executed_deg": round(c["angle_z_S_vs_executed_deg"], 1),
+                }
+                for name, d in c["direction"].items():
+                    row[f"slope_{name}"] = round(d["mean_slope"], 3)
+                row["n_overlap_flagged_sensors"] = sum(q["overlap_flag"] for q in t.sensor_quality)
+                summary.append(row)
             (OUT / f"{task}_{kind}.md").write_text("\n".join(md))
     with open(OUT / "summary.csv", "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=list(summary[0]))
@@ -58,14 +60,8 @@ def main() -> None:
         w.writerows(summary)
     print(f"wrote {len(summary)} tables to {OUT}")
     print("max table error:", max(r["table_max_abs_error"] for r in summary))
-    for task in TASKS:
-        for kind in KINDS:
-            rs = [r for r in summary if r["task"] == task and r["kind"] == kind]
-            print(
-                f"{task:6s} {kind:4s} direction agree {sum(r['n_expected_agree'] for r in rs)}/{sum(r['n_expected'] for r in rs)}"
-                f"  top_m median {sorted(r['top_m'] for r in rs)[len(rs)//2]}"
-                f"  seeds with an overlap-flagged sensor {sum(r['n_overlap_flagged_sensors'] > 0 for r in rs)}/10"
-            )
+    for r in summary:
+        print(r)
 
 
 if __name__ == "__main__":

@@ -7,7 +7,7 @@ import csv
 import torch
 
 from analysis.anfis_semantic_viz.loaders import load_all_anfis, load_fb_agent
-from analysis.anfis_semantic_viz.paths import ARTIFACT_ROOT, FT_SEEDS, TASKS
+from analysis.anfis_semantic_viz.paths import ANALYZED_SEED, ARTIFACT_ROOT, TASKS
 from analysis.anfis_semantic_viz.states import KINDS, build_task_set
 from analysis.anfis_semantic_viz.zspace import angle_deg, latent_on
 
@@ -20,7 +20,7 @@ def main() -> None:
     for task in TASKS:
         for kind in KINDS:
             states = build_task_set(agent, task, kind)
-            for seed in FT_SEEDS:
+            for seed in (ANALYZED_SEED,):
                 model, meta = models[(task, seed)]
                 executed = meta["z_r" if kind == "zr" else "z"].float()
                 rows.append(

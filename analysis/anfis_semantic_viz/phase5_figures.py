@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import csv
+
 import matplotlib
 
 matplotlib.use("Agg")
@@ -10,13 +12,13 @@ import numpy as np  # noqa: E402
 import torch  # noqa: E402
 
 from analysis.anfis_semantic_viz.loaders import load_all_anfis, load_fb_agent  # noqa: E402
-from analysis.anfis_semantic_viz.paths import ARTIFACT_ROOT, ROLLOUT_DIR, SENSORS, TASKS  # noqa: E402
+from analysis.anfis_semantic_viz.paths import ANALYZED_SEED, ARTIFACT_ROOT, ROLLOUT_DIR, SENSORS, TASKS  # noqa: E402
 from analysis.anfis_semantic_viz.rollout import load_rollout  # noqa: E402
 from analysis.anfis_semantic_viz.states import KINDS, build_task_set  # noqa: E402
 from analysis.anfis_semantic_viz.table import build_rule_table  # noqa: E402
 from analysis.anfis_semantic_viz.timeline import pick_episodes, top_rules  # noqa: E402
 
-SEED = 1000
+SEED = ANALYZED_SEED
 OUT = ARTIFACT_ROOT / "anfis-semantic-viz" / "figures"
 INK, MUTED, GRID = "#191919", "#666666", "#e6e6e6"
 RULE_COLORS = ["#257de0", "#f47230", "#00b894"]  # categorical slots 1-3, validated for all pairs
@@ -83,8 +85,25 @@ def timeline_figure(task, kind, arrays, rows_by_index):
     return hi, lo
 
 
+def timeline_stats(task, kind, arrays) -> dict:
+    """How concentrated the rule firing is, over all episodes of the rollout file."""
+    w = arrays["w_bar"]
+    top = w.argmax(-1)
+    entropy = -(w * np.log(w + 1e-12)).sum(-1).mean()
+    return {
+        "task": task,
+        "kind": kind,
+        "strongest_rule_mean": round(float(w.max(-1).mean()), 3),
+        "strongest_rule_max": round(float(w.max()), 3),
+        "top_rule_change_rate": round(float((top[:, 1:] != top[:, :-1]).mean()), 3),
+        "distinct_top_rules_per_episode": round(float(np.mean([len(np.unique(top[e])) for e in range(w.shape[0])])), 1),
+        "effective_rules": round(float(np.exp(entropy)), 1),
+    }
+
+
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
+    stats = []
     agent = load_fb_agent(torch.device("cpu"))
     models = load_all_anfis()
     for task in TASKS:
@@ -99,8 +118,14 @@ def main() -> None:
             states = build_task_set(agent, task, kind)
             executed = meta["z_r" if kind == "zr" else "z"].float()
             table = build_rule_table(model, states, task, kind, SEED, executed)
+            stats.append(timeline_stats(task, kind, arrays))
             hi, lo = timeline_figure(task, kind, arrays, {r["stored_index"]: r for r in table.rows})
             print(f"{task:5s} {kind:3s} strength gap {gap:.1e}  high episode {hi}  low episode {lo}", flush=True)
+
+    with open(OUT / "timeline_stats.csv", "w", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=list(stats[0]))
+        w.writeheader()
+        w.writerows(stats)
 
 
 if __name__ == "__main__":

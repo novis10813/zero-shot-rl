@@ -14,6 +14,7 @@ DOMAIN = "walker"
 TASKS = ("stand", "walk", "run", "flip")
 FT_SEEDS = tuple(range(1000, 1100, 10))
 ROLLOUT_FT_SEEDS = (1000, 1030, 1060)
+ANALYZED_SEED = 1000  # the one ANFIS seed analyzed per task (docs/anfis-semantic-viz/viz-plan.md)
 ROLLOUT_ENV_SEEDS = tuple(range(25, 35))
 SENSORS = ("torso_height", "torso_upright", "horizontal_velocity", "angmomentum")
 

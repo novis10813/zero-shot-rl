@@ -1,0 +1,9 @@
+task,state_set,ft_seed,n_states,angle_z_S_vs_executed_deg
+stand,zr,1000,10000,72.34
+stand,zft,1000,30000,70.79
+walk,zr,1000,10000,66.65
+walk,zft,1000,30000,69.34
+run,zr,1000,10000,70.63
+run,zft,1000,30000,71.84
+flip,zr,1000,10000,72.52
+flip,zft,1000,30000,72.4

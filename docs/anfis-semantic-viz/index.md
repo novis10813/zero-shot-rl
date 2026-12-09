@@ -6,4 +6,4 @@
 
 | Experiment | Status | Document | Notes |
 |---|---|---|---|
-| Clean 4-sensor ANFIS rule visualization | Plan rev. 3 draft, awaiting review (D1–D4) | [viz-plan.md](viz-plan.md), [plan-review.md](plan-review.md) | Rollout-only data (no RND); per-task IF-THEN table is the primary deliverable |
+| Clean 4-sensor ANFIS rule visualization (seed 1000) | Complete (Walker, Stage A); Stage B not started | [report.md](report.md), [viz-plan.md](viz-plan.md), [plan-review.md](plan-review.md) | Rollout-only data (no RND), per-task `IF…THEN` tables, ALE/ICE/H views and rule timelines for one ANFIS seed per task; descriptive, judged by eye |

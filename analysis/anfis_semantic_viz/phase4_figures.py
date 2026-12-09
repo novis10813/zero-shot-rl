@@ -13,7 +13,7 @@ import numpy as np  # noqa: E402
 import torch  # noqa: E402
 
 from analysis.anfis_semantic_viz.loaders import load_all_anfis, load_fb_agent  # noqa: E402
-from analysis.anfis_semantic_viz.paths import ARTIFACT_ROOT, SENSORS, TASKS  # noqa: E402
+from analysis.anfis_semantic_viz.paths import ANALYZED_SEED, ARTIFACT_ROOT, SENSORS, TASKS  # noqa: E402
 from analysis.anfis_semantic_viz.reward_space import (  # noqa: E402
     ale_1d,
     anfis_function,
@@ -25,7 +25,7 @@ from analysis.anfis_semantic_viz.reward_space import (  # noqa: E402
 )
 from analysis.anfis_semantic_viz.states import KINDS, build_task_set  # noqa: E402
 
-SEED = 1000
+SEED = ANALYZED_SEED
 OUT = ARTIFACT_ROOT / "anfis-semantic-viz" / "figures"
 INK, MUTED, GRID = "#191919", "#666666", "#e6e6e6"
 BLUE, ORANGE = "#257de0", "#f47230"
