@@ -1,31 +1,73 @@
 # AGENTS.md
 
-FB / soft FB, ANFIS, BLS, and latent adaptation (LoLA, ReLA, CEM, CMA-ES, OpTI-BFM, OpTI-BFM-TS) on top of the authors' zero-shot RL codebase (`enjeeneer/zero-shot-rl`). Code removed in the restructure (other baselines, REINFORCE, `tasks/`) is in the git tag `archive/pre-restructure`.
+Offline zero-shot RL with Forward-Backward (FB) representations on ExORL / DMC (walker, quadruped,
+point_mass_maze): FB and soft FB training, ANFIS and BLS task latents, and latent adaptation of a
+frozen FB agent (LoLA, ReLA, CEM, CMA-ES, OpTI-BFM, OpTI-BFM-TS). Built on `enjeeneer/zero-shot-rl`;
+code removed in the 2026-12 restructure (other baselines, REINFORCE, `tasks/`) is in the git tag
+`archive/pre-restructure`.
 
-## Environment & Running
+## Run
 
-Run everything from the repo root with `uv`, e.g.:
+`uv sync` once; the package is installed, so no `PYTHONPATH`. Entry points (`--help` lists commands):
+
 - `uv run python -m zero_shot_rl.train exorl fb walker rnd --eval_tasks stand walk run flip`
-- `uv run python -m zero_shot_rl.finetune anfis_z --config configs/adapt/lola_z_quadruped.yaml ...`
-
-In a git worktree, point `UV_PROJECT_ENVIRONMENT` at the main checkout's `.venv` (handled automatically by `./scripts/verify.sh`).
+- `uv run python -m zero_shot_rl.eval {checkpoint,bls_z,latents,record_episode,video} ...`
+- `uv run python -m zero_shot_rl.finetune {anfis_z,online_inference} ...` (configs in `configs/adapt/`)
+- Rendering needs `MUJOCO_GL=egl`. Datasets live at `datasets/<domain>/<exploration>/dataset.npz`.
 
 ## Verify
 
-Run before every commit:
-- Default suite (ruff + `tests/`): `./scripts/verify.sh`
-- Specific test file(s): `./scripts/verify.sh tests/test_foo.py`
+`./scripts/verify.sh` (ruff + `tests/`) before every commit; `./scripts/verify.sh tests/test_x.py` for
+one file. In a git worktree it reuses the main checkout's `.venv`.
 
-## Code & Research Rules
+## Where code goes
 
-- New agents go in new modules (e.g. `zero_shot_rl/agents/<name>/`) rather than editing existing agents; changes to upstream code that can alter training or evaluation go behind a new flag/config key keeping the original default.
-- Aggregate trained-agent scores over seeds with `zero_shot_rl.analysis.table6_aggregate` (Table 6 of Jeen et al. 2024).
+Packages are layered; each imports only lower layers (`tests/test_layout.py`):
 
-## Data Rules
+| Layer | Package | Holds |
+|---|---|---|
+| 0 | `utils`, `provenance` | seeding, `BASE_DIR`; sha256, `no_clobber` |
+| 1 | `envs`, `runs`, `cli` | DMC tasks, rewards, sensors, shifted dynamics; `RunDir`; CLI dispatch |
+| 2 | `inference` | the only environment loops (below) and `metrics.iqm` |
+| 3 | `agents` | FB, soft FB, replay buffer, training workspace |
+| 4 | `latent`, `data` | ANFIS, BLS, latent geometry, task z; the dataset reference set |
+| 5 | `adapt` | one module per adaptation algorithm, shared `common`, `latents`, `candidates` |
+| 6 | `train`, `eval`, `finetune`, `analysis` | CLIs and per-topic analyses; nothing imports them |
 
-- Save checkpoints with `AbstractAgent.save` (class, constructor arguments, and `state_dict`) and load with `load_agent`; never pickle whole objects (enforced by `tests/test_no_pickle.py`).
-- `.gitignore` covers `artifacts/` (training runs go to `artifacts/runs/<algo>/<run_name>/`: `run.json`, `metrics.jsonl`, `checkpoints/<step>.pt`; see `zero_shot_rl/runs.py`) and `datasets/`.
+- Reuse `zero_shot_rl.inference` instead of writing an environment loop, an IQM or an ffmpeg call:
+  `rollout(agent, envs, z, reward_fn=, probes=, record=, max_steps=) -> Episode`, `make_envs`,
+  `policy`, `replay` / `restore_state` (stored physics states), `render` / `write_video`,
+  `save_episode` / `load_episode`, `iqm`. If it lacks something, extend it there.
+- Only online learners that update between environment steps keep their own loops; they are listed,
+  with the reason, in `ENV_LOOP_EXCEPTIONS` of `tests/test_layout.py`.
+- An analysis for a research topic goes in `zero_shot_rl/analysis/<topic>/`, named after `docs/<topic>`
+  or `configs/<topic>` (dashes become underscores).
+- New agents go in new modules (`zero_shot_rl/agents/<name>/`); new adaptation algorithms in
+  `zero_shot_rl/adapt/<name>.py`, registered in `build_updater` and covered by `tests/test_adapt_golden.py`.
 
-## Docs Convention
+## Numbers
 
-Docs live in `docs/` (`index.md` topic overview table, `log.md` chronological log, and `docs/<topic>/` with `index.md`, `<exp>.md`, `figures/`) and build via `./scripts/docs.sh build|serve`. Experiment configs live in `configs/<topic>/`.
+- Evaluation episode `i` runs in an environment seeded with `eval_seed + i` (default 0), with the
+  deterministic clipped actor mean; reported scores are IQMs. Aggregate seeds with
+  `zero_shot_rl.analysis.table6_aggregate` (Table 6 of Jeen et al. 2024), which reads run directories.
+- `tests/golden/` pins the outputs of every adaptation algorithm and the `anfis_z` CLI. A refactor must
+  leave them unchanged. Regenerate (`GOLDEN_UPDATE=1`) only for an intended behaviour change.
+- A change that alters reported numbers gets a `docs/log.md` entry with before/after values on a named
+  checkpoint; numbers from before it are not compared with numbers after it.
+
+## Data
+
+- Training writes `artifacts/runs/<algo>/<run_name>/` (`zero_shot_rl/runs.py`): `run.json` (command,
+  git commit and dirty flag, config), `metrics.jsonl`, `checkpoints/<step>.pt`. FB runs migrated from
+  the old experiment folders are there too; `artifacts/runs/MIGRATION.json` maps their old paths.
+- Save agents with `AbstractAgent.save` and load with `load_agent`; `torch.load` always passes
+  `weights_only=True` and nothing pickles whole objects (`tests/test_no_pickle.py`).
+- Publish generated files with `provenance.no_clobber`; never overwrite earlier results.
+- `artifacts/` and `datasets/` are git-ignored. `artifacts/T6*` hold the T6.x experiment records that
+  configs and docs reference; keep them.
+
+## Docs
+
+`docs/index.md` lists topics, `docs/log.md` is the dated log (append an entry for each finished piece of
+work), and `docs/<topic>/` holds plans, reports and figures. Experiment configs live in
+`configs/<topic>/`. Build with `./scripts/docs.sh build|serve`.
