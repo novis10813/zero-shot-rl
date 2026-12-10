@@ -236,7 +236,7 @@ All 9 arms completed 100% of planned evaluations (`10` latents $\times$ `20` hel
 
 ```bash
 # Evaluate a domain or task shard on idlab1 GPU0 (strict M=1, held-out seeds 25..44)
-PYTHONPATH=. MUJOCO_GL=egl uv run python -m analysis.latent_z_stability \
+PYTHONPATH=. MUJOCO_GL=egl uv run python -m zero_shot_rl.analysis.latent_z_stability \
     --mode eval \
     --domains walker \
     --ref-seeds 0 1 2 3 4 5 6 7 8 9 \
@@ -246,7 +246,7 @@ PYTHONPATH=. MUJOCO_GL=egl uv run python -m analysis.latent_z_stability \
     --resume
 
 # Merge task shards into a unified bundle (supports heterogeneous d_z across domains)
-PYTHONPATH=. uv run python -m analysis.latent_z_stability \
+PYTHONPATH=. uv run python -m zero_shot_rl.analysis.latent_z_stability \
     --mode merge \
     --in-dirs artifacts/latent-z-stability/stage_a \
               artifacts/latent-z-stability/stage_a_shards/quadruped_stand \
@@ -257,7 +257,7 @@ PYTHONPATH=. uv run python -m analysis.latent_z_stability \
     --out-dir artifacts/latent-z-stability/stage_a_merged
 
 # Pure-CPU statistical analysis, tables, and figures
-PYTHONPATH=. uv run python -m analysis.latent_z_stability \
+PYTHONPATH=. uv run python -m zero_shot_rl.analysis.latent_z_stability \
     --mode analyze \
     --in-dir artifacts/latent-z-stability/stage_a_merged \
     --out-dir artifacts/latent-z-stability/stage_a_merged/summary

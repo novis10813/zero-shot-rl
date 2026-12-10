@@ -11,7 +11,7 @@ import numpy as np
 import torch
 import torch.nn.functional as F
 
-from agents.fb.agent import FB
+from zero_shot_rl.agents.fb.agent import FB
 from zero_shot_rl.eval import bls_z
 from zero_shot_rl.latent import bls as bls_mod
 from zero_shot_rl.latent.anfis import weighted_z
@@ -688,7 +688,7 @@ class TestBLSDynamicsFlag(unittest.TestCase):
         load_dynamics.assert_not_called()
 
     def test_dynamics_reaches_every_eval_env(self):
-        from zero_shot_rl.env.dynamics import load_dynamics
+        from zero_shot_rl.envs.dynamics import load_dynamics
 
         with tempfile.TemporaryDirectory() as tmpdir:
             yaml_path = Path(tmpdir) / "shift.yaml"

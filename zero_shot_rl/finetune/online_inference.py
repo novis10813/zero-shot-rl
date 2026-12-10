@@ -41,7 +41,7 @@ Usage (repo root):
         --checkpoint <fb.pt> --dataset_path <dataset.npz> \
         --methods fb random ucb:0.1 ts:0.01 ucb:0.1@1000 --out runs.csv --z_dir z/
 
---dynamics <yaml> runs the episodes in a shifted environment (zero_shot_rl.env.dynamics);
+--dynamics <yaml> runs the episodes in a shifted environment (zero_shot_rl.envs.dynamics);
 z_r still comes from the dataset.
 """
 
@@ -53,10 +53,10 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from agents.base import load_agent
-from agents.fb.agent import FB
-from zero_shot_rl.env.dynamics import load_dynamics
-from zero_shot_rl.env.walker import STEPS, make_env
+from zero_shot_rl.agents.base import load_agent
+from zero_shot_rl.agents.fb.agent import FB
+from zero_shot_rl.envs.dynamics import load_dynamics
+from zero_shot_rl.envs.walker import STEPS, make_env
 from zero_shot_rl.latent import task_z
 from zero_shot_rl.online.fb import FBModel
 from zero_shot_rl.online.selectors import TS, UCB, OfflineZ, Random
@@ -172,7 +172,7 @@ def main():
     parser.add_argument("--episodes", type=int, default=10)
     parser.add_argument("--snapshots", nargs="*", type=int, default=SNAPSHOTS)
     parser.add_argument("--dynamics", type=str, default=None,
-                        help="yaml of zero_shot_rl.env.dynamics; default is the stock environment")
+                        help="yaml of zero_shot_rl.envs.dynamics; default is the stock environment")
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--dataset_transitions", type=int, default=100000)
     parser.add_argument("--z_inference_steps", type=int, default=10000)

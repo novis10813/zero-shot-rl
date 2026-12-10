@@ -12,10 +12,10 @@ import numpy as np
 import torch
 import yaml
 
-from agents.base import Batch, load_agent
-from agents.fb.agent import FB
-from agents.soft_fb.agent import SoftFB
-from agents.soft_fb.models import rescale_eval_z
+from zero_shot_rl.agents.base import Batch, load_agent
+from zero_shot_rl.agents.fb.agent import FB
+from zero_shot_rl.agents.soft_fb.agent import SoftFB
+from zero_shot_rl.agents.soft_fb.models import rescale_eval_z
 
 
 def _make_agent(
@@ -316,7 +316,7 @@ class TestSoftFB(unittest.TestCase):
         self.assertTrue(torch.allclose(q_before, q_after, atol=1e-6))
 
     def test_main_exorl_constructs_fb_unchanged_and_soft_fb(self):
-        with open("agents/fb/config.yaml", "rb") as f:
+        with open("zero_shot_rl/agents/fb/config.yaml", "rb") as f:
             fb_cfg = yaml.safe_load(f)
 
         mock_env = MagicMock()
@@ -340,8 +340,8 @@ class TestSoftFB(unittest.TestCase):
             ]
             with (
                 patch.object(sys, "argv", argv),
-                patch("rewards.RewardFunctionConstructor", return_value=mock_rc),
-                patch("agents.fb.replay_buffer.FBReplayBuffer", return_value=MagicMock()),
+                patch("zero_shot_rl.envs.rewards.RewardFunctionConstructor", return_value=mock_rc),
+                patch("zero_shot_rl.agents.fb.replay_buffer.FBReplayBuffer", return_value=MagicMock()),
             ):
                 ns = runpy.run_module(
                     "zero_shot_rl.train.main_exorl", run_name="test_import"

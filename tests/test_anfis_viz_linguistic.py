@@ -4,9 +4,9 @@ import unittest
 import numpy as np
 import torch
 
-from analysis.anfis_semantic_viz.linguistic import rule_sentence, term_labels, term_weights
-from analysis.anfis_semantic_viz.paths import ANALYZED_SEED, TASKS, anfis_ckpt
-from analysis.anfis_semantic_viz.table import _physical_terms
+from zero_shot_rl.analysis.anfis_semantic_viz.linguistic import rule_sentence, term_labels, term_weights
+from zero_shot_rl.analysis.anfis_semantic_viz.paths import ANALYZED_SEED, TASKS, anfis_ckpt
+from zero_shot_rl.analysis.anfis_semantic_viz.table import _physical_terms
 from zero_shot_rl.latent.anfis import load_anfis
 
 

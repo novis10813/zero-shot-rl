@@ -19,7 +19,7 @@ from pathlib import Path
 
 import numpy as np
 
-from zero_shot_rl.env.walker import make_env, run_episodes, write_video
+from zero_shot_rl.envs.walker import make_env, run_episodes, write_video
 from zero_shot_rl.latent import task_z
 from zero_shot_rl.latent.task_z import TASKS
 

@@ -11,7 +11,7 @@ import unittest
 
 import numpy as np
 
-import analysis.latent_z_stability as lzs
+import zero_shot_rl.analysis.latent_z_stability as lzs
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 

@@ -10,11 +10,11 @@ import torch
 from argparse import ArgumentParser
 from pathlib import Path
 
-from agents.workspaces import OfflineRLWorkspace
-from agents.fb.agent import FB
-from agents.soft_fb.agent import SoftFB
-from agents.fb.replay_buffer import FBReplayBuffer
-from rewards import RewardFunctionConstructor
+from zero_shot_rl.agents.workspaces import OfflineRLWorkspace
+from zero_shot_rl.agents.fb.agent import FB
+from zero_shot_rl.agents.soft_fb.agent import SoftFB
+from zero_shot_rl.agents.fb.replay_buffer import FBReplayBuffer
+from zero_shot_rl.envs.rewards import RewardFunctionConstructor
 from zero_shot_rl.utils import set_seed_everywhere, BASE_DIR
 
 parser = ArgumentParser()
@@ -49,9 +49,8 @@ if args.action_condition_index is not None:
 else:
     args.action_condition = None
 
-working_dir = Path.cwd()
-config_path = working_dir / "agents" / args.algorithm / "config.yaml"
-model_dir = working_dir / "agents" / args.algorithm / "saved_models"
+config_path = BASE_DIR / "zero_shot_rl" / "agents" / args.algorithm / "config.yaml"
+model_dir = BASE_DIR / "artifacts" / "saved_models" / args.algorithm
 
 with open(config_path, "rb") as f:
     config = yaml.safe_load(f)

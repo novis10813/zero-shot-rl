@@ -2,15 +2,15 @@ import unittest
 
 import numpy as np
 
-from analysis.anfis_semantic_viz import paths
-from analysis.anfis_semantic_viz.reward_space import (
+from zero_shot_rl.analysis.anfis_semantic_viz import paths
+from zero_shot_rl.analysis.anfis_semantic_viz.reward_space import (
     ale_1d,
     h_statistic,
     ice_curves,
     partial_dependence_1d,
     true_reward_function,
 )
-from analysis.anfis_semantic_viz.rollout import load_rollout
+from zero_shot_rl.analysis.anfis_semantic_viz.rollout import load_rollout
 
 
 class Real(unittest.TestCase):

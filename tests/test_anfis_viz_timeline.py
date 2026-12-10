@@ -3,10 +3,10 @@ import unittest
 import numpy as np
 import torch
 
-from analysis.anfis_semantic_viz import paths
-from analysis.anfis_semantic_viz.phase5_figures import check_logged_strengths, rollout_file
-from analysis.anfis_semantic_viz.rollout import load_rollout
-from analysis.anfis_semantic_viz.timeline import pick_episodes, top_rules
+from zero_shot_rl.analysis.anfis_semantic_viz import paths
+from zero_shot_rl.analysis.anfis_semantic_viz.phase5_figures import check_logged_strengths, rollout_file
+from zero_shot_rl.analysis.anfis_semantic_viz.rollout import load_rollout
+from zero_shot_rl.analysis.anfis_semantic_viz.timeline import pick_episodes, top_rules
 from zero_shot_rl.latent.anfis import load_anfis
 
 

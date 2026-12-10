@@ -1,7 +1,6 @@
 artifacts/
 __pycache__/
 datasets/
-agents/*/saved_models/
 .worktrees/
 site/
 .mkdocs_stage/

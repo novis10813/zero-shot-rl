@@ -33,9 +33,9 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
-from agents.fb.agent import FB
-from zero_shot_rl.env.sensors import make_domain_env
-from zero_shot_rl.env.walker import policy
+from zero_shot_rl.agents.fb.agent import FB
+from zero_shot_rl.envs.sensors import make_domain_env
+from zero_shot_rl.envs.walker import policy
 from zero_shot_rl.latent.anfis import (
     ANFIS,
     compute_z_dict_svd,

@@ -20,10 +20,10 @@ import time
 import numpy as np
 import torch
 
-from agents.base import load_agent
+from zero_shot_rl.agents.base import load_agent
 from zero_shot_rl.latent.archive import family_rows, validate
 from zero_shot_rl.provenance import no_clobber, sha256
-from zero_shot_rl.env.walker import render_episode, write_video
+from zero_shot_rl.envs.walker import render_episode, write_video
 
 REPO = Path(__file__).resolve().parents[2]
 

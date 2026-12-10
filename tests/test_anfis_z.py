@@ -1,4 +1,4 @@
-"""Component tests for zero_shot_rl.finetune.anfis_z and zero_shot_rl.env.sensors."""
+"""Component tests for zero_shot_rl.finetune.anfis_z and zero_shot_rl.envs.sensors."""
 
 import math
 import subprocess
@@ -14,9 +14,9 @@ import torch
 import torch.nn.functional as F
 import yaml
 
-from analysis.table6_aggregate import TASKS as TABLE6_TASKS
-from analysis.table6_aggregate import aggregate as table6_aggregate
-from zero_shot_rl.env.sensors import (
+from zero_shot_rl.analysis.table6_aggregate import TASKS as TABLE6_TASKS
+from zero_shot_rl.analysis.table6_aggregate import aggregate as table6_aggregate
+from zero_shot_rl.envs.sensors import (
     DOMAIN_TASKS,
     SUPPORTED_DOMAINS,
     extract_sensors,
@@ -160,7 +160,7 @@ class ANFISZTest(unittest.TestCase):
             self.assertGreater(agg[1], agg[0])
 
             res = subprocess.run(
-                [sys.executable, "-m", "analysis.table6_aggregate", str(p0), str(p1)],
+                [sys.executable, "-m", "zero_shot_rl.analysis.table6_aggregate", str(p0), str(p1)],
                 cwd=REPO,
                 capture_output=True,
                 text=True,

@@ -3,10 +3,10 @@ import unittest
 import numpy as np
 import torch
 
-from analysis.anfis_semantic_viz import paths
-from analysis.anfis_semantic_viz.loaders import load_fb_agent
-from analysis.anfis_semantic_viz.rollout import load_rollout
-from analysis.anfis_semantic_viz.states import (
+from zero_shot_rl.analysis.anfis_semantic_viz import paths
+from zero_shot_rl.analysis.anfis_semantic_viz.loaders import load_fb_agent
+from zero_shot_rl.analysis.anfis_semantic_viz.rollout import load_rollout
+from zero_shot_rl.analysis.anfis_semantic_viz.states import (
     AlignmentError,
     backward_of,
     build_pool_set,
@@ -14,7 +14,7 @@ from analysis.anfis_semantic_viz.states import (
     check_alignment,
     rollout_files,
 )
-from analysis.anfis_semantic_viz.zspace import angle_deg, latent_from_sum, latent_on, rule_contributions
+from zero_shot_rl.analysis.anfis_semantic_viz.zspace import angle_deg, latent_from_sum, latent_on, rule_contributions
 from zero_shot_rl.latent.anfis import load_anfis, weighted_z
 
 ALL_FILES = [p for t in paths.TASKS for k in ("zr", "zft") for p in rollout_files(t, k)]

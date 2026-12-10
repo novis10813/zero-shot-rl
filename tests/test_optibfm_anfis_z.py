@@ -17,9 +17,9 @@ import torch
 import zero_shot_rl.finetune.anfis_updaters as updaters
 import zero_shot_rl.finetune.anfis_z as anfis_z
 import zero_shot_rl.online.fb as online_fb
-from agents.fb.agent import FB
-from zero_shot_rl.env.sensors import DOMAIN_TASKS
-from zero_shot_rl.env.walker import policy as walker_policy
+from zero_shot_rl.agents.fb.agent import FB
+from zero_shot_rl.envs.sensors import DOMAIN_TASKS
+from zero_shot_rl.envs.walker import policy as walker_policy
 from zero_shot_rl.finetune.anfis_updaters import TRAIN_FIELDS, DirectZLatent, build_updater, project_sphere
 from zero_shot_rl.finetune.anfis_z import load_config, main as anfis_z_main, train_task
 from zero_shot_rl.online.fb import FBModel, deterministic_policy
@@ -112,7 +112,7 @@ class TestOptiBfmConfigParsing(unittest.TestCase):
 
 class TestFBModelNoWalkerDep(unittest.TestCase):
     def test_no_walker_dep_and_shapes_d50_d100(self):
-        self.assertNotIn("zero_shot_rl.env.walker", inspect.getsource(online_fb))
+        self.assertNotIn("zero_shot_rl.envs.walker", inspect.getsource(online_fb))
         for obs_dim, act_dim, z_dim in ((24, 6, 50), (78, 12, 50), (4, 2, 100)):
             agent = _FakeFBAgent(obs_dim=obs_dim, act_dim=act_dim, z_dim=z_dim)
             model = FBModel(agent, torch.randn(64, obs_dim))
@@ -517,6 +517,25 @@ class TestOptiBfmUpdaterAndAnfisZ(unittest.TestCase):
             base_z_src = subprocess.check_output(
                 ["git", "show", "1bbbf36:zero_shot_rl/finetune/anfis_z.py"], text=True
             )
+            # 1bbbf36 predates the move of agents/, rewards/ and zero_shot_rl/env/ into the package.
+            legacy_modules = {
+                old: importlib.import_module(new)
+                for old, new in {
+                    "agents": "zero_shot_rl.agents",
+                    "agents.base": "zero_shot_rl.agents.base",
+                    "agents.fb": "zero_shot_rl.agents.fb",
+                    "agents.fb.agent": "zero_shot_rl.agents.fb.agent",
+                    "agents.fb.replay_buffer": "zero_shot_rl.agents.fb.replay_buffer",
+                    "rewards": "zero_shot_rl.envs.rewards",
+                    "zero_shot_rl.env": "zero_shot_rl.envs",
+                    "zero_shot_rl.env.dynamics": "zero_shot_rl.envs.dynamics",
+                    "zero_shot_rl.env.sensors": "zero_shot_rl.envs.sensors",
+                    "zero_shot_rl.env.walker": "zero_shot_rl.envs.walker",
+                }.items()
+            }
+            legacy_patch = patch.dict(sys.modules, legacy_modules)
+            legacy_patch.start()
+            self.addCleanup(legacy_patch.stop)
             spec_u = importlib.util.spec_from_loader("base_anfis_updaters_1bbbf36", loader=None)
             base_u = importlib.util.module_from_spec(spec_u)
             exec(compile(base_updaters_src, "1bbbf36:anfis_updaters.py", "exec"), base_u.__dict__)

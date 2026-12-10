@@ -15,11 +15,11 @@ from pathlib import Path
 import torch
 from loguru import logger
 
-from agents.base import load_agent
-from agents.fb.replay_buffer import FBReplayBuffer
-from agents.workspaces import OfflineRLWorkspace
-from rewards import RewardFunctionConstructor
-from zero_shot_rl.env.dynamics import load_dynamics, make_shifted_env
+from zero_shot_rl.agents.base import load_agent
+from zero_shot_rl.agents.fb.replay_buffer import FBReplayBuffer
+from zero_shot_rl.agents.workspaces import OfflineRLWorkspace
+from zero_shot_rl.envs.rewards import RewardFunctionConstructor
+from zero_shot_rl.envs.dynamics import load_dynamics, make_shifted_env
 from zero_shot_rl.provenance import no_clobber
 from zero_shot_rl.utils import set_seed_everywhere
 

@@ -5,7 +5,7 @@ from unittest.mock import patch
 import numpy as np
 import torch
 
-from rewards import RewardFunctionConstructor
+from zero_shot_rl.envs.rewards import RewardFunctionConstructor
 
 
 class _DummyEnv:
@@ -37,8 +37,8 @@ class TestRewardFunctionConstructor(unittest.TestCase):
             return mod_a if name.endswith(".task_a") else mod_b
 
         with (
-            patch("rewards.cdmc.make", return_value=dummy_env),
-            patch("rewards.importlib.import_module", side_effect=_fake_import),
+            patch("zero_shot_rl.envs.rewards.cdmc.make", return_value=dummy_env),
+            patch("zero_shot_rl.envs.rewards.importlib.import_module", side_effect=_fake_import),
         ):
             ctor = RewardFunctionConstructor(
                 domain_name="quadruped",

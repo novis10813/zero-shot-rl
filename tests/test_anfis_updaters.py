@@ -11,9 +11,9 @@ import numpy as np
 import torch
 import torch.nn.functional as F
 
-from agents.fb.agent import FB
-from zero_shot_rl.env.dynamics import parse_dynamics
-from zero_shot_rl.env.sensors import make_domain_env
+from zero_shot_rl.agents.fb.agent import FB
+from zero_shot_rl.envs.dynamics import parse_dynamics
+from zero_shot_rl.envs.sensors import make_domain_env
 from zero_shot_rl.finetune.anfis_updaters import (
     ANFISLatent,
     CandidateEvaluator,
@@ -861,7 +861,7 @@ class TestLolaStageAPrereqs(unittest.TestCase):
                 self.assertAlmostEqual(ws_info["u_norm"], math.sqrt(z_dim), places=3)
 
     def test_stage_a_svd_conditioning_and_projection_math(self):
-        from analysis.lola_anfis_stage_a_svd import (
+        from zero_shot_rl.analysis.lola_anfis_stage_a_svd import (
             conditioning_stats,
             project_onto_svd_basis,
             random_subspace_zs,
@@ -908,7 +908,7 @@ class TestLolaStageAPrereqs(unittest.TestCase):
         self.assertGreater(tnorm["theta_norm"], 0.0)
 
     def test_stage_a_svd_markdown_formatters(self):
-        from analysis.lola_anfis_stage_a_svd import (
+        from zero_shot_rl.analysis.lola_anfis_stage_a_svd import (
             _format_conditioning_md,
             _format_rollout_md,
             conditioning_stats,
@@ -1272,7 +1272,7 @@ class LolaStageBTest(unittest.TestCase):
             self.assertTrue(torch.equal(p.detach(), b))
 
     def test_interpretability_metrics_and_scale_invariance(self):
-        from analysis.lola_anfis_interpretability import (
+        from zero_shot_rl.analysis.lola_anfis_interpretability import (
             _format_interpretability_md,
             compute_interpretability_metrics,
         )

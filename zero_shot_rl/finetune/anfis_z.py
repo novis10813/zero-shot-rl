@@ -45,12 +45,12 @@ import torch.nn.functional as F
 import yaml
 from scipy import stats
 
-from agents.base import load_agent
-from agents.fb.agent import FB
-from agents.fb.replay_buffer import FBReplayBuffer
-from rewards import RewardFunctionConstructor
-from zero_shot_rl.env.dynamics import SHIFTED_DOMAINS, load_dynamics
-from zero_shot_rl.env.sensors import (
+from zero_shot_rl.agents.base import load_agent
+from zero_shot_rl.agents.fb.agent import FB
+from zero_shot_rl.agents.fb.replay_buffer import FBReplayBuffer
+from zero_shot_rl.envs.rewards import RewardFunctionConstructor
+from zero_shot_rl.envs.dynamics import SHIFTED_DOMAINS, load_dynamics
+from zero_shot_rl.envs.sensors import (
     DOMAIN_TASKS,
     extract_sensors,
     validate_sensors,

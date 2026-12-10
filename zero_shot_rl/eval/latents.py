@@ -28,11 +28,11 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from agents.base import load_agent
-from agents.fb.agent import FB
-from agents.fb.replay_buffer import FBReplayBuffer
-from rewards import RewardFunctionConstructor
-from zero_shot_rl.env.walker import forward, make_env, policy, render_episode, write_video
+from zero_shot_rl.agents.base import load_agent
+from zero_shot_rl.agents.fb.agent import FB
+from zero_shot_rl.agents.fb.replay_buffer import FBReplayBuffer
+from zero_shot_rl.envs.rewards import RewardFunctionConstructor
+from zero_shot_rl.envs.walker import forward, make_env, policy, render_episode, write_video
 
 DISCOUNT = 0.98  # agents/fb/config.yaml
 FALL_HEIGHT = 0.6

@@ -6,7 +6,7 @@ transitions, 10,000 inference samples, seed 42, discount 0.98), computes the
 anchor latent (``z_r`` via ``weighted_z``, or ``z_goal`` for ``point_mass_maze``)
 and the BLS-refined latent ``z_BLS`` per task, and evaluates both with
 ``evaluate_zs`` on the same evaluation seeds (default: 20 envs, seeds 5..24).
-``--dynamics <yaml>`` (``zero_shot_rl.env.dynamics``; walker, quadruped,
+``--dynamics <yaml>`` (``zero_shot_rl.envs.dynamics``; walker, quadruped,
 point_mass_maze) runs every evaluation rollout in the shifted environment; BLS
 inference is unchanged. Without it the stock environment is used.
 
@@ -43,11 +43,11 @@ import numpy as np
 import torch
 import torch.nn.functional as F
 
-from agents.base import load_agent
-from agents.fb.agent import FB
-from custom_dmc_tasks.point_mass_maze import GOALS as POINT_MASS_MAZE_GOALS
-from zero_shot_rl.env.dynamics import SHIFTED_DOMAINS, load_dynamics
-from zero_shot_rl.env.sensors import DOMAIN_TASKS
+from zero_shot_rl.agents.base import load_agent
+from zero_shot_rl.agents.fb.agent import FB
+from zero_shot_rl.envs.dmc_tasks.point_mass_maze import GOALS as POINT_MASS_MAZE_GOALS
+from zero_shot_rl.envs.dynamics import SHIFTED_DOMAINS, load_dynamics
+from zero_shot_rl.envs.sensors import DOMAIN_TASKS
 from zero_shot_rl.finetune.anfis_updaters import evaluate_zs
 from zero_shot_rl.finetune.anfis_z import collect_reference_set, iqm
 from zero_shot_rl.latent.anfis import weighted_z
