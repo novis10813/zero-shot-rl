@@ -38,5 +38,4 @@ z_mix_ratio: 0.5
 gaussian_actor: false
 std_dev_clip: 0.3
 std_dev_schedule: "0.2"
-std_dev_eval: 0.05
 tau: 0.01

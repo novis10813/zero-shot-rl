@@ -697,22 +697,3 @@ class OfflineReplayBuffer(AbstractOfflineReplayBuffer):
 
     def add(self, *args, **kwargs):
         pass
-
-
-class AbstractWorkspace(metaclass=abc.ABCMeta):
-    """
-    Abstract workspace for training and evaluating agents
-    in an environment.
-    """
-
-    def __init__(self, env, reward_functions):
-        self.env = env
-        self.reward_functions = reward_functions
-
-    @abc.abstractmethod
-    def train(self, *args, **kwargs):
-        raise NotImplementedError
-
-    @abc.abstractmethod
-    def eval(self, *args, **kwargs):
-        raise NotImplementedError

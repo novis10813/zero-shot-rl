@@ -23,6 +23,8 @@ parser.add_argument("domain_name", type=str)
 parser.add_argument("exploration_algorithm", type=str)
 parser.add_argument("--wandb_logging", type=str, default="True")
 parser.add_argument("--seed", type=int, default=42)
+parser.add_argument("--eval_seed", type=int, default=0,
+                    help="evaluation episode i runs in an environment seeded with eval_seed + i")
 parser.add_argument("--discount", type=float, default=0.98)
 parser.add_argument("--z_dimension", type=int, default=50)
 parser.add_argument("--train_task", type=str)
@@ -139,8 +141,6 @@ if config["algorithm"] == "fb":
     )
 
     z_inference_steps = config["z_inference_steps"]
-    train_std = config["std_dev_schedule"]
-    eval_std = config["std_dev_eval"]
 
 elif config["algorithm"] == "soft_fb":
 
@@ -197,8 +197,6 @@ elif config["algorithm"] == "soft_fb":
     )
 
     z_inference_steps = config["z_inference_steps"]
-    train_std = config["std_dev_schedule"]
-    eval_std = config["std_dev_eval"]
 
 else:
     raise NotImplementedError(f"Algorithm {config['algorithm']} not implemented")
@@ -210,8 +208,7 @@ workspace = OfflineRLWorkspace(
     eval_frequency=config["eval_frequency"],
     eval_rollouts=config["eval_rollouts"],
     z_inference_steps=z_inference_steps,
-    train_std=train_std,
-    eval_std=eval_std,
+    eval_seed=config["eval_seed"],
     wandb_logging=config["wandb_logging"],
     device=config["device"],
 )

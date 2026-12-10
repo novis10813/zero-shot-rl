@@ -1,6 +1,7 @@
 """
 Evaluates a saved FB / soft FB checkpoint (a .pt file written by AbstractAgent.save) on
-ExORL tasks with the same protocol as OfflineRLWorkspace.eval.
+ExORL tasks with the same protocol as OfflineRLWorkspace.eval (episode i in an
+environment seeded with --eval_seed + i).
 
 Usage (repo root):
     uv run python -m zero_shot_rl.eval.checkpoint <checkpoint.pt> walker \
@@ -19,7 +20,7 @@ from zero_shot_rl.agents.base import load_agent
 from zero_shot_rl.agents.fb.replay_buffer import FBReplayBuffer
 from zero_shot_rl.agents.workspaces import OfflineRLWorkspace
 from zero_shot_rl.envs.rewards import RewardFunctionConstructor
-from zero_shot_rl.envs.dynamics import load_dynamics, make_shifted_env
+from zero_shot_rl.envs.dynamics import load_dynamics
 from zero_shot_rl.provenance import no_clobber
 from zero_shot_rl.utils import set_seed_everywhere
 
@@ -33,7 +34,7 @@ parser.add_argument("--discount", type=float, default=0.98)
 parser.add_argument("--dataset_transitions", type=int, default=100000)
 parser.add_argument("--z_inference_steps", type=int, default=10000)
 parser.add_argument("--eval_rollouts", type=int, default=10)
-parser.add_argument("--std_dev_eval", type=float, default=0.05)
+parser.add_argument("--eval_seed", type=int, default=0)
 parser.add_argument("--dynamics", type=str, default=None,
                     help="Optional dynamics YAML (walker only)")
 parser.add_argument("--out", type=str, default=None,
@@ -75,13 +76,11 @@ workspace = OfflineRLWorkspace(
     eval_frequency=1,
     eval_rollouts=args.eval_rollouts,
     z_inference_steps=args.z_inference_steps,
-    train_std=None,
-    eval_std=args.std_dev_eval,
+    eval_seed=args.eval_seed,
+    dynamics=None if args.dynamics is None else load_dynamics(args.dynamics),
     wandb_logging=False,
     device=device,
 )
-if args.dynamics is not None:
-    workspace.env = make_shifted_env(args.seed, load_dynamics(args.dynamics))
 
 (
     workspace.observations_z,
@@ -105,6 +104,7 @@ if args.out is not None:
             "domain": args.domain_name,
             "dynamics": args.dynamics,
             "seed": args.seed,
+            "eval_seed": args.eval_seed,
             "eval_rollouts": args.eval_rollouts,
             "metrics": {k: float(v) for k, v in metrics.items()},
         }

@@ -39,7 +39,6 @@ z_mix_ratio: 0.5
 gaussian_actor: true  # paper Appendix E: squashed Gaussian with learnable std
 std_dev_clip: 0.3
 std_dev_schedule: "0.2"
-std_dev_eval: 0.05
 tau: 0.01
 q_aggregation: "mean"  # paper Table 6
 eval_z_norm: 1.0  # paper Section 4.3 / Fig. 5: test-time z norm in [0, 1]
