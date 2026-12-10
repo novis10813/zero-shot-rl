@@ -1,0 +1,3 @@
+task,step,env_steps,mean_return,std_return,max_return,cos_to_zr,loss,critic_loss,sigma_mean
+stand,1,5,1.0,0.0,1.0,0.980379581451416,nan,nan,0.4710766706731983
+stand,2,10,1.0,0.0,1.0,0.968618631362915,nan,nan,0.4487562990483985

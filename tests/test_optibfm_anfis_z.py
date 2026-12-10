@@ -1,10 +1,8 @@
 """CPU unit tests for OpTI-BFM (optibfm / optibfm_ts) in zero_shot_rl.finetune.anfis_z."""
 
 import csv
-import importlib.util
 import inspect
-import subprocess
-import sys
+import os
 import tempfile
 import unittest
 from pathlib import Path
@@ -23,6 +21,10 @@ from zero_shot_rl.envs.walker import policy as walker_policy
 from zero_shot_rl.finetune.anfis_updaters import TRAIN_FIELDS, DirectZLatent, build_updater, project_sphere
 from zero_shot_rl.finetune.anfis_z import load_config, main as anfis_z_main, train_task
 from zero_shot_rl.online.fb import FBModel, deterministic_policy
+
+
+GOLDEN_CLI_DIR = Path(__file__).resolve().parent / "golden" / "anfis_z_cli"
+GOLDEN_UPDATE = os.environ.get("GOLDEN_UPDATE") == "1"
 
 
 class _FakeFBModule:
@@ -445,6 +447,11 @@ class TestOptiBfmUpdaterAndAnfisZ(unittest.TestCase):
 
     def test_end_to_end_outputs_match_cmaes_format_and_cmaes_unchanged(self):
         obs_dim, act_dim, z_dim = 24, 6, 50
+        # Goldens are single-threaded: thread count changes float reduction order.
+        threads = torch.get_num_threads()
+        torch.set_num_threads(1)
+        self.addCleanup(torch.set_num_threads, threads)
+        torch.manual_seed(0)
         agent = _FakeFBAgent(obs_dim=obs_dim, act_dim=act_dim, z_dim=z_dim)
         obs_ref = torch.randn(256, obs_dim)
         rew_ref = {"stand": torch.ones(256, 1)}
@@ -509,72 +516,20 @@ class TestOptiBfmUpdaterAndAnfisZ(unittest.TestCase):
             self.assertTrue((out_opti / "models" / "stand_final.pt").exists())
             self.assertTrue((out_opti / "models" / "stand_best.pt").exists())
 
-            # Compare cmaes outputs (table6.csv and train.csv) value-for-value against pre-OpTI-BFM commit 1bbbf36
-            out_cma_base = Path(tmp) / "out_cma_1bbbf36"
-            base_updaters_src = subprocess.check_output(
-                ["git", "show", "1bbbf36:zero_shot_rl/finetune/anfis_updaters.py"], text=True
-            )
-            base_z_src = subprocess.check_output(
-                ["git", "show", "1bbbf36:zero_shot_rl/finetune/anfis_z.py"], text=True
-            )
-            # 1bbbf36 predates the move of agents/, rewards/ and zero_shot_rl/env/ into the package.
-            legacy_modules = {
-                old: importlib.import_module(new)
-                for old, new in {
-                    "agents": "zero_shot_rl.agents",
-                    "agents.base": "zero_shot_rl.agents.base",
-                    "agents.fb": "zero_shot_rl.agents.fb",
-                    "agents.fb.agent": "zero_shot_rl.agents.fb.agent",
-                    "agents.fb.replay_buffer": "zero_shot_rl.agents.fb.replay_buffer",
-                    "rewards": "zero_shot_rl.envs.rewards",
-                    "zero_shot_rl.env": "zero_shot_rl.envs",
-                    "zero_shot_rl.env.dynamics": "zero_shot_rl.envs.dynamics",
-                    "zero_shot_rl.env.sensors": "zero_shot_rl.envs.sensors",
-                    "zero_shot_rl.env.walker": "zero_shot_rl.envs.walker",
-                }.items()
-            }
-            legacy_patch = patch.dict(sys.modules, legacy_modules)
-            legacy_patch.start()
-            self.addCleanup(legacy_patch.stop)
-            spec_u = importlib.util.spec_from_loader("base_anfis_updaters_1bbbf36", loader=None)
-            base_u = importlib.util.module_from_spec(spec_u)
-            exec(compile(base_updaters_src, "1bbbf36:anfis_updaters.py", "exec"), base_u.__dict__)
-
-            spec_z = importlib.util.spec_from_loader("base_anfis_z_1bbbf36", loader=None)
-            base_z = importlib.util.module_from_spec(spec_z)
-            with patch.dict(sys.modules, {"zero_shot_rl.finetune.anfis_updaters": base_u}):
-                exec(compile(base_z_src, "1bbbf36:anfis_z.py", "exec"), base_z.__dict__)
-
-            argv_base = [
-                "anfis_z",
-                "--algo", "cmaes",
-                "--param", "z",
-                "--config", "configs/adapt/cmaes_z_quadruped.yaml",
-                "--checkpoint", str(ckpt),
-                "--dataset_path", str(dset),
-                "--tasks", "stand",
-                "--max_env_steps", "10",
-                "--eval_every_env_steps", "5",
-                "--out_dir", str(out_cma_base),
-                "--device", "cpu",
-            ]
-            with (
-                patch("sys.argv", argv_base),
-                patch.object(base_z, "load_agent", return_value=agent),
-                patch.object(base_z, "collect_reference_set", return_value=(obs_ref, None, rew_ref, reward_fns)),
-                patch.object(base_z, "evaluate_zs", return_value=np.ones((1, 20))),
-                patch.object(base_u, "evaluate_zs_with_steps", side_effect=lambda ag, zs, *a, **kw: (np.ones((zs.shape[0], 1)), 5)),
-                patch.object(base_u, "make_domain_env", side_effect=lambda d, s, dynamics=None: _FakeEnv(obs_dim, s)),
-            ):
-                base_z.main()
-
-            for csv_name in ("table6.csv", "baseline_table6.csv", "train.csv", "eval_episodes.csv"):
-                self.assertEqual(
-                    (out_cma1 / csv_name).read_text(),
-                    (out_cma_base / csv_name).read_text(),
-                    f"cmaes {csv_name} changed vs 1bbbf36",
-                )
-
+            # Compare the csv outputs of both algorithms with the goldens of tests/golden/anfis_z_cli
+            # (written at the commit before the adaptation code was restructured).
+            for algo_name, out_dir in (("optibfm", out_opti), ("cmaes", out_cma1)):
+                for csv_name in ("table6.csv", "baseline_table6.csv", "train.csv", "eval_episodes.csv"):
+                    golden = GOLDEN_CLI_DIR / algo_name / csv_name
+                    if GOLDEN_UPDATE:
+                        golden.parent.mkdir(parents=True, exist_ok=True)
+                        golden.write_text((out_dir / csv_name).read_text())
+                        continue
+                    self.assertEqual(
+                        (out_dir / csv_name).read_text(),
+                        golden.read_text(),
+                        f"{algo_name} {csv_name} differs from {golden}",
+                    )
 
 if __name__ == "__main__":
     unittest.main()
