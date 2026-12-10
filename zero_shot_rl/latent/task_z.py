@@ -12,9 +12,9 @@ from pathlib import Path
 
 import torch
 
-from agents.base import load_agent
-from agents.fb.replay_buffer import FBReplayBuffer
-from rewards import RewardFunctionConstructor
+from zero_shot_rl.agents.base import load_agent
+from zero_shot_rl.agents.fb.replay_buffer import FBReplayBuffer
+from zero_shot_rl.envs.rewards import RewardFunctionConstructor
 from zero_shot_rl.utils import set_seed_everywhere
 
 TASKS = ["stand", "walk", "run", "flip"]

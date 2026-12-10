@@ -1,12 +1,11 @@
-"""Shifted dynamics of zero_shot_rl.env.dynamics for quadruped and point_mass_maze."""
 
 import unittest
 
 import numpy as np
 from dm_control.rl import control
 
-from zero_shot_rl.env.dynamics import ShiftedEnv
-from zero_shot_rl.env.sensors import make_domain_env
+from zero_shot_rl.envs.dynamics import ShiftedEnv
+from zero_shot_rl.envs.sensors import make_domain_env
 
 STEPS = 30
 # point_mass_maze moves in the plane on slide joints, and in 30 steps it does not reach a wall
@@ -207,7 +206,7 @@ class DomainDynamicsTests(unittest.TestCase):
 
     def test_unsupported_domain_raises(self):
         with self.assertRaises(ValueError):
-            make_domain_env("jaco", 0, dynamics={})
+            make_domain_env("cheetah", 0, dynamics={})
 
 
 if __name__ == "__main__":

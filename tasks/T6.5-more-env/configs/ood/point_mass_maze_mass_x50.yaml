@@ -1,5 +1,0 @@
-# Calibration candidate (body_mass high): mass of the point mass body at x50 of the compiled model
-# (0.3); its inertia is scaled with the mass. The world body is the only other body.
-base:
-  body_mass:
-    pointmass: 15

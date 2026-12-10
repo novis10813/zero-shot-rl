@@ -1,6 +1,0 @@
-on: idlab1
-gpu_indices: [0]
-vram: 12G
-command: OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 PYTHONPATH=. MUJOCO_GL=egl uv run python -m zero_shot_rl.finetune.anfis_z --config tasks/T6.5-more-env/configs/optibfm_z_point_mass_maze.yaml --checkpoint $HOME/zsrl-artifacts/T6.5-more-env/point_mass_maze_s2_840000.pt --dataset_path $HOME/zsrl-datasets/point_mass_maze/rnd/dataset.npz --dynamics tasks/T6.5-more-env/configs/ood/point_mass_maze_mass_x10.yaml --seed {ft_seed} --train_seed_offset {ft_seed}00 --out_dir out/optibfm_z_point_mass_maze_mass_x10_ft{ft_seed} --device cuda
-grid:
-  ft_seed: [1000, 1010, 1020, 1030, 1040, 1050, 1060, 1070, 1080, 1090]

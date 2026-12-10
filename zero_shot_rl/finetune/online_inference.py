@@ -7,7 +7,7 @@ of a run start from different states and run i starts from the same states for e
 After each step the run observes the task reward of the new state; the belief of UCB and TS
 carries over between episodes of a run and starts from the prior at the start of a task.
 
---methods lists rules as METHOD[:PARAM][@PERIOD] (zero_shot_rl.online.selectors):
+--methods lists rules as METHOD[:PARAM][@PERIOD] (zero_shot_rl.adapt.optibfm.selectors):
 
     fb          z_r of offline task inference (zero_shot_rl.latent.task_z), fixed
     random      w uniform on the sphere
@@ -16,7 +16,7 @@ carries over between episodes of a run and starts from the prior at the start of
 
 A new w is chosen every PERIOD steps of an episode (default 1, the per-step rule of the
 paper; 1000 is the episodic variant -EP of its section 5.3). phi and psi come from
-zero_shot_rl.online.fb, with Cov_D(B) over the --dataset_transitions training subsample.
+zero_shot_rl.adapt.optibfm.fb, with Cov_D(B) over the --dataset_transitions training subsample.
 
 --out gets one row per rule, run and episode: method, param, period, task, trial, episode,
 return (sum of the task reward) and cos, the cosine between the belief mean and z_r at the
@@ -37,11 +37,11 @@ of --snapshots, as an array [trials, len(snapshots), d]
 Logging does not change the run. zero_shot_rl.eval.latent_ranking uses the belief means.
 
 Usage (repo root):
-    PYTHONPATH=. MUJOCO_GL=egl uv run python -m zero_shot_rl.finetune.online_inference \
+    MUJOCO_GL=egl uv run python -m zero_shot_rl.finetune.online_inference \
         --checkpoint <fb.pt> --dataset_path <dataset.npz> \
         --methods fb random ucb:0.1 ts:0.01 ucb:0.1@1000 --out runs.csv --z_dir z/
 
---dynamics <yaml> runs the episodes in a shifted environment (zero_shot_rl.env.dynamics);
+--dynamics <yaml> runs the episodes in a shifted environment (zero_shot_rl.envs.dynamics);
 z_r still comes from the dataset.
 """
 
@@ -53,13 +53,13 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from agents.base import load_agent
-from agents.fb.agent import FB
-from zero_shot_rl.env.dynamics import load_dynamics
-from zero_shot_rl.env.walker import STEPS, make_env
+from zero_shot_rl.agents.base import load_agent
+from zero_shot_rl.agents.fb.agent import FB
+from zero_shot_rl.envs.dynamics import load_dynamics
+from zero_shot_rl.envs.walker import EPISODE_STEPS, make_env
 from zero_shot_rl.latent import task_z
-from zero_shot_rl.online.fb import FBModel
-from zero_shot_rl.online.selectors import TS, UCB, OfflineZ, Random
+from zero_shot_rl.adapt.optibfm.fb import FBModel
+from zero_shot_rl.adapt.optibfm.selectors import TS, UCB, OfflineZ, Random
 from zero_shot_rl.provenance import no_clobber
 
 FIELDS = ["method", "param", "period", "task", "trial", "episode", "return", "cos"]
@@ -99,7 +99,7 @@ def run_task(args, rule, model, task, task_index, w_r, reward_fn, device):
     method, param, period = rule
     selector = make_selector(args, rule, model, w_r, generator, device)
     envs = [make_env(i, args.dynamics) for i in range(n)]
-    snapshots = [s for s in args.snapshots if s <= args.episodes * STEPS]
+    snapshots = [s for s in args.snapshots if s <= args.episodes * EPISODE_STEPS]
     horizon = max(snapshots, default=0)
     phis = torch.zeros(n, horizon, model.d, dtype=torch.float64)
     rewards = torch.zeros(n, horizon, dtype=torch.float64)
@@ -108,13 +108,13 @@ def run_task(args, rule, model, task, task_index, w_r, reward_fn, device):
     predictions = {"belief": np.zeros((n, args.episodes, model.d)),
                    "pred": np.zeros((n, args.episodes, len(PREDICTION_STEPS), 2)),
                    "actual": np.zeros((n, args.episodes, len(PREDICTION_STEPS)))}
-    discounts = args.discount ** np.arange(STEPS)
+    discounts = args.discount ** np.arange(EPISODE_STEPS)
     rows, step = [], 0
     for episode in range(args.episodes):
         obs = np.stack([env.reset().observation["observations"] for env in envs])
         returns = np.zeros(n)
-        episode_rewards = np.zeros((n, STEPS))
-        for t in range(STEPS):
+        episode_rewards = np.zeros((n, EPISODE_STEPS))
+        for t in range(EPISODE_STEPS):
             s = torch.as_tensor(obs, dtype=torch.float32, device=device)
             if t % period == 0:
                 w = selector.choose(s).to(device)
@@ -142,7 +142,7 @@ def run_task(args, rule, model, task, task_index, w_r, reward_fn, device):
         if log:
             for k, t in enumerate(PREDICTION_STEPS):
                 predictions["actual"][:, episode, k] = (
-                    episode_rewards[:, t:] * discounts[: STEPS - t]).sum(1)
+                    episode_rewards[:, t:] * discounts[: EPISODE_STEPS - t]).sum(1)
             predictions["belief"][:, episode] = selector.belief.mean.cpu().numpy()
         if hasattr(selector, "belief"):
             mean = selector.belief.mean.cpu()
@@ -172,7 +172,7 @@ def main():
     parser.add_argument("--episodes", type=int, default=10)
     parser.add_argument("--snapshots", nargs="*", type=int, default=SNAPSHOTS)
     parser.add_argument("--dynamics", type=str, default=None,
-                        help="yaml of zero_shot_rl.env.dynamics; default is the stock environment")
+                        help="yaml of zero_shot_rl.envs.dynamics; default is the stock environment")
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--dataset_transitions", type=int, default=100000)
     parser.add_argument("--z_inference_steps", type=int, default=10000)

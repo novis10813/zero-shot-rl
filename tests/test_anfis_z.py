@@ -1,4 +1,3 @@
-"""Component tests for zero_shot_rl.finetune.anfis_z and zero_shot_rl.env.sensors."""
 
 import math
 import subprocess
@@ -14,9 +13,9 @@ import torch
 import torch.nn.functional as F
 import yaml
 
-from analysis.table6_aggregate import TASKS as TABLE6_TASKS
-from analysis.table6_aggregate import aggregate as table6_aggregate
-from zero_shot_rl.env.sensors import (
+from zero_shot_rl.analysis.table6_aggregate import TASKS as TABLE6_TASKS
+from zero_shot_rl.analysis.table6_aggregate import aggregate as table6_aggregate
+from zero_shot_rl.envs.sensors import (
     DOMAIN_TASKS,
     SUPPORTED_DOMAINS,
     extract_sensors,
@@ -24,16 +23,8 @@ from zero_shot_rl.env.sensors import (
     make_domain_env,
     validate_sensors,
 )
-from zero_shot_rl.finetune.anfis_z import (
-    load_anfis_config,
-    load_config,
-    reinforce_step,
-    resolve_anfis_sensors,
-    sample_perturbations,
-    train_task,
-    warmstart_anfis,
-    write_table6_csv,
-)
+from zero_shot_rl.finetune.anfis_z import load_config, train_task, write_table6_csv
+from zero_shot_rl.latent.anfis_setup import load_anfis_config, resolve_anfis_sensors, warmstart_anfis
 from zero_shot_rl.latent.anfis import ANFIS, weighted_z
 from zero_shot_rl.provenance import no_clobber, sha256
 
@@ -41,14 +32,13 @@ REPO = Path(__file__).resolve().parents[1]
 
 
 class ANFISZTest(unittest.TestCase):
-    def test_all_global_domain_configs_are_anfis_only_and_pair_with_reinforce_config(self):
+    def test_all_global_domain_configs_are_anfis_only_and_pair_with_lola_config(self):
         expected_rules = {
             "walker": 36,
             "quadruped": 36,
             "point_mass_maze": 36,
-            "jaco": 27,
         }
-        exp_cfg_path = REPO / "tasks/T6-anfis/configs/reinforce.yaml"
+        exp_cfg_path = REPO / "configs/lola-anfis-diagnosis/lola_anfis_all.yaml"
         for domain in SUPPORTED_DOMAINS:
             anfis_path = REPO / f"configs/anfis/{domain}.yaml"
             self.assertTrue(anfis_path.exists(), f"missing global config {anfis_path}")
@@ -65,7 +55,6 @@ class ANFISZTest(unittest.TestCase):
                 f"{anfis_path} sensor keys mismatch SENSOR_REGISTRY[{domain!r}]",
             )
 
-            # Pairing global ANFIS config with T6 experiment config resolves domain tasks & sensors.
             cfg = load_config(str(exp_cfg_path), anfis_config=str(anfis_path))
             self.assertEqual(cfg["anfis"]["domain"], domain)
             self.assertEqual(cfg["eval"]["tasks"], list(DOMAIN_TASKS[domain]))
@@ -79,8 +68,8 @@ class ANFISZTest(unittest.TestCase):
             y = model(torch.randn(8, len(names)))
             self.assertEqual(y.shape, (8, 1))
 
-    def test_t6_unnorm_config_inherits_global_walker_anfis_and_overrides_firing(self):
-        cfg_path = REPO / "tasks/T6-anfis/configs/walker_unnorm.yaml"
+    def test_unnorm_config_inherits_global_walker_anfis_and_overrides_firing(self):
+        cfg_path = REPO / "configs/adapt/anfis_walker_unnorm.yaml"
         cfg = load_config(str(cfg_path))
         domain, _, names = resolve_anfis_sensors(cfg["anfis"])
         self.assertEqual(domain, "walker")
@@ -146,37 +135,6 @@ class ANFISZTest(unittest.TestCase):
         self.assertLess(info["warmstart_mse"], 5e-3)
         self.assertGreater(info["warmstart_cos"], 0.99)
 
-    def test_reinforce_step_moves_mu_z_toward_higher_return_direction(self):
-        torch.manual_seed(1)
-        feats = torch.randn(128, 4)
-        B = torch.randn(128, 50)
-        sensors = [
-            {"name": f"s{i}", "num_terms": m, "membership": "gaussian"}
-            for i, m in enumerate((3, 2, 2, 2))
-        ]
-        model = ANFIS(sensors=sensors, out_dim=1, normalize_inputs=True)
-        model.init_from_data(feats, seed=1)
-        opt = torch.optim.Adam(model.parameters(), lr=5e-2)
-
-        v_star = F.normalize(torch.randn(50), dim=0)
-        gen = torch.Generator().manual_seed(1)
-
-        with torch.no_grad():
-            score_before = float((weighted_z(model(feats), B) @ v_star).item())
-
-        for _ in range(25):
-            with torch.no_grad():
-                mu_z = weighted_z(model(feats), B)
-            z_tilde, z_sphere = sample_perturbations(mu_z, pop_size=16, sigma=0.5, antithetic=True, generator=gen)
-            self.assertEqual(z_sphere.shape, (16, 50))
-            torch.testing.assert_close(z_sphere.norm(dim=-1), torch.full((16,), math.sqrt(50)), atol=1e-5, rtol=0)
-            rets = (z_sphere @ v_star).numpy()
-            reinforce_step(model, opt, feats, B, z_tilde, rets, sigma=0.5, grad_clip=1.0)
-
-        with torch.no_grad():
-            score_after = float((weighted_z(model(feats), B) @ v_star).item())
-        self.assertGreater(score_after, score_before + 1.0)
-
     def test_table6_csv_compatible_with_table6_aggregate(self):
         iqm_s0 = {t: {0: 400.0 + i * 20, 10: 450.0 + i * 20} for i, t in enumerate(TABLE6_TASKS)}
         iqm_s1 = {t: {0: 410.0 + i * 20, 10: 470.0 + i * 20} for i, t in enumerate(TABLE6_TASKS)}
@@ -194,7 +152,7 @@ class ANFISZTest(unittest.TestCase):
             self.assertGreater(agg[1], agg[0])
 
             res = subprocess.run(
-                [sys.executable, "-m", "analysis.table6_aggregate", str(p0), str(p1)],
+                [sys.executable, "-m", "zero_shot_rl.analysis.table6_aggregate", str(p0), str(p1)],
                 cwd=REPO,
                 capture_output=True,
                 text=True,
@@ -231,7 +189,6 @@ class ANFISZTest(unittest.TestCase):
             "param": "z",
             "cmaes": {"seed": 1000},
             "budget": {"max_env_steps": 80000, "eval_every_env_steps": 40000},
-            "reinforce": {},
             "eval": {"eval_seed_start": 5, "eval_episodes": 4, "eval_every": 1},
         }
         backward_repr = torch.ones((16, z_dim), dtype=torch.float32)
@@ -262,8 +219,8 @@ class ANFISZTest(unittest.TestCase):
             self.assertAlmostEqual(res["iqm_by_step"][40000], 600.0)
             self.assertAlmostEqual(res["iqm_by_step"][80000], 500.0)
 
-            best_ckpt = torch.load(out_dir / "models" / "stand_best.pt", map_location="cpu", weights_only=False)
-            final_ckpt = torch.load(out_dir / "models" / "stand_final.pt", map_location="cpu", weights_only=False)
+            best_ckpt = torch.load(out_dir / "models" / "stand_best.pt", map_location="cpu", weights_only=True)
+            final_ckpt = torch.load(out_dir / "models" / "stand_final.pt", map_location="cpu", weights_only=True)
             self.assertAlmostEqual(float(best_ckpt["meta"]["best_iqm"]), 600.0)
             torch.testing.assert_close(best_ckpt["meta"]["z"], z_40k, atol=1e-5, rtol=0)
             torch.testing.assert_close(final_ckpt["meta"]["z"], z_80k, atol=1e-5, rtol=0)

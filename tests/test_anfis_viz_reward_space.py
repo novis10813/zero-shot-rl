@@ -2,15 +2,15 @@ import unittest
 
 import numpy as np
 
-from analysis.anfis_semantic_viz import paths
-from analysis.anfis_semantic_viz.reward_space import (
+from zero_shot_rl.analysis.anfis_semantic_viz import paths
+from zero_shot_rl.analysis.anfis_semantic_viz.reward_space import (
     ale_1d,
     h_statistic,
     ice_curves,
     partial_dependence_1d,
     true_reward_function,
 )
-from analysis.anfis_semantic_viz.rollout import load_rollout
+from zero_shot_rl.inference.episodes import load_episode
 
 
 class Real(unittest.TestCase):
@@ -19,7 +19,7 @@ class Real(unittest.TestCase):
             p = paths.ROLLOUT_DIR / f"{task}_zr.npz"
             if not p.exists():
                 self.skipTest("rollouts missing")
-            a, _ = load_rollout(p)
+            a, _ = load_episode(p)
             x = a["sensors"].reshape(-1, 4).astype(np.float64)
             np.testing.assert_allclose(true_reward_function(task)(x), a["r_true"].reshape(-1), atol=1e-4)
 

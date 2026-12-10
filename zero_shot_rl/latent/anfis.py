@@ -890,7 +890,7 @@ class ANFIS(torch.nn.Module):
 
 def load_anfis(path, device: torch.device = torch.device("cpu")):
     """Load an ANFIS saved by `ANFIS.save`."""
-    blob = torch.load(path, map_location=device, weights_only=False)
+    blob = torch.load(path, map_location=device, weights_only=True)
     model = ANFIS(**blob["config"]).to(device)
     model.load_state_dict(blob["state_dict"])
     return model.eval(), blob["meta"]
@@ -1041,3 +1041,19 @@ def fit_consequent_to_z(
         "u_norm": u_norm_actual,
         "theta_norm": float(theta.norm().item()),
     }
+
+
+def _check_scalar_identity(model: ANFIS) -> None:
+    if model.out_dim != 1:
+        raise ValueError(f"out_dim must be 1, got {model.out_dim}")
+    if model.output_activation != "identity":
+        raise ValueError(f"output_activation must be identity, got {model.output_activation!r}")
+
+
+@torch.no_grad()
+def rule_contributions(model: ANFIS, sensors: torch.Tensor, backward: torch.Tensor) -> torch.Tensor:
+    """u [R, d_z] with u[k] = mean_i wbar_k(x_i) f_k(x_i) B_i (consequent f_k on standardized input)."""
+    _check_scalar_identity(model)
+    xn = model.normalize(sensors)
+    wf = model.firing_weights(sensors) * model.consequent(xn).squeeze(-1)
+    return wf.T @ backward / sensors.shape[0]

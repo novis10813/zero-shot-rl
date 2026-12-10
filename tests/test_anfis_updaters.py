@@ -1,4 +1,3 @@
-"""Component and integration tests for zero_shot_rl.finetune.anfis_updaters and anfis_z algos/params."""
 
 import copy
 import math
@@ -11,33 +10,19 @@ import numpy as np
 import torch
 import torch.nn.functional as F
 
-from agents.fb.agent import FB
-from zero_shot_rl.env.dynamics import parse_dynamics
-from zero_shot_rl.env.sensors import make_domain_env
-from zero_shot_rl.finetune.anfis_updaters import (
-    ANFISLatent,
-    CandidateEvaluator,
-    CemUpdater,
-    CmaEsOptimizer,
-    CmaEsUpdater,
-    DirectZLatent,
-    EvalScheduler,
-    PhysicsStateBuffer,
-    TransitionBuffer,
-    cem_sample_candidates,
-    cem_update_step,
-    fb_q_base,
-    load_latent_checkpoint,
-    lola_rloo_advantages,
-    lola_update_step,
-    normalize_algo_type,
-    normalize_param_type,
-    set_env_physics,
-    unnormalized_w_r,
-)
+from zero_shot_rl.agents.fb.agent import FB
+from zero_shot_rl.envs.dynamics import parse_dynamics
+from zero_shot_rl.envs.sensors import make_domain_env
+from zero_shot_rl.adapt.candidates import CandidateEvaluator, PhysicsStateBuffer
+from zero_shot_rl.adapt.cem import CemUpdater, cem_sample_candidates, cem_update_step
+from zero_shot_rl.adapt.cmaes import CmaEsOptimizer, CmaEsUpdater
+from zero_shot_rl.adapt.common import EvalScheduler, fb_q_base, normalize_algo_type, normalize_param_type, unnormalized_w_r
+from zero_shot_rl.adapt.latents import ANFISLatent, DirectZLatent, load_latent_checkpoint
+from zero_shot_rl.adapt.lola import lola_rloo_advantages, lola_update_step
+from zero_shot_rl.adapt.rela import TransitionBuffer
 from zero_shot_rl.finetune.anfis_z import DEFAULT_CONFIG, train_task, write_table6_csv
 from zero_shot_rl.latent.anfis import ANFIS, weighted_z
-from zero_shot_rl.online.value_correction import reward_scale
+from zero_shot_rl.inference.replay import restore_state
 
 
 def _make_tiny_fb(obs_dim: int = 24, act_dim: int = 6, z_dim: int = 12) -> FB:
@@ -95,7 +80,8 @@ class ANFISUpdatersUnitTest(unittest.TestCase):
         self.assertEqual(normalize_param_type("anfis"), "anfis")
         self.assertEqual(normalize_param_type("z"), "z")
         self.assertEqual(normalize_param_type("direct_z"), "z")
-        self.assertEqual(normalize_algo_type("reinforce"), "reinforce")
+        with self.assertRaises(ValueError):
+            normalize_algo_type("reinforce")
         self.assertEqual(normalize_algo_type("lola"), "lola")
         self.assertEqual(normalize_algo_type("rela"), "rela")
         self.assertEqual(normalize_algo_type("cem"), "cem")
@@ -145,7 +131,7 @@ class ANFISUpdatersUnitTest(unittest.TestCase):
             B = agent.FB.backward_representation(obs)
         z_r = weighted_z(rewards, B)
         w_r = unnormalized_w_r(rewards, B)
-        scale = reward_scale(agent, obs, rewards)
+        scale = ((rewards.T @ B / len(rewards)).norm() / math.sqrt(B.shape[1])).item()
         torch.testing.assert_close(w_r, scale * z_r, atol=1e-5, rtol=1e-4)
 
         for p in agent.parameters():
@@ -215,7 +201,7 @@ class ANFISUpdatersUnitTest(unittest.TestCase):
             self.assertGreater(score_after, score_before + 0.5, f"failed for {param_kind}")
             self.assertGreater(float((log_std.detach() - log_std_before).abs().max().item()), 1e-4)
 
-    def test_set_env_physics_preserves_shifted_dynamics(self):
+    def test_restore_state_preserves_shifted_dynamics(self):
         dyn = parse_dynamics({"base": {"geom_friction": {"all": 0.15}}})
         env = make_domain_env("walker", seed=0, dynamics=dyn)
         try:
@@ -226,7 +212,7 @@ class ANFISUpdatersUnitTest(unittest.TestCase):
             buf.add(env.physics.get_state().copy(), ts.observation["observations"].copy())
             saved_phys, _ = buf.sample(np.random.default_rng(0))
 
-            set_env_physics(env, saved_phys)
+            restore_state(env, saved_phys)
             np.testing.assert_allclose(env.physics.get_state(), saved_phys, atol=1e-7)
             self.assertAlmostEqual(float(env.physics.model.geom_friction[0, 0]), 0.15, places=6)
         finally:
@@ -535,10 +521,8 @@ class ANFISUpdatersIntegrationTest(unittest.TestCase):
             self.B = self.agent.FB.backward_representation(self.obs).detach()
         self.reward_fn = lambda physics: float(physics.torso_upright())
 
-    def test_reinforce_lola_rela_with_anfis_and_direct_z(self):
+    def test_lola_rela_with_anfis_and_direct_z(self):
         cases = [
-            ("reinforce", "anfis", True),
-            ("reinforce", "z", True),
             ("lola", "anfis", True),
             ("lola", "z", False),  # no-bootstrap ablation
             ("rela", "anfis", True),
@@ -553,11 +537,7 @@ class ANFISUpdatersIntegrationTest(unittest.TestCase):
                 cfg["param"] = param
                 cfg["budget"]["max_env_steps"] = 60
                 cfg["budget"]["eval_every_env_steps"] = 30
-                if algo == "reinforce":
-                    cfg["reinforce"]["pop_size"] = 2
-                    cfg["reinforce"]["episode_steps"] = 15  # 30 env steps / iter
-                    cfg["reinforce"]["train_episodes_per_z"] = 1
-                elif algo == "lola":
+                if algo == "lola":
                     cfg["lola"]["horizon"] = 5
                     cfg["lola"]["num_start_states"] = 2
                     cfg["lola"]["num_latents"] = 3  # 30 env steps / grad step
@@ -613,34 +593,6 @@ class ANFISUpdatersIntegrationTest(unittest.TestCase):
                 # Frozen FB checkpoint weights must never be mutated by any updater.
                 for k, v in self.agent.state_dict().items():
                     torch.testing.assert_close(v, fb_snap[k])
-
-    def test_reinforce_legacy_iter_mode_backward_compatible(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            cfg = _tiny_anfis_cfg()
-            cfg["algo"] = "reinforce"
-            cfg["param"] = "anfis"
-            cfg["budget"]["max_env_steps"] = None
-            cfg["reinforce"]["iters"] = 2
-            cfg["reinforce"]["pop_size"] = 2
-            cfg["reinforce"]["episode_steps"] = 10
-            cfg["eval"]["eval_every"] = 1
-            res = train_task(
-                task="stand",
-                task_index=0,
-                domain="walker",
-                agent=self.agent,
-                features=self.feats,
-                backward_repr=self.B,
-                target_rewards=self.rewards,
-                reward_fn=self.reward_fn,
-                cfg=cfg,
-                dynamics=None,
-                out_dir=Path(tmp),
-                device=torch.device("cpu"),
-            )
-            self.assertEqual(sorted(res["iqm_by_step"].keys()), [0, 1, 2])
-            self.assertEqual([r["step"] for r in res["train_rows"]], [1, 2])
-            self.assertEqual([r["env_steps"] for r in res["train_rows"]], [20, 40])
 
     def test_cem_and_cmaes_end_to_end_integration(self):
         cases = [
@@ -706,7 +658,7 @@ class ANFISUpdatersIntegrationTest(unittest.TestCase):
 
 class TestLolaStageAPrereqs(unittest.TestCase):
     def test_lola_param_scope_consequent_freezes_memberships_and_all_updates_both(self):
-        from zero_shot_rl.finetune.anfis_updaters import LOLA_TELEMETRY_FIELDS
+        from zero_shot_rl.adapt.lola import LOLA_TELEMETRY_FIELDS
 
         for scope in ("consequent", "all"):
             torch.manual_seed(7)
@@ -768,7 +720,7 @@ class TestLolaStageAPrereqs(unittest.TestCase):
                 self.assertTrue(memb_changed, "memberships should update under default scope=all")
 
     def test_lola_stage_a_telemetry_keys_and_ranges(self):
-        from zero_shot_rl.finetune.anfis_updaters import LOLA_TELEMETRY_FIELDS
+        from zero_shot_rl.adapt.lola import LOLA_TELEMETRY_FIELDS
 
         for param_kind in ("anfis", "z"):
             torch.manual_seed(13)
@@ -894,7 +846,7 @@ class TestLolaStageAPrereqs(unittest.TestCase):
                 self.assertAlmostEqual(ws_info["u_norm"], math.sqrt(z_dim), places=3)
 
     def test_stage_a_svd_conditioning_and_projection_math(self):
-        from analysis.lola_anfis_stage_a_svd import (
+        from zero_shot_rl.analysis.lola_anfis_diagnosis.stage_a_svd import (
             conditioning_stats,
             project_onto_svd_basis,
             random_subspace_zs,
@@ -941,7 +893,7 @@ class TestLolaStageAPrereqs(unittest.TestCase):
         self.assertGreater(tnorm["theta_norm"], 0.0)
 
     def test_stage_a_svd_markdown_formatters(self):
-        from analysis.lola_anfis_stage_a_svd import (
+        from zero_shot_rl.analysis.lola_anfis_diagnosis.stage_a_svd import (
             _format_conditioning_md,
             _format_rollout_md,
             conditioning_stats,
@@ -1029,10 +981,8 @@ class LolaStageBTest(unittest.TestCase):
         return cfg, model, feats, B, rewards, z_r
 
     def test_t2_whitened_anfis_step0_parity_conditioning_sync_and_roundtrip(self):
-        from zero_shot_rl.finetune.anfis_updaters import (
-            LOLA_TELEMETRY_FIELDS,
-            WhitenedANFISLatent,
-        )
+        from zero_shot_rl.adapt.latents import WhitenedANFISLatent
+        from zero_shot_rl.adapt.lola import LOLA_TELEMETRY_FIELDS
         from zero_shot_rl.latent.anfis import compute_z_dict_svd, fit_consequent_to_z, get_consequent_theta
 
         _, model, feats, B, _, z_r = self._make_full_rank_anfis_problem(z_dim=8, n_samples=96, seed=19)
@@ -1129,7 +1079,7 @@ class LolaStageBTest(unittest.TestCase):
             torch.testing.assert_close(anfis_latent.compute_z(), z_step0, atol=1e-4, rtol=1e-4)
 
     def test_t3_decoupled_ridge_projector_residual_and_frozen_memberships(self):
-        from zero_shot_rl.finetune.anfis_updaters import DecoupledRidgeProjector
+        from zero_shot_rl.adapt.latents import DecoupledRidgeProjector
 
         _, model, feats, B, _, z_r = self._make_full_rank_anfis_problem(z_dim=8, n_samples=96, seed=29)
         anfis_latent = ANFISLatent(model, feats, B)
@@ -1241,7 +1191,8 @@ class LolaStageBTest(unittest.TestCase):
                     self.assertIsInstance(loaded_best, ANFIS)
 
     def test_t3_feeds_projected_theta_into_next_step_mu_z(self):
-        from zero_shot_rl.finetune.anfis_updaters import DirectZLatent, LolaUpdater
+        from zero_shot_rl.adapt.latents import DirectZLatent
+        from zero_shot_rl.adapt.lola import LolaUpdater
 
         agent = _make_tiny_fb(obs_dim=24, act_dim=6, z_dim=12)
         torch.manual_seed(37)
@@ -1305,7 +1256,7 @@ class LolaStageBTest(unittest.TestCase):
             self.assertTrue(torch.equal(p.detach(), b))
 
     def test_interpretability_metrics_and_scale_invariance(self):
-        from analysis.lola_anfis_interpretability import (
+        from zero_shot_rl.analysis.lola_anfis_diagnosis.interpretability import (
             _format_interpretability_md,
             compute_interpretability_metrics,
         )

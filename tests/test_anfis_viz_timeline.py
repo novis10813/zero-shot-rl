@@ -3,11 +3,11 @@ import unittest
 import numpy as np
 import torch
 
-from analysis.anfis_semantic_viz import paths
-from analysis.anfis_semantic_viz.phase5_figures import check_logged_strengths, rollout_file
-from analysis.anfis_semantic_viz.rollout import load_rollout
-from analysis.anfis_semantic_viz.timeline import pick_episodes, top_rules
+from zero_shot_rl.analysis.anfis_semantic_viz import paths
+from zero_shot_rl.analysis.anfis_semantic_viz.phase5_figures import check_logged_strengths, rollout_file
+from zero_shot_rl.analysis.anfis_semantic_viz.timeline import pick_episodes, top_rules
 from zero_shot_rl.latent.anfis import load_anfis
+from zero_shot_rl.inference.episodes import load_episode
 
 
 class Pure(unittest.TestCase):
@@ -31,7 +31,7 @@ class Real(unittest.TestCase):
                 if not p.exists() or not paths.anfis_ckpt(task, 1000).exists():
                     self.skipTest("rollouts or checkpoints missing")
                 model, _ = load_anfis(paths.anfis_ckpt(task, 1000))
-                arrays, _ = load_rollout(p)
+                arrays, _ = load_episode(p)
                 self.assertLess(check_logged_strengths(model, arrays), 1e-5)
 
     def test_check_detects_a_wrong_model(self):
@@ -39,7 +39,7 @@ class Real(unittest.TestCase):
         if not p.exists():
             self.skipTest("rollouts missing")
         model, _ = load_anfis(paths.anfis_ckpt("stand", 1030))  # a different seed's ANFIS
-        arrays, _ = load_rollout(p)
+        arrays, _ = load_episode(p)
         self.assertGreater(check_logged_strengths(model, arrays), 1e-3)
         self.assertIsInstance(torch.zeros(1), torch.Tensor)
 

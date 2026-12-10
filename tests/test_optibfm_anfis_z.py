@@ -1,10 +1,8 @@
 """CPU unit tests for OpTI-BFM (optibfm / optibfm_ts) in zero_shot_rl.finetune.anfis_z."""
 
 import csv
-import importlib.util
 import inspect
-import subprocess
-import sys
+import os
 import tempfile
 import unittest
 from pathlib import Path
@@ -14,15 +12,22 @@ from unittest.mock import patch
 import numpy as np
 import torch
 
-import zero_shot_rl.finetune.anfis_updaters as updaters
+import zero_shot_rl.adapt.candidates as candidates
+import zero_shot_rl.adapt.optibfm.updater as updaters
 import zero_shot_rl.finetune.anfis_z as anfis_z
-import zero_shot_rl.online.fb as online_fb
-from agents.fb.agent import FB
-from zero_shot_rl.env.sensors import DOMAIN_TASKS
-from zero_shot_rl.env.walker import policy as walker_policy
-from zero_shot_rl.finetune.anfis_updaters import TRAIN_FIELDS, DirectZLatent, build_updater, project_sphere
+import zero_shot_rl.adapt.optibfm.fb as online_fb
+from zero_shot_rl.agents.fb.agent import FB
+from zero_shot_rl.envs.sensors import DOMAIN_TASKS
+from zero_shot_rl.inference.loop import policy as walker_policy
+from zero_shot_rl.adapt import build_updater
+from zero_shot_rl.adapt.common import TRAIN_FIELDS, project_sphere
+from zero_shot_rl.adapt.latents import DirectZLatent
 from zero_shot_rl.finetune.anfis_z import load_config, main as anfis_z_main, train_task
-from zero_shot_rl.online.fb import FBModel, deterministic_policy
+from zero_shot_rl.adapt.optibfm.fb import FBModel, deterministic_policy
+
+
+GOLDEN_CLI_DIR = Path(__file__).resolve().parent / "golden" / "anfis_z_cli"
+GOLDEN_UPDATE = os.environ.get("GOLDEN_UPDATE") == "1"
 
 
 class _FakeFBModule:
@@ -89,7 +94,7 @@ class TestOptiBfmConfigParsing(unittest.TestCase):
     def test_all_six_yaml_configs_parse(self):
         for domain in ("walker", "quadruped", "point_mass_maze"):
             for algo in ("optibfm", "optibfm_ts"):
-                path = f"tasks/T6.5-more-env/configs/{algo}_z_{domain}.yaml"
+                path = f"configs/adapt/{algo}_z_{domain}.yaml"
                 cfg = load_config(path)
                 self.assertEqual(cfg["algo"], algo)
                 self.assertEqual(cfg["param"], "z")
@@ -112,7 +117,7 @@ class TestOptiBfmConfigParsing(unittest.TestCase):
 
 class TestFBModelNoWalkerDep(unittest.TestCase):
     def test_no_walker_dep_and_shapes_d50_d100(self):
-        self.assertNotIn("zero_shot_rl.env.walker", inspect.getsource(online_fb))
+        self.assertNotIn("zero_shot_rl.envs.walker", inspect.getsource(online_fb))
         for obs_dim, act_dim, z_dim in ((24, 6, 50), (78, 12, 50), (4, 2, 100)):
             agent = _FakeFBAgent(obs_dim=obs_dim, act_dim=act_dim, z_dim=z_dim)
             model = FBModel(agent, torch.randn(64, obs_dim))
@@ -138,7 +143,7 @@ class TestFBModelNoWalkerDep(unittest.TestCase):
 
 class TestOptiBfmUpdaterAndAnfisZ(unittest.TestCase):
     def _cfg(self, algo="optibfm", domain="walker", init="prior", max_steps=15, eval_every=5, ep_steps=6):
-        cfg = load_config(f"tasks/T6.5-more-env/configs/{algo}_z_{domain}.yaml")
+        cfg = load_config(f"configs/adapt/{algo}_z_{domain}.yaml")
         cfg["budget"]["max_env_steps"] = max_steps
         cfg["budget"]["eval_every_env_steps"] = eval_every
         cfg[algo]["init"] = init
@@ -445,6 +450,11 @@ class TestOptiBfmUpdaterAndAnfisZ(unittest.TestCase):
 
     def test_end_to_end_outputs_match_cmaes_format_and_cmaes_unchanged(self):
         obs_dim, act_dim, z_dim = 24, 6, 50
+        # Goldens are single-threaded: thread count changes float reduction order.
+        threads = torch.get_num_threads()
+        torch.set_num_threads(1)
+        self.addCleanup(torch.set_num_threads, threads)
+        torch.manual_seed(0)
         agent = _FakeFBAgent(obs_dim=obs_dim, act_dim=act_dim, z_dim=z_dim)
         obs_ref = torch.randn(256, obs_dim)
         rew_ref = {"stand": torch.ones(256, 1)}
@@ -464,9 +474,9 @@ class TestOptiBfmUpdaterAndAnfisZ(unittest.TestCase):
                     "anfis_z",
                     "--algo", algo_name,
                     "--param", "z",
-                    "--config", "tasks/T6.5-more-env/configs/cmaes_z_quadruped.yaml"
+                    "--config", "configs/adapt/cmaes_z_quadruped.yaml"
                     if algo_name == "cmaes"
-                    else f"tasks/T6.5-more-env/configs/{algo_name}_z_walker.yaml",
+                    else f"configs/adapt/{algo_name}_z_walker.yaml",
                     "--checkpoint", str(ckpt),
                     "--dataset_path", str(dset),
                     "--tasks", "stand",
@@ -482,11 +492,12 @@ class TestOptiBfmUpdaterAndAnfisZ(unittest.TestCase):
                     patch.object(anfis_z, "_load_cov_observations", return_value=obs_ref),
                     patch.object(anfis_z, "evaluate_zs", return_value=np.ones((1, 20))),
                     patch.object(
-                        updaters,
+                        candidates,
                         "evaluate_zs_with_steps",
                         side_effect=lambda ag, zs, *a, **kw: (np.ones((zs.shape[0], 1)), 5),
                     ),
                     patch.object(updaters, "make_domain_env", side_effect=lambda d, s, dynamics=None: _FakeEnv(obs_dim, s)),
+                    patch.object(candidates, "make_domain_env", side_effect=lambda d, s, dynamics=None: _FakeEnv(obs_dim, s)),
                 ):
                     anfis_z_main()
 
@@ -509,53 +520,18 @@ class TestOptiBfmUpdaterAndAnfisZ(unittest.TestCase):
             self.assertTrue((out_opti / "models" / "stand_final.pt").exists())
             self.assertTrue((out_opti / "models" / "stand_best.pt").exists())
 
-            # Compare cmaes outputs (table6.csv and train.csv) value-for-value against pre-OpTI-BFM commit 1bbbf36
-            out_cma_base = Path(tmp) / "out_cma_1bbbf36"
-            base_updaters_src = subprocess.check_output(
-                ["git", "show", "1bbbf36:zero_shot_rl/finetune/anfis_updaters.py"], text=True
-            )
-            base_z_src = subprocess.check_output(
-                ["git", "show", "1bbbf36:zero_shot_rl/finetune/anfis_z.py"], text=True
-            )
-            spec_u = importlib.util.spec_from_loader("base_anfis_updaters_1bbbf36", loader=None)
-            base_u = importlib.util.module_from_spec(spec_u)
-            exec(compile(base_updaters_src, "1bbbf36:anfis_updaters.py", "exec"), base_u.__dict__)
-
-            spec_z = importlib.util.spec_from_loader("base_anfis_z_1bbbf36", loader=None)
-            base_z = importlib.util.module_from_spec(spec_z)
-            with patch.dict(sys.modules, {"zero_shot_rl.finetune.anfis_updaters": base_u}):
-                exec(compile(base_z_src, "1bbbf36:anfis_z.py", "exec"), base_z.__dict__)
-
-            argv_base = [
-                "anfis_z",
-                "--algo", "cmaes",
-                "--param", "z",
-                "--config", "tasks/T6.5-more-env/configs/cmaes_z_quadruped.yaml",
-                "--checkpoint", str(ckpt),
-                "--dataset_path", str(dset),
-                "--tasks", "stand",
-                "--max_env_steps", "10",
-                "--eval_every_env_steps", "5",
-                "--out_dir", str(out_cma_base),
-                "--device", "cpu",
-            ]
-            with (
-                patch("sys.argv", argv_base),
-                patch.object(base_z, "load_agent", return_value=agent),
-                patch.object(base_z, "collect_reference_set", return_value=(obs_ref, None, rew_ref, reward_fns)),
-                patch.object(base_z, "evaluate_zs", return_value=np.ones((1, 20))),
-                patch.object(base_u, "evaluate_zs_with_steps", side_effect=lambda ag, zs, *a, **kw: (np.ones((zs.shape[0], 1)), 5)),
-                patch.object(base_u, "make_domain_env", side_effect=lambda d, s, dynamics=None: _FakeEnv(obs_dim, s)),
-            ):
-                base_z.main()
-
-            for csv_name in ("table6.csv", "baseline_table6.csv", "train.csv", "eval_episodes.csv"):
-                self.assertEqual(
-                    (out_cma1 / csv_name).read_text(),
-                    (out_cma_base / csv_name).read_text(),
-                    f"cmaes {csv_name} changed vs 1bbbf36",
-                )
-
+            for algo_name, out_dir in (("optibfm", out_opti), ("cmaes", out_cma1)):
+                for csv_name in ("table6.csv", "baseline_table6.csv", "train.csv", "eval_episodes.csv"):
+                    golden = GOLDEN_CLI_DIR / algo_name / csv_name
+                    if GOLDEN_UPDATE:
+                        golden.parent.mkdir(parents=True, exist_ok=True)
+                        golden.write_text((out_dir / csv_name).read_text())
+                        continue
+                    self.assertEqual(
+                        (out_dir / csv_name).read_text(),
+                        golden.read_text(),
+                        f"{algo_name} {csv_name} differs from {golden}",
+                    )
 
 if __name__ == "__main__":
     unittest.main()

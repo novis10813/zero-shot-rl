@@ -11,7 +11,7 @@ import numpy as np
 import torch
 import torch.nn.functional as F
 
-from agents.fb.agent import FB
+from zero_shot_rl.agents.fb.agent import FB
 from zero_shot_rl.eval import bls_z
 from zero_shot_rl.latent import bls as bls_mod
 from zero_shot_rl.latent.anfis import weighted_z
@@ -656,9 +656,9 @@ class TestBLSDynamicsFlag(unittest.TestCase):
         with (
             patch.object(bls_z, "load_agent", return_value=_FakeFBAgent(d_z=8)),
             patch.object(bls_z, "collect_reference_set", return_value=(obs, None, rewards, reward_fns)),
-            patch("zero_shot_rl.finetune.anfis_updaters.make_domain_env", side_effect=_fake_make_env),
+            patch("zero_shot_rl.inference.loop.make_domain_env", side_effect=_fake_make_env),
             patch(
-                "zero_shot_rl.finetune.anfis_updaters.policy",
+                "zero_shot_rl.inference.loop.policy",
                 side_effect=lambda agent, s, z: torch.zeros(s.shape[0], 6),
             ),
         ):
@@ -688,7 +688,7 @@ class TestBLSDynamicsFlag(unittest.TestCase):
         load_dynamics.assert_not_called()
 
     def test_dynamics_reaches_every_eval_env(self):
-        from zero_shot_rl.env.dynamics import load_dynamics
+        from zero_shot_rl.envs.dynamics import load_dynamics
 
         with tempfile.TemporaryDirectory() as tmpdir:
             yaml_path = Path(tmpdir) / "shift.yaml"

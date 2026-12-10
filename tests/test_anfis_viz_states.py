@@ -3,10 +3,9 @@ import unittest
 import numpy as np
 import torch
 
-from analysis.anfis_semantic_viz import paths
-from analysis.anfis_semantic_viz.loaders import load_fb_agent
-from analysis.anfis_semantic_viz.rollout import load_rollout
-from analysis.anfis_semantic_viz.states import (
+from zero_shot_rl.analysis.anfis_semantic_viz import paths
+from zero_shot_rl.analysis.anfis_semantic_viz.loaders import load_fb_agent
+from zero_shot_rl.analysis.anfis_semantic_viz.states import (
     AlignmentError,
     backward_of,
     build_pool_set,
@@ -14,8 +13,11 @@ from analysis.anfis_semantic_viz.states import (
     check_alignment,
     rollout_files,
 )
-from analysis.anfis_semantic_viz.zspace import angle_deg, latent_from_sum, latent_on, rule_contributions
+from zero_shot_rl.analysis.anfis_semantic_viz.zspace import latent_on
+from zero_shot_rl.latent.anfis import rule_contributions
+from zero_shot_rl.latent.geometry import angle_deg, latent_from_sum
 from zero_shot_rl.latent.anfis import load_anfis, weighted_z
+from zero_shot_rl.inference.episodes import load_episode
 
 ALL_FILES = [p for t in paths.TASKS for k in ("zr", "zft") for p in rollout_files(t, k)]
 HAVE_DATA = paths.FB_CKPT.exists() and all(p.exists() for p in ALL_FILES) and paths.anfis_ckpt("stand", 1000).exists()
@@ -31,17 +33,17 @@ class StatesTest(unittest.TestCase):
 
     def test_every_rollout_file_is_aligned(self):
         for p in ALL_FILES:
-            a, _ = load_rollout(p)
+            a, _ = load_episode(p)
             check_alignment(a["obs_next"], a["sensors"])
 
     def test_planted_shift_is_caught(self):
-        a, _ = load_rollout(paths.ROLLOUT_DIR / "stand_zr.npz")
+        a, _ = load_episode(paths.ROLLOUT_DIR / "stand_zr.npz")
         with self.assertRaises(AlignmentError):
             check_alignment(a["obs_next"][:, 1:], a["sensors"][:, :-1])
 
     def test_misaligned_pairing_changes_z(self):
         s = self.states
-        a, _ = load_rollout(paths.ROLLOUT_DIR / "stand_zr.npz")
+        a, _ = load_episode(paths.ROLLOUT_DIR / "stand_zr.npz")
         shifted_b = backward_of(self.agent, a["obs_next"][:, :-1]).reshape(-1, s.backward.shape[1])
         sens = torch.as_tensor(a["sensors"][:, 1:].reshape(-1, 4))  # sensors one step later than B's observation
         good = latent_on(self.model, s)
@@ -61,7 +63,7 @@ class StatesTest(unittest.TestCase):
         self.assertLess(float((z_sum - z_ref).abs().max()), 1e-4)
 
     def test_backward_cache_matches_fresh_compute(self):
-        a, _ = load_rollout(paths.ROLLOUT_DIR / "stand_zr.npz")
+        a, _ = load_episode(paths.ROLLOUT_DIR / "stand_zr.npz")
         fresh = backward_of(self.agent, a["obs_next"][:1, :50])
         again = backward_of(self.agent, a["obs_next"][:1, :50])
         np.testing.assert_array_equal(fresh, again)

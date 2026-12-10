@@ -1,10 +1,9 @@
-"""Dynamics config of zero_shot_rl.env.dynamics: defaults, resets, events and validation."""
 
 import unittest
 
 import numpy as np
 
-from zero_shot_rl.env.walker import make_env
+from zero_shot_rl.envs.walker import make_env
 
 STEPS = 60
 ACTIONS = np.random.default_rng(0).uniform(-1, 1, (STEPS, 6))

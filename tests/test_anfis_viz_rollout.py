@@ -8,13 +8,9 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from analysis.anfis_semantic_viz.paths import DOMAIN, FB_CKPT, SENSORS, anfis_ckpt
-from analysis.anfis_semantic_viz.rollout import (
-    latent_manifest,
-    load_rollout,
-    rollout_latent,
-    save_rollout,
-)
+from zero_shot_rl.analysis.anfis_semantic_viz.paths import DOMAIN, FB_CKPT, SENSORS, anfis_ckpt
+from zero_shot_rl.analysis.anfis_semantic_viz.rollout import latent_manifest, rollout_latent
+from zero_shot_rl.inference.episodes import load_episode, save_episode
 
 TASK = "stand"
 FT_SEED = 1000
@@ -28,8 +24,8 @@ ARTIFACTS_PRESENT = FB_CKPT.exists() and anfis_ckpt(TASK, FT_SEED).exists()
 class AnfisVizRolloutTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        from agents.base import load_agent
-        from rewards import RewardFunctionConstructor
+        from zero_shot_rl.agents.base import load_agent
+        from zero_shot_rl.envs.rewards import RewardFunctionConstructor
         from zero_shot_rl.latent.anfis import load_anfis
 
         cls.agent = load_agent(FB_CKPT, DEVICE)
@@ -65,8 +61,8 @@ class AnfisVizRolloutTest(unittest.TestCase):
         np.testing.assert_allclose(self.arrays["r_hat"], offline, atol=1e-5)
 
     def test_step_zero_is_post_step_by_hand(self):
-        from zero_shot_rl.env.sensors import extract_sensors, make_domain_env
-        from zero_shot_rl.env.walker import policy
+        from zero_shot_rl.envs.sensors import extract_sensors, make_domain_env
+        from zero_shot_rl.inference.loop import policy
 
         # Same batch shape as rollout_latent: a batch of 1 differs by ~5e-6 in float32 actions.
         envs = [make_domain_env(DOMAIN, seed) for seed in ENV_SEEDS]
@@ -104,8 +100,8 @@ class AnfisVizRolloutTest(unittest.TestCase):
         }
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "rollout.npz"
-            save_rollout(path, self.arrays, manifest)
-            arrays, loaded_manifest = load_rollout(path)
+            save_episode(path, self.arrays, manifest)
+            arrays, loaded_manifest = load_episode(path)
         self.assertEqual(set(arrays), set(self.arrays))
         for key, value in self.arrays.items():
             np.testing.assert_array_equal(arrays[key], value, err_msg=key)

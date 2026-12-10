@@ -6,11 +6,11 @@ from unittest import mock
 
 import torch
 
-import analysis.anfis_semantic_viz.loaders as loaders
-from analysis.anfis_semantic_viz.guard import find_rnd_references
-from analysis.anfis_semantic_viz.paths import FB_CKPT, FB_SHA256, FT_SEEDS, TASKS, T65_RUNS
+import zero_shot_rl.analysis.anfis_semantic_viz.loaders as loaders
+from zero_shot_rl.analysis.anfis_semantic_viz.guard import find_rnd_references
+from zero_shot_rl.analysis.anfis_semantic_viz.paths import FB_CKPT, FB_SHA256, FT_SEEDS, TASKS, T65_RUNS
 
-PKG_DIR = Path(__file__).resolve().parents[1] / "analysis" / "anfis_semantic_viz"
+PKG_DIR = Path(__file__).resolve().parents[1] / "zero_shot_rl" / "analysis" / "anfis_semantic_viz"
 
 
 class TestAnfisCheckpoints(unittest.TestCase):
@@ -48,7 +48,7 @@ class TestRndGuard(unittest.TestCase):
 
     def test_planted_references_are_flagged(self):
         cases = {
-            "import": "from zero_shot_rl.finetune.anfis_z import collect_reference_set\n",
+            "import": "from zero_shot_rl.data.reference import collect_reference_set\n",
             "call": "x = FBReplayBuffer(10)\n",
             "keyword": "f(dataset_path=x)\n",
         }

@@ -1,5 +1,0 @@
-task,anchor,lam,cos,num_g,num_n,degenerate_rewards,target_unreachable,not_converged
-stand,z_r,1.055449600878603,0.9492299556732178,500,9500,False,False,False
-jump,z_r,0.9646616199111993,0.9506086111068726,500,9500,False,False,False
-roll,z_r,1.055449600878603,0.950225830078125,500,9500,False,False,False
-roll_fast,z_r,1.1547819846894583,0.9492472410202026,500,9500,False,False,False

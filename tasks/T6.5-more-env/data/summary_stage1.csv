@@ -1,3 +1,0 @@
-domain,n_seeds,selected_step,select_iqm,final_step_iqm,best_seed,best_seed_iqm,task1_name,task1_score,task2_name,task2_score,task3_name,task3_score,task4_name,task4_score
-point_mass_maze,5,840000,152.3121,3.0401,2,240.7775,reach_top_left,147.3896,reach_top_right,157.2346,reach_bottom_left,188.667,reach_bottom_right,0.0
-quadruped,5,220000,509.7169,128.2626,3,722.6725,stand,628.4402,jump,423.70200000000006,roll,595.7318,roll_fast,330.9766

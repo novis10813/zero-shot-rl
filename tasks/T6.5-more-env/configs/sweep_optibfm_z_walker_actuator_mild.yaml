@@ -1,7 +1,0 @@
-# OpTI-BFM UCB (init: prior, same hyperparameters as the clean Walker run) on Walker OOD shift actuator_mild.
-# idlab1 GPU0. vram: to be set after a pilot run.
-on: idlab1
-gpu_indices: [0]
-command: OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 PYTHONPATH=. MUJOCO_GL=egl uv run python -m zero_shot_rl.finetune.anfis_z --config tasks/T6.5-more-env/configs/optibfm_z_walker.yaml --checkpoint $HOME/zsrl-artifacts/T4.1.3.1-residual-soft-q/zero-shot-rl-297/660000.pt --dataset_path $HOME/zsrl-datasets/walker/rnd/dataset.npz --dynamics tasks/T3.2-ood-robustness/configs/actuator_mild.yaml --seed {ft_seed} --train_seed_offset {ft_seed}00 --out_dir out/optibfm_z_walker_actuator_mild_ft{ft_seed} --device cuda
-grid:
-  ft_seed: [1000, 1010, 1020, 1030, 1040, 1050, 1060, 1070, 1080, 1090]

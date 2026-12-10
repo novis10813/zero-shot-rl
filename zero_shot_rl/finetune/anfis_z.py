@@ -1,4 +1,4 @@
-"""Optimize FB task latents z via REINFORCE, LoLA, ReLA, CEM, or CMA-ES (ANFIS or direct z).
+"""Optimize FB task latents z via LoLA, ReLA, CEM, CMA-ES, or OpTI-BFM (ANFIS or direct z).
 
 Given a frozen FB checkpoint and a YAML config:
 
@@ -12,21 +12,19 @@ Given a frozen FB checkpoint and a YAML config:
          - ``param=z``: initialize free latent vector z on the sqrt(d_z)-sphere at z_r
            (or randomly when ``zero_shot_init=False``).
     3. Adaptation via ``algo``:
-         - ``reinforce``: episodic REINFORCE with Gaussian perturbations on z.
          - ``lola``: Lookahead Latent Adaptation (Sikchi et al., 2025, arXiv:2504.07896, Alg. 2).
          - ``rela``: Residual Latent Adaptation (Sikchi et al., 2025, arXiv:2504.07896, Alg. 1).
          - ``cem``: Cross-Entropy Method in parameter space (full-episode or lookahead bootstrap).
          - ``cmaes``: CMA-ES / sep-CMA-ES in parameter space (full-episode or lookahead bootstrap).
+         - ``optibfm`` / ``optibfm_ts``: OpTI-BFM task-vector inference (UCB / Thompson sampling).
        Stopping and periodic Table-6 evaluation are controlled by cumulative environment steps
-       (``budget.max_env_steps`` and ``budget.eval_every_env_steps``). For backward compatibility,
-       ``algo=reinforce`` without ``budget.max_env_steps`` retains the legacy ``reinforce.iters``
-       / ``eval.eval_every`` schedule.
+       (``budget.max_env_steps`` and ``budget.eval_every_env_steps``).
     4. Outputs: ``<out_dir>/table6.csv`` (directly consumable by ``analysis/table6_aggregate.py``),
        ``baseline_table6.csv``, ``train.csv``, ``eval_episodes.csv``, ``config_resolved.yaml``,
        and ``models/<task>_{best,final}.pt``.
 
 Usage (repo root):
-    PYTHONPATH=. MUJOCO_GL=egl uv run python -m zero_shot_rl.finetune.anfis_z \\
+    MUJOCO_GL=egl uv run python -m zero_shot_rl.finetune.anfis_z \\
         --algo lola --param anfis \\
         --max_env_steps 200000 --eval_every_env_steps 10000 \\
         --anfis_config configs/anfis/walker.yaml \\
@@ -41,59 +39,29 @@ from argparse import ArgumentParser
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
 
-import numpy as np
 import torch
 import torch.nn.functional as F
 import yaml
-from scipy import stats
 
-from agents.base import load_agent
-from agents.fb.agent import FB
-from agents.fb.replay_buffer import FBReplayBuffer
-from rewards import RewardFunctionConstructor
-from zero_shot_rl.env.dynamics import SHIFTED_DOMAINS, load_dynamics
-from zero_shot_rl.env.sensors import (
+from zero_shot_rl.agents.base import load_agent
+from zero_shot_rl.agents.fb.agent import FB
+from zero_shot_rl.agents.fb.replay_buffer import FBReplayBuffer
+from zero_shot_rl.envs.rewards import RewardFunctionConstructor
+from zero_shot_rl.envs.dynamics import SHIFTED_DOMAINS, load_dynamics
+from zero_shot_rl.envs.sensors import (
     DOMAIN_TASKS,
-    extract_sensors,
-    validate_sensors,
 )
-from zero_shot_rl.finetune.anfis_updaters import (
-    ALGO_TYPES,
-    LOLA_TELEMETRY_FIELDS,
-    TRAIN_FIELDS,
-    ANFISLatent,
-    DirectZLatent,
-    LatentParam,
-    build_updater,
-    evaluate_zs,
-    load_latent_checkpoint,
-    normalize_algo_type,
-    normalize_param_type,
-    reinforce_step,
-    sample_perturbations,
-    unnormalized_w_r,
-)
-from zero_shot_rl.latent.anfis import ANFIS, fit_consequent_to_z, parse_sensor_specs, weighted_z
-from zero_shot_rl.online.fb import FBModel
+from zero_shot_rl.adapt import build_updater
+from zero_shot_rl.adapt.common import ALGO_TYPES, TRAIN_FIELDS, evaluate_zs, normalize_algo_type, normalize_param_type, unnormalized_w_r
+from zero_shot_rl.adapt.latents import ANFISLatent, DirectZLatent, LatentParam, load_latent_checkpoint
+from zero_shot_rl.adapt.lola import LOLA_TELEMETRY_FIELDS
+from zero_shot_rl.latent.anfis import ANFIS, fit_consequent_to_z, weighted_z
+from zero_shot_rl.latent.anfis_setup import load_anfis_config, resolve_anfis_sensors, warmstart_anfis
+from zero_shot_rl.adapt.optibfm.fb import FBModel
+from zero_shot_rl.data.reference import collect_reference_set
+from zero_shot_rl.inference.metrics import iqm
 from zero_shot_rl.provenance import no_clobber, sha256
-from zero_shot_rl.utils import BASE_DIR, set_seed_everywhere
-
-# Re-exported for tests and callers importing directly from zero_shot_rl.finetune.anfis_z.
-__all__ = [
-    "DEFAULT_CONFIG",
-    "collect_reference_set",
-    "eval_points",
-    "evaluate_zs",
-    "iqm",
-    "load_anfis_config",
-    "load_config",
-    "reinforce_step",
-    "resolve_anfis_sensors",
-    "sample_perturbations",
-    "train_task",
-    "warmstart_anfis",
-    "write_table6_csv",
-]
+from zero_shot_rl.utils import BASE_DIR
 
 # Keys whose nested dicts should be replaced atomically rather than merged with defaults.
 _REPLACE_KEYS = frozenset({"sensors", "default_membership", "consequent"})
@@ -102,7 +70,7 @@ DEFAULT_ENV_STEPS_BUDGET = 200000
 DEFAULT_EVAL_EVERY_ENV_STEPS = 10000
 
 DEFAULT_CONFIG: Dict[str, Any] = {
-    "algo": "reinforce",
+    "algo": "lola",
     "param": "anfis",
     "zero_shot_init": True,
     "init_from_z_ckpt": None,
@@ -146,18 +114,6 @@ DEFAULT_CONFIG: Dict[str, Any] = {
         "steps": 500,
         "lr": 1e-2,
         "weight_decay": 0.0,
-    },
-    "reinforce": {
-        "iters": 50,
-        "pop_size": 16,
-        "antithetic": True,
-        "sigma": 0.5,
-        "lr": 1e-2,
-        "weight_decay": 0.0,
-        "grad_clip": 1.0,
-        "train_episodes_per_z": 1,
-        "train_seed_offset": 10000,
-        "seed": 0,
     },
     "lola": {
         "horizon": 100,
@@ -300,20 +256,6 @@ def _resolve_config_path(raw_path: Union[str, Path], relative_to: Optional[Path]
     return p
 
 
-def load_anfis_config(path: Union[str, Path]) -> Dict[str, Any]:
-    """Load a standalone ANFIS architecture/sensor YAML (``configs/anfis/<domain>.yaml``)."""
-    with open(path) as f:
-        raw = yaml.safe_load(f) or {}
-    if not isinstance(raw, dict):
-        raise ValueError(f"ANFIS config {path} must be a YAML mapping")
-    if "anfis" in raw:
-        anfis_block = raw["anfis"]
-        if not isinstance(anfis_block, dict):
-            raise ValueError(f"'anfis' section in {path} must be a mapping")
-        return copy.deepcopy(anfis_block)
-    return copy.deepcopy(raw)
-
-
 def load_config(path: Optional[str] = None, anfis_config: Optional[str] = None) -> Dict[str, Any]:
     """Load and merge experiment config (``--config``) with ANFIS config (``--anfis_config``).
 
@@ -339,7 +281,7 @@ def load_config(path: Optional[str] = None, anfis_config: Optional[str] = None) 
     user_overrides = {k: v for k, v in user_cfg.items() if k != "anfis_config"}
     cfg = deep_merge(cfg, user_overrides)
 
-    cfg["algo"] = normalize_algo_type(cfg.get("algo", "reinforce"))
+    cfg["algo"] = normalize_algo_type(cfg.get("algo", "lola"))
     cfg["param"] = normalize_param_type(cfg.get("param", "anfis"))
 
     domain = cfg["anfis"].get("domain", "walker")
@@ -349,108 +291,10 @@ def load_config(path: Optional[str] = None, anfis_config: Optional[str] = None) 
     return cfg
 
 
-def resolve_anfis_sensors(anfis_cfg: Dict[str, Any]) -> Tuple[str, List[Dict[str, Any]], List[str]]:
-    """Validate and resolve ``(domain, enabled_sensor_specs, enabled_sensor_names)`` from ``anfis:`` config."""
-    domain = str(anfis_cfg.get("domain", "walker"))
-    sensor_specs = parse_sensor_specs(anfis_cfg)
-    sensor_names = validate_sensors(domain, [s["name"] for s in sensor_specs])
-    return domain, sensor_specs, sensor_names
-
-
-def iqm(values: Sequence[float]) -> float:
-    return float(stats.trim_mean(np.asarray(values, dtype=np.float64), 0.25))
-
-
 def eval_points(iters: int, every: int) -> List[int]:
     if every <= 0:
         return sorted({0, iters})
     return sorted({*range(0, iters + 1, every), iters})
-
-
-def collect_reference_set(
-    dataset_path: Path,
-    domain: str,
-    sensor_names: Optional[Sequence[str]],
-    tasks: Sequence[str],
-    dataset_transitions: int,
-    z_inference_steps: int,
-    seed: int,
-    discount: float,
-    device: torch.device,
-) -> Tuple[torch.Tensor, Optional[torch.Tensor], Dict[str, torch.Tensor], Dict[str, Any]]:
-    """Sample reference transitions from an ExORL dataset and extract obs, optional sensors, and rewards."""
-    extract_feats = bool(sensor_names)
-    if extract_feats:
-        validate_sensors(domain, sensor_names or ())
-    set_seed_everywhere(seed)
-    rc = RewardFunctionConstructor(domain_name=domain, task_names=list(tasks), seed=seed, device=device)
-    buffer = FBReplayBuffer(
-        reward_constructor=rc,
-        dataset_path=dataset_path,
-        transitions=dataset_transitions,
-        relabel=False,
-        task=None,
-        device=device,
-        discount=discount,
-        action_condition=None,
-    )
-    if z_inference_steps > len(buffer.storage["observations"]):
-        raise ValueError(
-            f"z_inference_steps ({z_inference_steps}) exceeds loaded transitions "
-            f"({len(buffer.storage['observations'])})"
-        )
-    idx = torch.randint(0, len(buffer.storage["observations"]), (z_inference_steps,))
-    batch_physics = buffer.storage["physics"][idx]
-    batch_actions = buffer.storage["actions"][idx].detach().cpu().numpy()
-
-    env = rc._env  # pylint: disable=protected-access
-    obs_list, feat_list, rew_list = [], [], []
-    for phys, act in zip(batch_physics, batch_actions):
-        env.physics.set_state(phys)
-        ts = env.step(act)
-        obs_list.append(ts.observation["observations"])
-        if extract_feats:
-            feat_list.append(extract_sensors(env.physics, domain, sensor_names or ()))
-        rew_list.append(rc(env.physics))
-
-    observations = torch.as_tensor(np.asarray(obs_list), dtype=torch.float32, device=device)
-    features = (
-        torch.as_tensor(np.asarray(feat_list), dtype=torch.float32, device=device) if extract_feats else None
-    )
-    rew_arr = np.asarray(rew_list, dtype=np.float32)
-    rewards = {
-        task: torch.as_tensor(rew_arr[:, i : i + 1], dtype=torch.float32, device=device)
-        for i, task in enumerate(tasks)
-    }
-    return observations, features, rewards, rc.reward_functions
-
-
-def warmstart_anfis(
-    model: ANFIS,
-    features: torch.Tensor,
-    target_rewards: torch.Tensor,
-    backward_repr: torch.Tensor,
-    z_r: torch.Tensor,
-    steps: int,
-    lr: float,
-    weight_decay: float = 0.0,
-) -> Dict[str, float]:
-    """Supervised warm-start fitting ANFIS(features) to true task rewards."""
-    model.train()
-    opt = torch.optim.Adam(model.parameters(), lr=lr, weight_decay=weight_decay)
-    mse = float("nan")
-    for _ in range(steps):
-        opt.zero_grad()
-        pred = model(features)
-        loss = F.mse_loss(pred, target_rewards)
-        loss.backward()
-        opt.step()
-        mse = float(loss.item())
-    model.eval()
-    with torch.no_grad():
-        mu_z = weighted_z(model(features), backward_repr)
-        cos = float(F.cosine_similarity(mu_z.unsqueeze(0), z_r.unsqueeze(0)).item())
-    return {"warmstart_mse": mse, "warmstart_cos": cos}
 
 
 def _resolve_budget(cfg: Dict[str, Any], algo: str) -> Dict[str, Any]:
@@ -622,15 +466,15 @@ def train_task(
     fb_model: Optional[FBModel] = None,
 ) -> Dict[str, Any]:
     """Initialize and optimize one task latent (ANFIS or direct z) with the configured algo."""
-    algo = normalize_algo_type(cfg.get("algo", "reinforce"))
+    algo = normalize_algo_type(cfg.get("algo", "lola"))
     param_type = normalize_param_type(cfg.get("param", "anfis"))
     algo_cfg = cfg[algo]
     ev_cfg = cfg["eval"]
     budget_cfg = _resolve_budget(cfg, algo)
 
     seed = int(algo_cfg.get("seed", 0)) + task_index * 100
-    resume_dir = algo_cfg.get("resume_models_dir") or cfg["reinforce"].get("resume_models_dir")
-    resume_step = int(algo_cfg.get("resume_step", cfg["reinforce"].get("resume_step", 0))) if resume_dir else 0
+    resume_dir = algo_cfg.get("resume_models_dir")
+    resume_step = int(algo_cfg.get("resume_step", 0)) if resume_dir else 0
     torch.manual_seed(seed + resume_step)
 
     z_r = weighted_z(target_rewards, backward_repr).detach()
@@ -772,13 +616,13 @@ def write_table6_csv(path: Path, tasks: Sequence[str], iqm_per_task: Dict[str, D
 
 
 def main():
-    parser = ArgumentParser(description="Optimize FB latent z via REINFORCE, LoLA, ReLA, CEM, or CMA-ES (ANFIS or direct z)")
+    parser = ArgumentParser(description="Optimize FB latent z via LoLA, ReLA, CEM, CMA-ES, or OpTI-BFM (ANFIS or direct z)")
     parser.add_argument(
         "--algo",
         type=str,
         default=None,
         choices=[*ALGO_TYPES, "cma-es"],
-        help="Update algorithm: reinforce, lola, rela, cem, cmaes, optibfm, or optibfm_ts (overrides config)",
+        help="Update algorithm: lola, rela, cem, cmaes, optibfm, or optibfm_ts (overrides config)",
     )
     parser.add_argument(
         "--param",
@@ -814,7 +658,7 @@ def main():
         "--config",
         type=str,
         default=None,
-        help="Experiment/finetune/eval YAML (e.g. tasks/T6-anfis/configs/reinforce.yaml)",
+        help="Experiment/finetune/eval YAML (e.g. configs/lola-anfis-diagnosis/lola_anfis_all.yaml)",
     )
     parser.add_argument("--checkpoint", type=str, required=True, help="Frozen FB checkpoint (.pt)")
     parser.add_argument("--dataset_path", type=str, default=None, help="Offline ExORL dataset (.npz)")
@@ -851,7 +695,7 @@ def main():
         "--resume_step",
         type=int,
         default=None,
-        help="Iterations already done in --resume_models_dir; steps resume_step+1..reinforce.iters are run",
+        help="Iterations already done in --resume_models_dir; training resumes after it",
     )
     parser.add_argument(
         "--eval_zr_only",
@@ -897,16 +741,11 @@ def main():
 
     if args.seed is not None:
         cfg[algo]["seed"] = int(args.seed)
-        cfg["reinforce"]["seed"] = int(args.seed)
     if args.train_seed_offset is not None:
         cfg[algo]["train_seed_offset"] = int(args.train_seed_offset)
-        cfg["reinforce"]["train_seed_offset"] = int(args.train_seed_offset)
     if (args.resume_models_dir is None) != (args.resume_step is None):
         parser.error("--resume_models_dir and --resume_step must be given together")
     if args.resume_models_dir is not None:
-        if algo == "reinforce" and cfg["budget"].get("max_env_steps") is None:
-            if args.resume_step < 1 or args.resume_step >= int(cfg["reinforce"]["iters"]):
-                parser.error("--resume_step must satisfy 1 <= resume_step < reinforce.iters")
         cfg[algo]["resume_models_dir"] = args.resume_models_dir
         cfg[algo]["resume_step"] = int(args.resume_step)
 

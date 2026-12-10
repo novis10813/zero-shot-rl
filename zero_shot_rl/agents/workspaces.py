@@ -1,0 +1,141 @@
+"""Workspace that trains and evaluates FB-family agents on an offline dataset."""
+
+import wandb
+import torch
+from loguru import logger
+from tqdm import tqdm
+from typing import Dict, List, Optional
+
+from zero_shot_rl.envs.rewards import RewardFunctionConstructor
+from zero_shot_rl.envs.dmc_tasks.point_mass_maze import GOALS as point_mass_maze_goals
+
+from zero_shot_rl.agents.fb.agent import FB
+from zero_shot_rl.agents.fb.replay_buffer import FBReplayBuffer
+from zero_shot_rl.inference.metrics import iqm
+from zero_shot_rl.inference.loop import make_envs, rollout
+from zero_shot_rl.runs import RunDir
+
+
+class OfflineRLWorkspace:
+    """Trains an FB-family agent on an offline dataset and evaluates it every eval_frequency steps."""
+
+    def __init__(
+        self,
+        reward_constructor: RewardFunctionConstructor,
+        learning_steps: int,
+        eval_frequency: int,
+        eval_rollouts: int,
+        wandb_logging: bool,
+        device: torch.device,
+        z_inference_steps: Optional[int] = None,
+        eval_seed: int = 0,
+        dynamics=None,
+    ):
+        """``dynamics`` (a config of zero_shot_rl.envs.dynamics) shifts the evaluation
+        environments; None gives the stock environment."""
+        self.reward_functions = reward_constructor.reward_functions
+        self.eval_seed = eval_seed
+        self.dynamics = dynamics
+        self.eval_frequency = eval_frequency
+        self.eval_rollouts = eval_rollouts
+        self.learning_steps = learning_steps
+        self.z_inference_steps = z_inference_steps
+        self.observations_z = None
+        self.rewards_z = None
+        self.wandb_logging = wandb_logging
+        self.domain_name = reward_constructor.domain_name
+        self.device = device
+
+    def train(
+        self,
+        agent: FB,
+        tasks: List[str],
+        agent_config: Dict,
+        replay_buffer: FBReplayBuffer,
+        run_dir: RunDir,
+    ) -> None:
+        """Trains ``agent``. Every eval_frequency steps it evaluates, saves
+        ``run_dir.checkpoint(step)`` and appends the training and eval metrics of that step
+        to ``run_dir``'s metrics.jsonl."""
+        if self.wandb_logging:
+            run = wandb.init(
+                config=agent_config,
+                tags=[agent.name],
+                name=run_dir.path.name,
+                reinit=True,
+            )
+
+        logger.info(f"Training {agent.name}.")
+        if isinstance(agent, FB):
+            if self.domain_name == "point_mass_maze":
+                self.goal_states = {}
+                for task, goal_state in point_mass_maze_goals.items():
+                    self.goal_states[task] = torch.tensor(
+                        goal_state, dtype=torch.float32, device=self.device
+                    ).unsqueeze(0)
+            else:
+                (
+                    self.observations_z,
+                    self.rewards_z,
+                ) = replay_buffer.sample_task_inference_transitions(
+                    inference_steps=self.z_inference_steps
+                )
+
+        for i in tqdm(range(self.learning_steps + 1)):
+
+            batch = replay_buffer.sample(agent.batch_size)
+            train_metrics = agent.update(batch=batch, step=i)
+
+            eval_metrics = {}
+
+            if i % self.eval_frequency == 0:
+                eval_metrics = self.eval(agent=agent, tasks=tasks)
+                logger.info(
+                    f"Step {i} eval: "
+                    + ", ".join(f"{k}={v:.3f}" for k, v in eval_metrics.items())
+                )
+
+                saved_path = agent.save(run_dir.checkpoint(i))
+                run_dir.log(i, {**train_metrics, **eval_metrics})
+                logger.info(f"Model of step {i} saved at {saved_path}.")
+
+                agent.train()
+
+            metrics = {**train_metrics, **eval_metrics}
+
+            if self.wandb_logging:
+                run.log(metrics)
+
+        if self.wandb_logging:
+            run.finish()
+
+    def eval(
+        self,
+        agent: FB,
+        tasks: List[str],
+    ) -> Dict[str, float]:
+        """Run ``eval_rollouts`` deterministic episodes per task, one per environment seed
+        ``eval_seed + i``, and return the IQM of their returns per task and the task mean."""
+        zs = {}
+        if self.domain_name == "point_mass_maze":
+            for task, goal_state in self.goal_states.items():
+                zs[task] = agent.infer_z(goal_state)
+        else:
+            for task, rewards in self.rewards_z.items():
+                zs[task] = agent.infer_z(self.observations_z, rewards)
+
+        logger.info("Performing eval rollouts.")
+        agent.eval()
+        seeds = [self.eval_seed + i for i in range(self.eval_rollouts)]
+        metrics = {}
+        for task in tasks:
+            envs = make_envs(self.domain_name, seeds, dynamics=self.dynamics)
+            try:
+                z = torch.as_tensor(zs[task], dtype=torch.float32, device=self.device)
+                returns = rollout(agent, envs, z, reward_fn=self.reward_functions[task]).returns
+            finally:
+                for env in envs:
+                    env.close()
+            metrics[f"eval/{task}/episode_reward_iqm"] = iqm(returns)
+        metrics["eval/task_reward_iqm"] = sum(metrics.values()) / len(tasks)
+        return metrics

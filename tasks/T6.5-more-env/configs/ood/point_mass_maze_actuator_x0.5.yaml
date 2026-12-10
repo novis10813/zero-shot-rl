@@ -1,6 +1,0 @@
-# Calibration candidate (actuator low): actuator_gain x0.5 on both point mass actuators.
-# t1 and t2 are motors (gainprm 1, no bias, gear 0.1), so this scales their force by the factor.
-base:
-  actuator_gain:
-    t1: 0.5
-    t2: 0.5
