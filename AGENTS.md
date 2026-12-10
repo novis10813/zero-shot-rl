@@ -13,7 +13,10 @@ code removed in the 2026-12 restructure (other baselines, REINFORCE, `tasks/`) i
 - `uv run python -m zero_shot_rl.train exorl fb walker rnd --eval_tasks stand walk run flip`
 - `uv run python -m zero_shot_rl.eval {checkpoint,bls_z,latents,record_episode,video} ...`
 - `uv run python -m zero_shot_rl.finetune {anfis_z,online_inference} ...` (configs in `configs/adapt/`)
-- Rendering needs `MUJOCO_GL=egl`. Datasets live at `datasets/<domain>/<exploration>/dataset.npz`.
+- Rendering needs `MUJOCO_GL=egl`.
+- Datasets live at `datasets/<domain>/<exploration>/dataset.npz`. From the repo root,
+  `uv run python -m zero_shot_rl.data.exorl_reformatter walker_rnd` downloads one with `download.sh` and
+  packs it into that file, deleting the downloaded episode files.
 - W&B logging is off by default; pass `--wandb_logging True` to training to turn it on.
 
 ## Verify
