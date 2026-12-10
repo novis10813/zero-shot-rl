@@ -64,8 +64,10 @@ Packages are layered; each imports only lower layers (`tests/test_layout.py`):
 - Training writes `artifacts/runs/<algo>/<run_name>/` (`zero_shot_rl/runs.py`): `run.json` (command,
   git commit and dirty flag, config), `metrics.jsonl`, `checkpoints/<step>.pt`. FB runs migrated from
   the old experiment folders are there too; `artifacts/runs/MIGRATION.json` maps their old paths.
-- Save agents with `AbstractAgent.save` and load with `load_agent`; `torch.load` always passes
-  `weights_only=True` and nothing pickles whole objects (`tests/test_no_pickle.py`).
+- A saved model is a dict of its constructor arguments and `state_dict`, loaded with
+  `weights_only=True`; nothing pickles whole objects (`tests/test_no_pickle.py`). Agents use
+  `AbstractAgent.save` / `load_agent`, ANFIS `ANFIS.save` / `load_anfis`, adaptation latents
+  `LatentParam.save_checkpoint` / `load_latent_checkpoint`.
 - Publish generated files with `provenance.no_clobber`; never overwrite earlier results.
 - `artifacts/` and `datasets/` are git-ignored. `artifacts/T6*` hold the T6.x experiment records that
   configs and docs reference; keep them.
