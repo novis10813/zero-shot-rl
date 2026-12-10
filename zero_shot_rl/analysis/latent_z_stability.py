@@ -721,7 +721,7 @@ def _load_z_from_pt(pt_path: Path, device: Any) -> Any:
     """Load 1D latent vector ``z`` from an ``anfis_z.py`` checkpoint (``meta['z']``)."""
     import torch
 
-    ckpt = torch.load(pt_path, map_location="cpu", weights_only=False)
+    ckpt = torch.load(pt_path, map_location="cpu", weights_only=True)
     meta = ckpt.get("meta", ckpt) if isinstance(ckpt, dict) else {}
     if "z" not in meta or meta["z"] is None:
         raise KeyError(f"Checkpoint {pt_path} does not contain meta['z']")

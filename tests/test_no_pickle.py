@@ -1,7 +1,8 @@
 """AST-based enforcement of the checkpoint safety rule across zero_shot_rl/.
 
 Checkpoints must be saved as structured dicts / state_dicts (via AbstractAgent.save
-or equivalent dict payloads) rather than pickling whole objects.
+or equivalent dict payloads) rather than pickling whole objects, and loaded with
+torch.load(..., weights_only=True).
 """
 
 from __future__ import annotations
@@ -171,6 +172,17 @@ def check_source(source: str, filename: str = "<string>") -> List[str]:
                             f"{filename}:{sub.lineno}: forbidden call "
                             f"{sub.func.value.id}.{sub.func.attr}()"
                         )
+                    elif (
+                        isinstance(sub.func, ast.Attribute)
+                        and isinstance(sub.func.value, ast.Name)
+                        and sub.func.value.id in torch_aliases
+                        and sub.func.attr == "load"
+                        and not any(
+                            kw.arg == "weights_only" and isinstance(kw.value, ast.Constant) and kw.value.value is True
+                            for kw in sub.keywords
+                        )
+                    ):
+                        violations.append(f"{filename}:{sub.lineno}: torch.load() must pass weights_only=True")
                     elif _is_torch_save_call(sub, torch_aliases, torch_save_aliases):
                         arg: Optional[ast.AST] = None
                         if sub.args:
@@ -214,6 +226,8 @@ class TestNoPickle(unittest.TestCase):
             "import torch\ndef save(self, p):\n    torch.save(self, p)\n",
             "import torch\ndef f(agent, p):\n    torch.save(agent, p)\n",
             "import torch\ndef save(self, p):\n    torch.save({\"model\": self}, p)\n",
+            "import torch\nblob = torch.load(p)\n",
+            "import torch\nblob = torch.load(p, weights_only=False)\n",
         ]
         for snippet in bad_cases:
             with self.subTest(snippet=snippet):
@@ -237,6 +251,7 @@ class TestNoPickle(unittest.TestCase):
                 "def save(self, p):\n"
                 "    torch.save(self.state_dict(), p)\n"
             ),
+            "import torch\nblob = torch.load(p, map_location=\"cpu\", weights_only=True)\n",
         ]
         for snippet in good_cases:
             with self.subTest(snippet=snippet):

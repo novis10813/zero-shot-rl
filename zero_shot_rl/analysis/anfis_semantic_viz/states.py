@@ -15,7 +15,7 @@ import numpy as np
 import torch
 
 from zero_shot_rl.analysis.anfis_semantic_viz.paths import ROLLOUT_DIR, ROLLOUT_FT_SEEDS, TASKS
-from zero_shot_rl.analysis.anfis_semantic_viz.rollout import load_rollout
+from zero_shot_rl.inference.episodes import load_episode
 
 KINDS = ("zr", "zft")
 # Walker flat observation: column 14 is the torso height and column 0 the torso upright component,
@@ -87,7 +87,7 @@ def build_state_set(agent, tasks: Sequence[str], kind: str) -> StateSet:
     obs_all, sen_all, b_all, idx_all = [], [], [], []
     for ti, task in enumerate(tasks):
         for path in rollout_files(task, kind):
-            arrays, _ = load_rollout(path)
+            arrays, _ = load_episode(path)
             check_alignment(arrays["obs_next"], arrays["sensors"])
             n = arrays["sensors"].shape[0] * arrays["sensors"].shape[1]
             obs_all.append(arrays["obs_next"].reshape(n, -1))

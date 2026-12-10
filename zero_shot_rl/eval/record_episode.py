@@ -2,14 +2,16 @@
 Record one deterministic 1000-step episode per checkpoint and task from env seed --env_seed.
 
 Per (algorithm, seed index, task) it writes
-    <out_dir>/actions.npz   key "<algorithm>/seed<k>/<task>": actions [1000, 6] and
-                            "<...>/reward": task reward per step [1000]
+    --out (.npz, see zero_shot_rl.inference.episodes)
+                            key "<algorithm>/seed<k>/<task>": actions [1000, 6] and
+                            "<...>/reward": task reward per step [1000];
+                            the manifest holds the command-line arguments
     <video_dir>/<algorithm>_seed<k>_<task>.mp4   every --frame_stride-th step, 30 fps
 z is inferred as in zero_shot_rl.latent.task_z. Videos are not meant for git; put
 --video_dir under artifacts/. Rendering needs a single process.
 
 Usage (repo root):
-    PYTHONPATH=. MUJOCO_GL=egl uv run python -m zero_shot_rl.eval.record_episode \
+    MUJOCO_GL=egl uv run python -m zero_shot_rl.eval.record_episode \
         --checkpoints FB a.pt b.pt c.pt --checkpoints VC-FB d.pt e.pt f.pt \
         --dataset_path <dataset.npz> --out episode_actions.npz --video_dir <dir>
 """
@@ -17,8 +19,8 @@ Usage (repo root):
 from argparse import ArgumentParser
 from pathlib import Path
 
-import numpy as np
 
+from zero_shot_rl.inference.episodes import save_episode
 from zero_shot_rl.inference.rollout import make_envs, rollout
 from zero_shot_rl.inference.video import write_video
 from zero_shot_rl.latent import task_z
@@ -56,7 +58,7 @@ def main():
                 write_video(episode.frames[0], Path(args.video_dir) / f"{label}_seed{index}_{task}.mp4",
                             overwrite=True)
             print(f"{key}: return {episode.returns[0]:.0f}", flush=True)
-    np.savez(args.out, **arrays)
+    save_episode(args.out, arrays, manifest=vars(args))
 
 
 if __name__ == "__main__":

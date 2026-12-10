@@ -26,9 +26,10 @@ from zero_shot_rl.analysis.anfis_semantic_viz.paths import (
     TASKS,
     anfis_ckpt,
 )
-from zero_shot_rl.analysis.anfis_semantic_viz.rollout import latent_manifest, rollout_latent, save_rollout
+from zero_shot_rl.analysis.anfis_semantic_viz.rollout import latent_manifest, rollout_latent
 from zero_shot_rl.envs.rewards import RewardFunctionConstructor
 from zero_shot_rl.latent.anfis import load_anfis
+from zero_shot_rl.inference.episodes import save_episode
 
 
 def main() -> None:
@@ -70,7 +71,7 @@ def main() -> None:
                 "fb_ckpt": "T4.1.3.1-residual-soft-q/zero-shot-rl-297/660000.pt",
                 "env_seeds": list(args.env_seeds),
             }
-            save_rollout(path, arrays, manifest)
+            save_episode(path, arrays, manifest)
             steps = arrays["action"].shape[0] * arrays["action"].shape[1]
             print(f"wrote {path}  {steps} steps in {time.time() - t0:.1f}s", flush=True)
 

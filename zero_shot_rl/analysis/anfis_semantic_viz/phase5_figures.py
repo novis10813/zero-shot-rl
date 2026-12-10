@@ -13,10 +13,10 @@ import torch  # noqa: E402
 
 from zero_shot_rl.analysis.anfis_semantic_viz.loaders import load_all_anfis, load_fb_agent  # noqa: E402
 from zero_shot_rl.analysis.anfis_semantic_viz.paths import ANALYZED_SEED, ARTIFACT_ROOT, ROLLOUT_DIR, SENSORS, TASKS  # noqa: E402
-from zero_shot_rl.analysis.anfis_semantic_viz.rollout import load_rollout  # noqa: E402
 from zero_shot_rl.analysis.anfis_semantic_viz.states import KINDS, build_task_set  # noqa: E402
 from zero_shot_rl.analysis.anfis_semantic_viz.table import build_rule_table  # noqa: E402
 from zero_shot_rl.analysis.anfis_semantic_viz.timeline import pick_episodes, top_rules  # noqa: E402
+from zero_shot_rl.inference.episodes import load_episode  # noqa: E402
 
 SEED = ANALYZED_SEED
 OUT = ARTIFACT_ROOT / "anfis-semantic-viz" / "figures"
@@ -109,7 +109,7 @@ def main() -> None:
     for task in TASKS:
         model, meta = models[(task, SEED)]
         for kind in KINDS:
-            arrays, manifest = load_rollout(rollout_file(task, kind))
+            arrays, manifest = load_episode(rollout_file(task, kind))
             if int(manifest["anfis_seed_logged"]) != SEED:
                 raise RuntimeError(f"{task}/{kind}: logged with ANFIS seed {manifest['anfis_seed_logged']}, not {SEED}")
             gap = check_logged_strengths(model, arrays)

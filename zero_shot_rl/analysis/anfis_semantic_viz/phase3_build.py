@@ -8,9 +8,9 @@ import torch
 
 from zero_shot_rl.analysis.anfis_semantic_viz.loaders import load_all_anfis, load_fb_agent
 from zero_shot_rl.analysis.anfis_semantic_viz.paths import ANALYZED_SEED, ARTIFACT_ROOT, TASKS
-from zero_shot_rl.analysis.anfis_semantic_viz.rollout import load_rollout
 from zero_shot_rl.analysis.anfis_semantic_viz.states import KINDS, build_task_set, rollout_files
 from zero_shot_rl.analysis.anfis_semantic_viz.table import build_rule_table, to_markdown
+from zero_shot_rl.inference.episodes import load_episode
 
 OUT = ARTIFACT_ROOT / "anfis-semantic-viz" / "tables"
 
@@ -25,7 +25,7 @@ def main() -> None:
             states = build_task_set(agent, task, kind)
             sources = []
             for p in rollout_files(task, kind):
-                _, m = load_rollout(p)
+                _, m = load_episode(p)
                 sources.append(f"{m['source_key']}#{m['latent_sha256'][:8]}")
             md = [f"# {task} / {kind}: IF...THEN tables (top rules; the full 36-rule table is in the csv file of the same name)\n"]
             for seed in (ANALYZED_SEED,):

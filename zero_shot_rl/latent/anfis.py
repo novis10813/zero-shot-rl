@@ -890,7 +890,7 @@ class ANFIS(torch.nn.Module):
 
 def load_anfis(path, device: torch.device = torch.device("cpu")):
     """Load an ANFIS saved by `ANFIS.save`."""
-    blob = torch.load(path, map_location=device, weights_only=False)
+    blob = torch.load(path, map_location=device, weights_only=True)
     model = ANFIS(**blob["config"]).to(device)
     model.load_state_dict(blob["state_dict"])
     return model.eval(), blob["meta"]

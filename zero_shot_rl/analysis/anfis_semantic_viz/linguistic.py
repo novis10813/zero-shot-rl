@@ -21,11 +21,11 @@ from typing import Dict, List, Sequence
 import numpy as np
 
 from zero_shot_rl.analysis.anfis_semantic_viz.paths import ANALYZED_SEED, ARTIFACT_ROOT, SENSORS, TASKS, anfis_ckpt
-from zero_shot_rl.analysis.anfis_semantic_viz.rollout import load_rollout
 from zero_shot_rl.analysis.anfis_semantic_viz.rule_meanings import MEANINGS
 from zero_shot_rl.analysis.anfis_semantic_viz.states import rollout_files
 from zero_shot_rl.analysis.anfis_semantic_viz.table import _physical_terms  # pylint: disable=protected-access
 from zero_shot_rl.latent.anfis import load_anfis
+from zero_shot_rl.inference.episodes import load_episode
 
 ANY_SHARE = 0.95
 RARE_SHARE = 0.05
@@ -81,7 +81,7 @@ def then_sentence(row: Dict[str, str], ranges: np.ndarray) -> str:
 def task_markdown(task: str, removed: Dict[str, str]) -> str:
     model, _ = load_anfis(anfis_ckpt(task, ANALYZED_SEED))
     centers, sigmas, _, _, _ = _physical_terms(model)
-    sensors = np.concatenate([load_rollout(p)[0]["sensors"].reshape(-1, len(SENSORS)) for p in rollout_files(task, "zft")])
+    sensors = np.concatenate([load_episode(p)[0]["sensors"].reshape(-1, len(SENSORS)) for p in rollout_files(task, "zft")])
     lo, hi = np.percentile(sensors, 5, axis=0), np.percentile(sensors, 95, axis=0)
     labels = [term_labels(sensors[:, i], centers[i], sigmas[i], model.temperature) for i in range(len(SENSORS))]
     rows = list(csv.DictReader(open(f"{DOCS}/tables/{task}_zft_s{ANALYZED_SEED}.csv")))

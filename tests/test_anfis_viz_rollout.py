@@ -9,12 +9,8 @@ import numpy as np
 import torch
 
 from zero_shot_rl.analysis.anfis_semantic_viz.paths import DOMAIN, FB_CKPT, SENSORS, anfis_ckpt
-from zero_shot_rl.analysis.anfis_semantic_viz.rollout import (
-    latent_manifest,
-    load_rollout,
-    rollout_latent,
-    save_rollout,
-)
+from zero_shot_rl.analysis.anfis_semantic_viz.rollout import latent_manifest, rollout_latent
+from zero_shot_rl.inference.episodes import load_episode, save_episode
 
 TASK = "stand"
 FT_SEED = 1000
@@ -104,8 +100,8 @@ class AnfisVizRolloutTest(unittest.TestCase):
         }
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "rollout.npz"
-            save_rollout(path, self.arrays, manifest)
-            arrays, loaded_manifest = load_rollout(path)
+            save_episode(path, self.arrays, manifest)
+            arrays, loaded_manifest = load_episode(path)
         self.assertEqual(set(arrays), set(self.arrays))
         for key, value in self.arrays.items():
             np.testing.assert_array_equal(arrays[key], value, err_msg=key)

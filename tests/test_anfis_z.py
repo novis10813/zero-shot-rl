@@ -227,8 +227,8 @@ class ANFISZTest(unittest.TestCase):
             self.assertAlmostEqual(res["iqm_by_step"][40000], 600.0)
             self.assertAlmostEqual(res["iqm_by_step"][80000], 500.0)
 
-            best_ckpt = torch.load(out_dir / "models" / "stand_best.pt", map_location="cpu", weights_only=False)
-            final_ckpt = torch.load(out_dir / "models" / "stand_final.pt", map_location="cpu", weights_only=False)
+            best_ckpt = torch.load(out_dir / "models" / "stand_best.pt", map_location="cpu", weights_only=True)
+            final_ckpt = torch.load(out_dir / "models" / "stand_final.pt", map_location="cpu", weights_only=True)
             self.assertAlmostEqual(float(best_ckpt["meta"]["best_iqm"]), 600.0)
             torch.testing.assert_close(best_ckpt["meta"]["z"], z_40k, atol=1e-5, rtol=0)
             torch.testing.assert_close(final_ckpt["meta"]["z"], z_80k, atol=1e-5, rtol=0)

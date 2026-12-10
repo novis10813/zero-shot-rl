@@ -384,7 +384,7 @@ class ANFISTest(unittest.TestCase):
                 torch.testing.assert_close(loaded(x), model(x), atol=1e-6, rtol=0)
 
             # Simulate a legacy checkpoint whose serialized sensor specs lack the 'normalize' key.
-            blob = torch.load(p, map_location="cpu", weights_only=False)
+            blob = torch.load(p, map_location="cpu", weights_only=True)
             for s in blob["config"]["sensors"]:
                 s.pop("normalize", None)
             legacy_p = Path(tmp) / "legacy.pt"
@@ -486,7 +486,7 @@ class ANFISTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             lp = Path(tmp) / "legacy_rule_mode.pt"
             cart.save(lp)
-            blob = torch.load(lp, map_location="cpu", weights_only=False)
+            blob = torch.load(lp, map_location="cpu", weights_only=True)
             blob["config"].pop("rule_mode", None)
             torch.save(blob, lp)
             loaded_cart, _ = load_anfis(lp)

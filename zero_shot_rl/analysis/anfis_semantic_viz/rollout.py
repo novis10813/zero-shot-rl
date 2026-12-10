@@ -8,9 +8,7 @@ output on those sensors, the true reward of s_{t+1}, and a_t.
 from __future__ import annotations
 
 import hashlib
-import json
-from pathlib import Path
-from typing import Any, Dict, Mapping, Sequence, Tuple
+from typing import Any, Dict, Sequence
 
 import numpy as np
 import torch
@@ -67,23 +65,6 @@ def rollout_latent(
         "action": episode.actions.astype(np.float32),
         "env_seeds": np.asarray(seeds, dtype=np.int64),
     }
-
-
-def save_rollout(path: str | Path, arrays: Mapping[str, np.ndarray], manifest: Mapping[str, Any]) -> None:
-    """Write arrays and a JSON manifest to a compressed ``.npz`` file (no pickling)."""
-    if "manifest" in arrays:
-        raise ValueError("'manifest' is reserved for the JSON manifest entry")
-    path = Path(path)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    np.savez_compressed(path, **arrays, manifest=np.array(json.dumps(manifest)))
-
-
-def load_rollout(path: str | Path) -> Tuple[Dict[str, np.ndarray], Dict[str, Any]]:
-    """Inverse of :func:`save_rollout`: returns ``(arrays, manifest)``."""
-    with np.load(path, allow_pickle=False) as data:
-        manifest = json.loads(data["manifest"].item())
-        arrays = {k: data[k] for k in data.files if k != "manifest"}
-    return arrays, manifest
 
 
 def latent_manifest(z: torch.Tensor | np.ndarray, source_key: str) -> Dict[str, Any]:

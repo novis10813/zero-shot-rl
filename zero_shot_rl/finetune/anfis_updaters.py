@@ -448,7 +448,7 @@ def load_latent_checkpoint(
     path: Path, device: torch.device = torch.device("cpu")
 ) -> Tuple[Optional[nn.Module], Dict[str, Any]]:
     """Load either an ANFIS checkpoint or a DirectZLatent checkpoint, returning (module, meta)."""
-    blob = torch.load(Path(path), map_location=device)
+    blob = torch.load(Path(path), map_location=device, weights_only=True)
     if blob.get("param_type") == "z" and "config" not in blob:
         param = DirectZLatent(z_dim=int(blob["z_dim"]), device=device)
         param.load_state_dict(blob["state_dict"])
