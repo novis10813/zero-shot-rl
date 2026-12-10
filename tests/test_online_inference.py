@@ -1,13 +1,13 @@
-"""Component tests for zero_shot_rl.online (OpTI-BFM belief and selectors)."""
+"""Component tests for zero_shot_rl.adapt.optibfm (OpTI-BFM belief and selectors)."""
 
 import unittest
 
 import torch
 
 from zero_shot_rl.finetune.online_inference import parse_rule
-from zero_shot_rl.online.belief import Belief
-from zero_shot_rl.online.fb import FBModel
-from zero_shot_rl.online.selectors import TS, UCB
+from zero_shot_rl.adapt.optibfm.belief import Belief
+from zero_shot_rl.adapt.optibfm.fb import FBModel
+from zero_shot_rl.adapt.optibfm.selectors import TS, UCB
 
 
 def observations(n, steps, d, seed=0):

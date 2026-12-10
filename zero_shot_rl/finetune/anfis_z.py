@@ -54,22 +54,12 @@ from zero_shot_rl.envs.sensors import (
     extract_sensors,
     validate_sensors,
 )
-from zero_shot_rl.finetune.anfis_updaters import (
-    ALGO_TYPES,
-    LOLA_TELEMETRY_FIELDS,
-    TRAIN_FIELDS,
-    ANFISLatent,
-    DirectZLatent,
-    LatentParam,
-    build_updater,
-    evaluate_zs,
-    load_latent_checkpoint,
-    normalize_algo_type,
-    normalize_param_type,
-    unnormalized_w_r,
-)
+from zero_shot_rl.adapt import build_updater
+from zero_shot_rl.adapt.common import ALGO_TYPES, TRAIN_FIELDS, evaluate_zs, normalize_algo_type, normalize_param_type, unnormalized_w_r
+from zero_shot_rl.adapt.latents import ANFISLatent, DirectZLatent, LatentParam, load_latent_checkpoint
+from zero_shot_rl.adapt.lola import LOLA_TELEMETRY_FIELDS
 from zero_shot_rl.latent.anfis import ANFIS, fit_consequent_to_z, parse_sensor_specs, weighted_z
-from zero_shot_rl.online.fb import FBModel
+from zero_shot_rl.adapt.optibfm.fb import FBModel
 from zero_shot_rl.inference.metrics import iqm
 from zero_shot_rl.inference.replay import replay
 from zero_shot_rl.provenance import no_clobber, sha256

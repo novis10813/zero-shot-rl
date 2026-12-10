@@ -21,9 +21,9 @@ import numpy as np
 import torch
 
 from zero_shot_rl.agents.fb.agent import FB
-from zero_shot_rl.finetune.anfis_updaters import load_latent_checkpoint
+from zero_shot_rl.adapt.latents import load_latent_checkpoint
 from zero_shot_rl.finetune.anfis_z import DEFAULT_CONFIG, train_task
-from zero_shot_rl.online.fb import FBModel
+from zero_shot_rl.adapt.optibfm.fb import FBModel
 
 GOLDEN_DIR = Path(__file__).resolve().parent / "golden" / "adapt"
 UPDATE = os.environ.get("GOLDEN_UPDATE") == "1"

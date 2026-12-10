@@ -36,11 +36,8 @@ import torch
 
 from zero_shot_rl.agents.base import load_agent
 from zero_shot_rl.envs.sensors import DOMAIN_TASKS
-from zero_shot_rl.finetune.anfis_updaters import (
-    DirectZLatent,
-    evaluate_zs,
-    load_latent_checkpoint,
-)
+from zero_shot_rl.adapt.common import evaluate_zs
+from zero_shot_rl.adapt.latents import DirectZLatent, load_latent_checkpoint
 from zero_shot_rl.finetune.anfis_z import (
     collect_reference_set,
     iqm,

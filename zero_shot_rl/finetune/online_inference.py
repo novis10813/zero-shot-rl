@@ -7,7 +7,7 @@ of a run start from different states and run i starts from the same states for e
 After each step the run observes the task reward of the new state; the belief of UCB and TS
 carries over between episodes of a run and starts from the prior at the start of a task.
 
---methods lists rules as METHOD[:PARAM][@PERIOD] (zero_shot_rl.online.selectors):
+--methods lists rules as METHOD[:PARAM][@PERIOD] (zero_shot_rl.adapt.optibfm.selectors):
 
     fb          z_r of offline task inference (zero_shot_rl.latent.task_z), fixed
     random      w uniform on the sphere
@@ -16,7 +16,7 @@ carries over between episodes of a run and starts from the prior at the start of
 
 A new w is chosen every PERIOD steps of an episode (default 1, the per-step rule of the
 paper; 1000 is the episodic variant -EP of its section 5.3). phi and psi come from
-zero_shot_rl.online.fb, with Cov_D(B) over the --dataset_transitions training subsample.
+zero_shot_rl.adapt.optibfm.fb, with Cov_D(B) over the --dataset_transitions training subsample.
 
 --out gets one row per rule, run and episode: method, param, period, task, trial, episode,
 return (sum of the task reward) and cos, the cosine between the belief mean and z_r at the
@@ -58,8 +58,8 @@ from zero_shot_rl.agents.fb.agent import FB
 from zero_shot_rl.envs.dynamics import load_dynamics
 from zero_shot_rl.envs.walker import STEPS, make_env
 from zero_shot_rl.latent import task_z
-from zero_shot_rl.online.fb import FBModel
-from zero_shot_rl.online.selectors import TS, UCB, OfflineZ, Random
+from zero_shot_rl.adapt.optibfm.fb import FBModel
+from zero_shot_rl.adapt.optibfm.selectors import TS, UCB, OfflineZ, Random
 from zero_shot_rl.provenance import no_clobber
 
 FIELDS = ["method", "param", "period", "task", "trial", "episode", "return", "cos"]

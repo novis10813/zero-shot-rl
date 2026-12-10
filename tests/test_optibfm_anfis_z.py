@@ -12,15 +12,18 @@ from unittest.mock import patch
 import numpy as np
 import torch
 
-import zero_shot_rl.finetune.anfis_updaters as updaters
+import zero_shot_rl.adapt.candidates as candidates
+import zero_shot_rl.adapt.optibfm.updater as updaters
 import zero_shot_rl.finetune.anfis_z as anfis_z
-import zero_shot_rl.online.fb as online_fb
+import zero_shot_rl.adapt.optibfm.fb as online_fb
 from zero_shot_rl.agents.fb.agent import FB
 from zero_shot_rl.envs.sensors import DOMAIN_TASKS
 from zero_shot_rl.inference.rollout import policy as walker_policy
-from zero_shot_rl.finetune.anfis_updaters import TRAIN_FIELDS, DirectZLatent, build_updater, project_sphere
+from zero_shot_rl.adapt import build_updater
+from zero_shot_rl.adapt.common import TRAIN_FIELDS, project_sphere
+from zero_shot_rl.adapt.latents import DirectZLatent
 from zero_shot_rl.finetune.anfis_z import load_config, main as anfis_z_main, train_task
-from zero_shot_rl.online.fb import FBModel, deterministic_policy
+from zero_shot_rl.adapt.optibfm.fb import FBModel, deterministic_policy
 
 
 GOLDEN_CLI_DIR = Path(__file__).resolve().parent / "golden" / "anfis_z_cli"
@@ -489,11 +492,12 @@ class TestOptiBfmUpdaterAndAnfisZ(unittest.TestCase):
                     patch.object(anfis_z, "_load_cov_observations", return_value=obs_ref),
                     patch.object(anfis_z, "evaluate_zs", return_value=np.ones((1, 20))),
                     patch.object(
-                        updaters,
+                        candidates,
                         "evaluate_zs_with_steps",
                         side_effect=lambda ag, zs, *a, **kw: (np.ones((zs.shape[0], 1)), 5),
                     ),
                     patch.object(updaters, "make_domain_env", side_effect=lambda d, s, dynamics=None: _FakeEnv(obs_dim, s)),
+                    patch.object(candidates, "make_domain_env", side_effect=lambda d, s, dynamics=None: _FakeEnv(obs_dim, s)),
                 ):
                     anfis_z_main()
 

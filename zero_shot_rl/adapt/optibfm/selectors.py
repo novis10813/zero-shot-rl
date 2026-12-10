@@ -1,7 +1,7 @@
 """Rules that choose the task vector w of n runs from the rewards seen so far.
 
 Rupf et al. (arXiv 2510.20264), section 4 and 5. Each rule returns w [n, d]; the policy acts
-at the latent sqrt(d) w / |w| (zero_shot_rl.online.fb). The caller asks for a new w when the
+at the latent sqrt(d) w / |w| (zero_shot_rl.adapt.optibfm.fb). The caller asks for a new w when the
 rule's period starts and passes every transition to `observe`.
 
     OfflineZ fixed w of offline task inference (standard FB)
@@ -16,7 +16,7 @@ UCB uses sigma = 1 and TS lam = 1, as in the paper's experiments (appendix F.1).
 
 import torch
 
-from zero_shot_rl.online.belief import Belief
+from zero_shot_rl.adapt.optibfm.belief import Belief
 
 
 class OfflineZ:

@@ -1,4 +1,4 @@
-"""Component and integration tests for zero_shot_rl.finetune.anfis_updaters and anfis_z algos/params."""
+"""Component and integration tests for zero_shot_rl.adapt and anfis_z algos/params."""
 
 import copy
 import math
@@ -14,27 +14,13 @@ import torch.nn.functional as F
 from zero_shot_rl.agents.fb.agent import FB
 from zero_shot_rl.envs.dynamics import parse_dynamics
 from zero_shot_rl.envs.sensors import make_domain_env
-from zero_shot_rl.finetune.anfis_updaters import (
-    ANFISLatent,
-    CandidateEvaluator,
-    CemUpdater,
-    CmaEsOptimizer,
-    CmaEsUpdater,
-    DirectZLatent,
-    EvalScheduler,
-    PhysicsStateBuffer,
-    TransitionBuffer,
-    cem_sample_candidates,
-    cem_update_step,
-    fb_q_base,
-    load_latent_checkpoint,
-    lola_rloo_advantages,
-    lola_update_step,
-    normalize_algo_type,
-    normalize_param_type,
-    set_env_physics,
-    unnormalized_w_r,
-)
+from zero_shot_rl.adapt.candidates import CandidateEvaluator, PhysicsStateBuffer
+from zero_shot_rl.adapt.cem import CemUpdater, cem_sample_candidates, cem_update_step
+from zero_shot_rl.adapt.cmaes import CmaEsOptimizer, CmaEsUpdater
+from zero_shot_rl.adapt.common import EvalScheduler, fb_q_base, normalize_algo_type, normalize_param_type, set_env_physics, unnormalized_w_r
+from zero_shot_rl.adapt.latents import ANFISLatent, DirectZLatent, load_latent_checkpoint
+from zero_shot_rl.adapt.lola import lola_rloo_advantages, lola_update_step
+from zero_shot_rl.adapt.rela import TransitionBuffer
 from zero_shot_rl.finetune.anfis_z import DEFAULT_CONFIG, train_task, write_table6_csv
 from zero_shot_rl.latent.anfis import ANFIS, weighted_z
 
@@ -673,7 +659,7 @@ class ANFISUpdatersIntegrationTest(unittest.TestCase):
 
 class TestLolaStageAPrereqs(unittest.TestCase):
     def test_lola_param_scope_consequent_freezes_memberships_and_all_updates_both(self):
-        from zero_shot_rl.finetune.anfis_updaters import LOLA_TELEMETRY_FIELDS
+        from zero_shot_rl.adapt.lola import LOLA_TELEMETRY_FIELDS
 
         for scope in ("consequent", "all"):
             torch.manual_seed(7)
@@ -735,7 +721,7 @@ class TestLolaStageAPrereqs(unittest.TestCase):
                 self.assertTrue(memb_changed, "memberships should update under default scope=all")
 
     def test_lola_stage_a_telemetry_keys_and_ranges(self):
-        from zero_shot_rl.finetune.anfis_updaters import LOLA_TELEMETRY_FIELDS
+        from zero_shot_rl.adapt.lola import LOLA_TELEMETRY_FIELDS
 
         for param_kind in ("anfis", "z"):
             torch.manual_seed(13)
@@ -996,10 +982,8 @@ class LolaStageBTest(unittest.TestCase):
         return cfg, model, feats, B, rewards, z_r
 
     def test_t2_whitened_anfis_step0_parity_conditioning_sync_and_roundtrip(self):
-        from zero_shot_rl.finetune.anfis_updaters import (
-            LOLA_TELEMETRY_FIELDS,
-            WhitenedANFISLatent,
-        )
+        from zero_shot_rl.adapt.latents import WhitenedANFISLatent
+        from zero_shot_rl.adapt.lola import LOLA_TELEMETRY_FIELDS
         from zero_shot_rl.latent.anfis import compute_z_dict_svd, fit_consequent_to_z, get_consequent_theta
 
         _, model, feats, B, _, z_r = self._make_full_rank_anfis_problem(z_dim=8, n_samples=96, seed=19)
@@ -1096,7 +1080,7 @@ class LolaStageBTest(unittest.TestCase):
             torch.testing.assert_close(anfis_latent.compute_z(), z_step0, atol=1e-4, rtol=1e-4)
 
     def test_t3_decoupled_ridge_projector_residual_and_frozen_memberships(self):
-        from zero_shot_rl.finetune.anfis_updaters import DecoupledRidgeProjector
+        from zero_shot_rl.adapt.latents import DecoupledRidgeProjector
 
         _, model, feats, B, _, z_r = self._make_full_rank_anfis_problem(z_dim=8, n_samples=96, seed=29)
         anfis_latent = ANFISLatent(model, feats, B)
@@ -1208,7 +1192,8 @@ class LolaStageBTest(unittest.TestCase):
                     self.assertIsInstance(loaded_best, ANFIS)
 
     def test_t3_feeds_projected_theta_into_next_step_mu_z(self):
-        from zero_shot_rl.finetune.anfis_updaters import DirectZLatent, LolaUpdater
+        from zero_shot_rl.adapt.latents import DirectZLatent
+        from zero_shot_rl.adapt.lola import LolaUpdater
 
         agent = _make_tiny_fb(obs_dim=24, act_dim=6, z_dim=12)
         torch.manual_seed(37)

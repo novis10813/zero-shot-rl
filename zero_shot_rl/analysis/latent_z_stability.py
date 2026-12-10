@@ -745,7 +745,7 @@ def _evaluate_pending_latents(
 ) -> None:
     """Evaluate pending latents on ``eval_seeds`` and flush to ``eval_episodes.csv``."""
     import torch
-    from zero_shot_rl.finetune.anfis_updaters import evaluate_zs
+    from zero_shot_rl.adapt.common import evaluate_zs
 
     # Group by task so batches share the same reward_fn.
     by_task: Dict[str, List[Tuple[Tuple[str, str, str, str, str], np.ndarray]]] = {}

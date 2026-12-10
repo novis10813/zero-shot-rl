@@ -48,7 +48,7 @@ from zero_shot_rl.agents.fb.agent import FB
 from zero_shot_rl.envs.dmc_tasks.point_mass_maze import GOALS as POINT_MASS_MAZE_GOALS
 from zero_shot_rl.envs.dynamics import SHIFTED_DOMAINS, load_dynamics
 from zero_shot_rl.envs.sensors import DOMAIN_TASKS
-from zero_shot_rl.finetune.anfis_updaters import evaluate_zs
+from zero_shot_rl.adapt.common import evaluate_zs
 from zero_shot_rl.finetune.anfis_z import collect_reference_set
 from zero_shot_rl.inference.metrics import iqm
 from zero_shot_rl.latent.anfis import weighted_z
