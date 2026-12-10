@@ -14,6 +14,7 @@ code removed in the 2026-12 restructure (other baselines, REINFORCE, `tasks/`) i
 - `uv run python -m zero_shot_rl.eval {checkpoint,bls_z,latents,record_episode,video} ...`
 - `uv run python -m zero_shot_rl.finetune {anfis_z,online_inference} ...` (configs in `configs/adapt/`)
 - Rendering needs `MUJOCO_GL=egl`. Datasets live at `datasets/<domain>/<exploration>/dataset.npz`.
+- W&B logging is off by default; pass `--wandb_logging True` to training to turn it on.
 
 ## Verify
 

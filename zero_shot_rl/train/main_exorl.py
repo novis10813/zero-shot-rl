@@ -23,7 +23,7 @@ parser = ArgumentParser()
 parser.add_argument("algorithm", type=str, choices=["fb", "soft_fb"])
 parser.add_argument("domain_name", type=str)
 parser.add_argument("exploration_algorithm", type=str)
-parser.add_argument("--wandb_logging", type=str, default="True")
+parser.add_argument("--wandb_logging", type=str, default="False")
 parser.add_argument("--seed", type=int, default=42)
 parser.add_argument("--eval_seed", type=int, default=0,
                     help="evaluation episode i runs in an environment seeded with eval_seed + i")
