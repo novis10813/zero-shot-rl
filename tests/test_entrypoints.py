@@ -1,4 +1,3 @@
-"""Tests for unified train/finetune/eval entrypoints and their shell wrappers."""
 
 import os
 import subprocess

@@ -324,8 +324,8 @@ class FB(AbstractAgent):
 
         # diagonal/off diagonal method mentioned here:
         # https://github.com/facebookresearch/controllable_agent/issues/4
-        eye = torch.eye(*M1_next.size(), device=self._device)  # next state = s_{t+1}
-        off_diagonal = ~eye.bool()  # future states =/= s_{t+1}
+        eye = torch.eye(*M1_next.size(), device=self._device)
+        off_diagonal = ~eye.bool()
 
         fb_off_diag_loss = 0.5 * sum(
             (M - discounts * target_M)[off_diagonal].pow(2).mean()

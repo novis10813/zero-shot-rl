@@ -55,7 +55,7 @@ def collect_reference_set(
     probes = {"rewards": rc}
     if extract_feats:
         probes["features"] = lambda physics: extract_sensors(physics, domain, sensor_names or ())
-    next_obs, values = replay(rc._env, batch_physics, batch_actions, probes)  # pylint: disable=protected-access
+    next_obs, values = replay(rc.env, batch_physics, batch_actions, probes)
 
     observations = torch.as_tensor(next_obs, dtype=torch.float32, device=device)
     features = torch.as_tensor(values["features"], dtype=torch.float32, device=device) if extract_feats else None

@@ -16,7 +16,7 @@ from zero_shot_rl.adapt.common import EvalScheduler, fb_q_base, project_sphere
 from zero_shot_rl.adapt.latents import ANFISLatent, DecoupledRidgeProjector, DirectZLatent, LatentParam, WhitenedANFISLatent
 from zero_shot_rl.agents.fb.agent import FB
 from zero_shot_rl.envs.sensors import make_domain_env
-from zero_shot_rl.inference.rollout import policy
+from zero_shot_rl.inference.loop import policy
 from zero_shot_rl.inference.replay import restore_state
 
 
@@ -87,7 +87,6 @@ def lola_update_step(
         log_s = log_std if learn_std else log_std.detach()
         log_s_clamped = log_s.clamp(math.log(min_sigma), math.log(max_sigma))
         var = torch.exp(2.0 * log_s_clamped)
-        # Exact log N(z | mu, diag(sigma^2)) up to additive constant -0.5 * d_z * log(2 pi).
         diff_sq = (z_samples.detach() - mu_z.view(1, 1, -1)) ** 2
         log_prob = -0.5 * (diff_sq / var.view(1, 1, -1) + 2.0 * log_s_clamped.view(1, 1, -1)).sum(dim=-1)
         loss = -(adv * log_prob).mean()
@@ -279,7 +278,6 @@ class LolaUpdater:
                     z_samples = mu_z.view(1, 1, -1) + sigma_vec.view(1, 1, -1) * eps
                     z_sphere = project_sphere(z_samples)
 
-                # Sample m starting states from mixture nu(D_online, d_0) and reset each k-group identically.
                 start_obs: List[np.ndarray] = []
                 for b in range(m):
                     if len(state_buffer) == 0 or float(rng.random()) < init_state_prob:

@@ -62,7 +62,7 @@ class AnfisVizRolloutTest(unittest.TestCase):
 
     def test_step_zero_is_post_step_by_hand(self):
         from zero_shot_rl.envs.sensors import extract_sensors, make_domain_env
-        from zero_shot_rl.inference.rollout import policy
+        from zero_shot_rl.inference.loop import policy
 
         # Same batch shape as rollout_latent: a batch of 1 differs by ~5e-6 in float32 actions.
         envs = [make_domain_env(DOMAIN, seed) for seed in ENV_SEEDS]

@@ -64,7 +64,7 @@ class TestRewardFunctionConstructor(unittest.TestCase):
             dtype=np.float64,
         )
         batch_actions = np.ones((3, 2), dtype=np.float64) * 0.5
-        obs, values = replay(ctor._env, batch_physics, batch_actions, {"rewards": ctor})
+        obs, values = replay(ctor.env, batch_physics, batch_actions, {"rewards": ctor})
 
         self.assertEqual(obs.shape, (3, 3))
         self.assertEqual(values["rewards"].shape, (3, 2))
@@ -78,13 +78,13 @@ class TestRewardFunctionConstructor(unittest.TestCase):
             seed=0,
             device=torch.device("cpu"),
         )
-        ts = ctor._env.reset()
-        physics_state = ctor._env.physics.get_state().copy()
-        action = np.zeros(ctor._env.action_spec().shape, dtype=np.float32)
+        ts = ctor.env.reset()
+        physics_state = ctor.env.physics.get_state().copy()
+        action = np.zeros(ctor.env.action_spec().shape, dtype=np.float32)
         batch_physics = np.stack([physics_state, physics_state], axis=0)
         batch_actions = np.stack([action, action], axis=0)
 
-        obs, values = replay(ctor._env, batch_physics, batch_actions, {"rewards": ctor})
+        obs, values = replay(ctor.env, batch_physics, batch_actions, {"rewards": ctor})
         self.assertEqual(obs.shape, (2, ts.observation["observations"].shape[0]))
         self.assertEqual(values["rewards"].shape, (2, 2))
         self.assertTrue(np.isfinite(values["rewards"]).all())

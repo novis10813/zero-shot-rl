@@ -115,7 +115,6 @@ class AbstractAgent(torch.nn.Module, metaclass=abc.ABCMeta):
         pass
 
 
-# Checkpoints written before agents/ moved into the package store "agents.<...>" class paths.
 _LEGACY_MODULE_PREFIXES = {"agents.": "zero_shot_rl.agents."}
 
 
@@ -560,7 +559,7 @@ class OfflineReplayBuffer(AbstractOfflineReplayBuffer):
             episode: the relabeled episode
         """
 
-        env = reward_constructor._env
+        env = reward_constructor.env
         task_idx = reward_constructor.task_names.index(task)
         episode = deepcopy(episode)
 

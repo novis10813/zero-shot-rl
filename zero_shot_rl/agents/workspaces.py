@@ -12,7 +12,7 @@ from zero_shot_rl.envs.dmc_tasks.point_mass_maze import GOALS as point_mass_maze
 from zero_shot_rl.agents.fb.agent import FB
 from zero_shot_rl.agents.fb.replay_buffer import FBReplayBuffer
 from zero_shot_rl.inference.metrics import iqm
-from zero_shot_rl.inference.rollout import make_envs, rollout
+from zero_shot_rl.inference.loop import make_envs, rollout
 from zero_shot_rl.runs import RunDir
 
 
@@ -36,8 +36,8 @@ class OfflineRLWorkspace:
         self.reward_functions = reward_constructor.reward_functions
         self.eval_seed = eval_seed
         self.dynamics = dynamics
-        self.eval_frequency = eval_frequency  # how frequently to eval
-        self.eval_rollouts = eval_rollouts  # how many rollouts per eval step
+        self.eval_frequency = eval_frequency
+        self.eval_rollouts = eval_rollouts
         self.learning_steps = learning_steps
         self.z_inference_steps = z_inference_steps
         self.observations_z = None
@@ -66,7 +66,6 @@ class OfflineRLWorkspace:
             )
 
         logger.info(f"Training {agent.name}.")
-        # sample set transitions for z inference
         if isinstance(agent, FB):
             if self.domain_name == "point_mass_maze":
                 self.goal_states = {}
@@ -96,9 +95,6 @@ class OfflineRLWorkspace:
                     + ", ".join(f"{k}={v:.3f}" for k, v in eval_metrics.items())
                 )
 
-                # keep the model of every evaluation: reports pick one training step
-                # for all seeds (analysis.table6_aggregate), which is not the best step
-                # of each seed
                 saved_path = agent.save(run_dir.checkpoint(i))
                 run_dir.log(i, {**train_metrics, **eval_metrics})
                 logger.info(f"Model of step {i} saved at {saved_path}.")

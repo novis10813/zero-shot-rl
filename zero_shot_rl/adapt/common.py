@@ -8,7 +8,7 @@ import torch
 import torch.nn.functional as F
 
 from zero_shot_rl.agents.fb.agent import FB
-from zero_shot_rl.inference.rollout import make_envs, rollout
+from zero_shot_rl.inference.loop import make_envs, rollout
 
 
 PARAM_TYPES: Tuple[str, ...] = ("anfis", "z")

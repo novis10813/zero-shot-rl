@@ -12,7 +12,6 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[1]
 PKG = REPO / "zero_shot_rl"
 
-# A package may import only packages of a strictly lower layer (and itself).
 LAYERS = {
     "utils": 0, "provenance": 0,
     "envs": 1, "runs": 1, "cli": 1,
@@ -23,7 +22,6 @@ LAYERS = {
     "train": 6, "eval": 6, "finetune": 6, "analysis": 6,
 }
 
-# Files outside inference/ and envs/ that step or reset environments, and why.
 ENV_LOOP_EXCEPTIONS = {
     "zero_shot_rl/adapt/candidates.py": "lookahead rollouts from stored physics states",
     "zero_shot_rl/adapt/lola.py": "LoLA updates the latent between short rollouts from stored states",
@@ -33,7 +31,6 @@ ENV_LOOP_EXCEPTIONS = {
 }
 ENV_METHODS = {"step", "reset", "render"}
 
-# Only one module may contain these.
 SINGLE_HOME = {
     "trim_mean": ("zero_shot_rl/inference/metrics.py", "use zero_shot_rl.inference.iqm"),
     "ffmpeg": ("zero_shot_rl/inference/video.py", "use zero_shot_rl.inference.write_video"),
@@ -117,8 +114,8 @@ class LayoutTest(unittest.TestCase):
                          "name each zero_shot_rl/analysis/<package> after its docs/<topic> or configs/<topic>")
 
     def test_checker_flags_planted_violations(self):
-        src = "def f(envs):\n    envs[0].step(a)\n    self._env.reset()\n    opt.step()\n"
-        self.assertEqual([c for _, c in env_calls(src, ast.parse(src))], ["envs[0].step", "self._env.reset"])
+        src = "def f(envs):\n    envs[0].step(a)\n    self.env.reset()\n    opt.step()\n"
+        self.assertEqual([c for _, c in env_calls(src, ast.parse(src))], ["envs[0].step", "self.env.reset"])
 
 
 if __name__ == "__main__":

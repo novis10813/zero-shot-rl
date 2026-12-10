@@ -1055,5 +1055,5 @@ def rule_contributions(model: ANFIS, sensors: torch.Tensor, backward: torch.Tens
     """u [R, d_z] with u[k] = mean_i wbar_k(x_i) f_k(x_i) B_i (consequent f_k on standardized input)."""
     _check_scalar_identity(model)
     xn = model.normalize(sensors)
-    wf = model.firing_weights(sensors) * model.consequent(xn).squeeze(-1)  # [N, R]
+    wf = model.firing_weights(sensors) * model.consequent(xn).squeeze(-1)
     return wf.T @ backward / sensors.shape[0]

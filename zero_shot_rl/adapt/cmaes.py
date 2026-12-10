@@ -49,20 +49,17 @@ class CmaEsOptimizer:
             raise ValueError(f"pop_size must be >= 4, got {self.pop_size}")
         self.mu = self.pop_size // 2
 
-        # Positive logarithmic recombination weights (Hansen 2016, Table 1)
         ranks = torch.arange(1, self.mu + 1, device=self.device, dtype=torch.float64)
         raw_w = math.log(self.mu + 0.5) - torch.log(ranks)
         self.weights = raw_w / raw_w.sum()
         self.mu_eff = float((1.0 / (self.weights ** 2).sum()).item())
 
-        # Step-size control (CSA) parameters
         self.c_sigma = (self.mu_eff + 2.0) / (n + self.mu_eff + 5.0)
         self.d_sigma = (
             1.0 + 2.0 * max(0.0, math.sqrt((self.mu_eff - 1.0) / (n + 1.0)) - 1.0) + self.c_sigma
         )
         self.chi_n = math.sqrt(n) * (1.0 - 1.0 / (4.0 * n) + 1.0 / (21.0 * n * n))
 
-        # Covariance adaptation parameters
         self.c_c = (4.0 + self.mu_eff / n) / (n + 4.0 + 2.0 * self.mu_eff / n)
         c1_base = 2.0 / ((n + 1.3) ** 2 + self.mu_eff)
         cmu_base = min(
@@ -70,7 +67,6 @@ class CmaEsOptimizer:
             2.0 * (self.mu_eff - 2.0 + 1.0 / self.mu_eff) / ((n + 2.0) ** 2 + self.mu_eff),
         )
         if self.diagonal:
-            # sep-CMA-ES learning-rate boost (Ros & Hansen 2008)
             boost = (n + 2.0) / 3.0
             self.c_1 = min(1.0, c1_base * boost)
             self.c_mu = min(1.0 - self.c_1, cmu_base * boost)
@@ -126,28 +122,23 @@ class CmaEsOptimizer:
         y_w = (self.weights.unsqueeze(-1) * y_elites).sum(dim=0)
         self.mean = self.mean + self.sigma * y_w
 
-        # Compute C^{-1/2} y_w
         if self.diagonal:
             inv_sqrt_c_yw = y_w / self.D
         else:
             assert self.B is not None
             inv_sqrt_c_yw = self.B @ ((self.B.T @ y_w) / self.D)
 
-        # Evolution path for step-size control
         cs_factor = math.sqrt(self.c_sigma * (2.0 - self.c_sigma) * self.mu_eff)
         self.p_sigma = (1.0 - self.c_sigma) * self.p_sigma + cs_factor * inv_sqrt_c_yw
         p_sigma_norm = float(self.p_sigma.norm().item())
 
-        # Stall indicator h_sigma
         denom = math.sqrt(max(1.0 - (1.0 - self.c_sigma) ** (2 * self.generation), 1e-16))
         h_sigma = 1.0 if (p_sigma_norm / denom) < (1.4 + 2.0 / (self.dim + 1.0)) * self.chi_n else 0.0
 
-        # Evolution path for covariance matrix
         cc_factor = math.sqrt(self.c_c * (2.0 - self.c_c) * self.mu_eff)
         self.p_c = (1.0 - self.c_c) * self.p_c + h_sigma * cc_factor * y_w
         delta_h = (1.0 - h_sigma) * self.c_c * (2.0 - self.c_c)
 
-        # Covariance update
         decay = 1.0 - self.c_1 - self.c_mu + self.c_1 * delta_h
         if self.diagonal:
             c_diag = (
@@ -170,7 +161,6 @@ class CmaEsOptimizer:
             self.C = (eigvecs * eigvals.unsqueeze(0)) @ eigvecs.T
             self.C = 0.5 * (self.C + self.C.T)
 
-        # Step-size update
         exponent = (self.c_sigma / self.d_sigma) * (p_sigma_norm / self.chi_n - 1.0)
         exponent = max(-1.0, min(1.0, exponent))
         self.sigma = float(min(self.max_sigma, max(self.min_sigma, self.sigma * math.exp(exponent))))

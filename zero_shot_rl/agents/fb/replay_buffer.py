@@ -1,4 +1,3 @@
-"""Module defining the replay buffer for the FB agent."""
 from pathlib import Path
 import torch
 from zero_shot_rl.envs.rewards import RewardFunctionConstructor
@@ -9,7 +8,6 @@ from zero_shot_rl.inference.replay import replay
 
 
 class FBReplayBuffer(OfflineReplayBuffer):
-    """Forward backward replay buffer."""
 
     def __init__(
         self,
@@ -56,7 +54,6 @@ class FBReplayBuffer(OfflineReplayBuffer):
 
         assert inference_steps <= len(self.storage["observations"])
 
-        # sample transitions from the replay buffer for processing
         batch_indices = torch.randint(
             0, len(self.storage["observations"]), (inference_steps,)
         )
@@ -65,7 +62,7 @@ class FBReplayBuffer(OfflineReplayBuffer):
         batch_actions = self.storage["actions"][batch_indices].detach().cpu().numpy()
 
         rc = self.reward_constructor
-        observations, values = replay(rc._env, batch_physics, batch_actions, {"rewards": rc})
+        observations, values = replay(rc.env, batch_physics, batch_actions, {"rewards": rc})
         z_inf_observations = torch.tensor(observations, dtype=torch.float32, device=rc.device)
         rewards = torch.tensor(values["rewards"], dtype=torch.float32, device=rc.device)
         z_inf_rewards = {task: rewards[:, i].unsqueeze(-1) for i, task in enumerate(rc.task_names)}

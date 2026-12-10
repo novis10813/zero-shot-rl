@@ -6,7 +6,7 @@ import torch
 
 from zero_shot_rl.analysis.anfis_semantic_viz.linguistic import rule_sentence, term_labels, term_weights
 from zero_shot_rl.analysis.anfis_semantic_viz.paths import ANALYZED_SEED, TASKS, anfis_ckpt
-from zero_shot_rl.analysis.anfis_semantic_viz.table import _physical_terms
+from zero_shot_rl.analysis.anfis_semantic_viz.table import physical_terms
 from zero_shot_rl.latent.anfis import load_anfis
 
 
@@ -14,7 +14,7 @@ class TestLinguistic(unittest.TestCase):
     @unittest.skipUnless(anfis_ckpt(TASKS[0], ANALYZED_SEED).exists(), "T6.5 checkpoint missing")
     def test_rule_strength_is_product_of_term_weights(self):
         model, _ = load_anfis(anfis_ckpt("walk", ANALYZED_SEED))
-        centers, sigmas, _, mean, std = _physical_terms(model)
+        centers, sigmas, _, mean, std = physical_terms(model)
         x = mean + std * np.random.default_rng(0).normal(size=(500, 4))
         with torch.no_grad():
             w = model.firing_weights(torch.as_tensor(x, dtype=torch.float32)).double().numpy()

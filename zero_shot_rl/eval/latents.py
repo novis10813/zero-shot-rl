@@ -32,7 +32,7 @@ from zero_shot_rl.agents.base import load_agent
 from zero_shot_rl.agents.fb.agent import FB
 from zero_shot_rl.agents.fb.replay_buffer import FBReplayBuffer
 from zero_shot_rl.envs.rewards import RewardFunctionConstructor
-from zero_shot_rl.inference.rollout import make_envs, policy, rollout
+from zero_shot_rl.inference.loop import make_envs, policy, rollout
 from zero_shot_rl.inference.video import render, write_video
 
 DISCOUNT = 0.98  # agents/fb/config.yaml
@@ -71,7 +71,6 @@ def evaluate_row(row):
     sats = (np.abs(episode.actions) > 0.99).mean(2)
     probe_steps = list(range(0, episode.actions.shape[1], args.knn_every))
 
-    # probes: [episodes, steps, dim] -> [episodes * steps, dim]
     s = torch.as_tensor(episode.observations.reshape(-1, episode.observations.shape[2]), dtype=torch.float32)
     a = torch.as_tensor(episode.actions[:, probe_steps].reshape(-1, episode.actions.shape[2]))
     query = (torch.cat([s, a], 1) - G["sa_mean"]) / G["sa_std"]

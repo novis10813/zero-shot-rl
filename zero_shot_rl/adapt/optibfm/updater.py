@@ -94,7 +94,6 @@ class OptiBfmUpdater:
             )
 
         if init_mode == "z_r":
-            # Map offline z_r (on sqrt(d)-sphere) to unit-norm prior mean in w-space: E[r(s)B(s)] direction.
             mu_0 = F.normalize(z_r.detach().double(), dim=-1, eps=1e-8)
             selector.belief.eta.copy_(lam * mu_0.unsqueeze(0).to(selector.belief.eta))
 

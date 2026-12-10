@@ -1,24 +1,18 @@
-"""Module for constructing reward functions."""
 import importlib
 import torch
 from typing import List
 import zero_shot_rl.envs.dmc_tasks as cdmc
 from zero_shot_rl.utils import set_seed_everywhere
 
-# NOTE: These default tasks aren't actually used;
-# we just need to specify one to get the env to load
-DEFAULT_TASKS = {
+# dm_control builds an environment for one task; rewards come from reward_functions instead.
+PLACEHOLDER_TASK = {
     "walker": "flip",
     "point_mass_maze": "reach_bottom_left",
-    "cheetah": "run_backward",
     "quadruped": "jump",
 }
 
 
 class RewardFunctionConstructor:
-    """
-    Given a domain and tasks, constructs a set of reward functions.
-    """
 
     def __init__(
         self,
@@ -30,9 +24,9 @@ class RewardFunctionConstructor:
     ):
         if hardcode_seed is not None:
             set_seed_everywhere(hardcode_seed)
-        self._env = cdmc.make(
+        self.env = cdmc.make(
             domain=domain_name,
-            task=DEFAULT_TASKS[domain_name],
+            task=PLACEHOLDER_TASK[domain_name],
             environment_kwargs={"flat_observation": True},
             task_kwargs={"random": seed},
         )

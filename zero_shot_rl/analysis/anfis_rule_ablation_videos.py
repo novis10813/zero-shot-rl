@@ -39,10 +39,10 @@ from zero_shot_rl.analysis.anfis_semantic_viz.paths import (
     TASKS,
     anfis_ckpt,
 )
-from zero_shot_rl.analysis.anfis_semantic_viz.table import _physical_terms  # pylint: disable=protected-access
+from zero_shot_rl.analysis.anfis_semantic_viz.table import physical_terms
 from zero_shot_rl.latent.anfis import rule_contributions
 from zero_shot_rl.latent.geometry import angle_deg, latent_from_sum
-from zero_shot_rl.inference.rollout import make_envs, rollout
+from zero_shot_rl.inference.loop import make_envs, rollout
 from zero_shot_rl.inference.video import write_video
 from zero_shot_rl.data.reference import collect_reference_set
 from zero_shot_rl.latent.anfis import load_anfis, weighted_z
@@ -74,7 +74,7 @@ def reference_set(agent, cache: Path):
 
 
 def rank_tuple(model, k: int) -> str:
-    _, _, ranks, _, _ = _physical_terms(model)
+    _, _, ranks, _, _ = physical_terms(model)
     idx = model.rule_indices[k].tolist()
     return "-".join(str(int(ranks[i][t])) for i, t in enumerate(idx))
 

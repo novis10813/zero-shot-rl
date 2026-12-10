@@ -21,7 +21,7 @@ from pathlib import Path
 
 
 from zero_shot_rl.inference.episodes import save_episode
-from zero_shot_rl.inference.rollout import make_envs, rollout
+from zero_shot_rl.inference.loop import make_envs, rollout
 from zero_shot_rl.inference.video import write_video
 from zero_shot_rl.latent import task_z
 from zero_shot_rl.latent.task_z import TASKS

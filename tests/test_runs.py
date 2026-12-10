@@ -1,4 +1,3 @@
-"""Contract of RunDir: run.json provenance, metrics.jsonl and checkpoint paths."""
 
 import json
 import tempfile

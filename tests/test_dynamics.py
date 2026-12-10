@@ -1,4 +1,3 @@
-"""Dynamics config of zero_shot_rl.envs.dynamics: defaults, resets, events and validation."""
 
 import unittest
 

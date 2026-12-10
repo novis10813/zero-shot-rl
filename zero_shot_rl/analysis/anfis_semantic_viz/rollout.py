@@ -14,7 +14,7 @@ import numpy as np
 import torch
 
 from zero_shot_rl.envs.sensors import extract_sensors
-from zero_shot_rl.inference.rollout import make_envs, rollout
+from zero_shot_rl.inference.loop import make_envs, rollout
 from zero_shot_rl.latent.anfis import ANFIS
 
 SOURCE_KEYS = ("meta.z_r", "meta.z")
@@ -50,7 +50,7 @@ def rollout_latent(
     finally:
         for env in envs:
             env.close()
-    sensors = episode.probes["sensors"]  # [E, T, n_sensors]
+    sensors = episode.probes["sensors"]
     t = sensors.shape[1]
     flat = torch.as_tensor(sensors.reshape(e * t, -1), dtype=torch.float32)
     with torch.no_grad():

@@ -1,4 +1,3 @@
-"""Component tests for zero_shot_rl.adapt.optibfm (OpTI-BFM belief and selectors)."""
 
 import unittest
 

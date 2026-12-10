@@ -15,7 +15,7 @@ from zero_shot_rl.adapt.common import EvalScheduler, fb_q_base
 from zero_shot_rl.adapt.latents import LatentParam
 from zero_shot_rl.agents.fb.agent import FB
 from zero_shot_rl.envs.sensors import make_domain_env
-from zero_shot_rl.inference.rollout import policy
+from zero_shot_rl.inference.loop import policy
 
 
 class TransitionBuffer:
@@ -210,7 +210,6 @@ class RelaUpdater:
         )
         scheduler.trigger_due(0)
 
-        # Freeze FB parameters during ReLA so gradients pass through actor & F into latent_param only.
         fb_grad_flags = [(p, p.requires_grad) for p in agent.parameters()]
         for p, _ in fb_grad_flags:
             p.requires_grad_(False)
@@ -261,7 +260,6 @@ class RelaUpdater:
                     obs = next_obs
 
                 if env_step >= warmup_steps and len(buffer) >= batch_size:
-                    # Fuse frozen-FB target evaluations across consecutive UTD steps sharing the same z_curr.
                     remaining = utd
                     while remaining > 0:
                         if env_step >= actor_warmup_steps:
@@ -298,7 +296,6 @@ class RelaUpdater:
                             a_next_b = a_next_c[lo:hi]
                             last_s_b = s_b
 
-                            # 1. TD3 critic update on Q_base(s, a) + Q_res(s, a)
                             with torch.no_grad():
                                 tq1, tq2 = target_critic(sn_b, a_next_b)
                                 tq_res = torch.minimum(tq1, tq2)
@@ -327,7 +324,6 @@ class RelaUpdater:
                             critic_loss_count += 1
                             critic_updates += 1
 
-                        # 2. Latent actor update through frozen FB actor & Q_base + Q_res
                         if env_step >= actor_warmup_steps and critic_updates % actor_update_freq == 0:
                             for p in critic_params:
                                 p.requires_grad_(False)

@@ -1,4 +1,3 @@
-"""Component tests for zero_shot_rl.finetune.anfis_z and zero_shot_rl.envs.sensors."""
 
 import math
 import subprocess
@@ -56,7 +55,6 @@ class ANFISZTest(unittest.TestCase):
                 f"{anfis_path} sensor keys mismatch SENSOR_REGISTRY[{domain!r}]",
             )
 
-            # Pairing global ANFIS config with a LoLA experiment config resolves domain tasks & sensors.
             cfg = load_config(str(exp_cfg_path), anfis_config=str(anfis_path))
             self.assertEqual(cfg["anfis"]["domain"], domain)
             self.assertEqual(cfg["eval"]["tasks"], list(DOMAIN_TASKS[domain]))

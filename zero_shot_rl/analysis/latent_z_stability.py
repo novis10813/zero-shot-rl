@@ -710,7 +710,7 @@ def _sample_reference_subset_from_pool(
     gen = torch.Generator().manual_seed(int(ref_seed))
     idx = torch.randint(0, n_total, (int(z_inference_steps),), generator=gen).numpy()
 
-    next_obs, values = replay(rc._env, physics[idx], actions[idx], {"rewards": rc})  # pylint: disable=protected-access
+    next_obs, values = replay(rc.env, physics[idx], actions[idx], {"rewards": rc})
     obs_arr = next_obs.astype(np.float32)
     rew_arr = values["rewards"].astype(np.float32)
     rewards = {task: rew_arr[:, i : i + 1].copy() for i, task in enumerate(tasks)}

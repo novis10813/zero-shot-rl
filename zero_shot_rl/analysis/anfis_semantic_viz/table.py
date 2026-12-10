@@ -33,7 +33,7 @@ class RuleTable:
     checks: Dict[str, Any]
 
 
-def _physical_terms(model: ANFIS):
+def physical_terms(model: ANFIS):
     """Per sensor: term centers and sigmas in physical units and the rank of each stored term index."""
     if bool(model._symlog_mask.any()):  # pylint: disable=protected-access
         raise ValueError("symlog inputs are not supported by the physical-unit conversion")
@@ -86,7 +86,7 @@ def _mean_slopes(model: ANFIS, sensors: torch.Tensor) -> np.ndarray:
 
 def table_prediction(model: ANFIS, sensors: np.ndarray) -> np.ndarray:
     """sum_k wbar_k * (slope_k . x + intercept_k) from the physical coefficients, float64."""
-    _, _, _, mean, std = _physical_terms(model)
+    _, _, _, mean, std = physical_terms(model)
     slope, intercept = _then_coefficients(model, mean, std)
     with torch.no_grad():
         w = model.firing_weights(torch.as_tensor(sensors, dtype=torch.float32)).double().numpy()
@@ -96,7 +96,7 @@ def table_prediction(model: ANFIS, sensors: np.ndarray) -> np.ndarray:
 
 def build_rule_table(model: ANFIS, states: StateSet, task: str, kind: str, seed: int, executed_z: torch.Tensor) -> RuleTable:
     model = model.eval()
-    centers, sigmas, ranks, mean, std = _physical_terms(model)
+    centers, sigmas, ranks, mean, std = physical_terms(model)
     slope, intercept = _then_coefficients(model, mean, std)
     sens = torch.as_tensor(states.sensors, dtype=torch.float32)
     back = torch.as_tensor(states.backward, dtype=torch.float32)

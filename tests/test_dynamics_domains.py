@@ -1,4 +1,3 @@
-"""Shifted dynamics of zero_shot_rl.envs.dynamics for quadruped and point_mass_maze."""
 
 import unittest
 

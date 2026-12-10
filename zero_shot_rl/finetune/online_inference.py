@@ -56,7 +56,7 @@ import torch
 from zero_shot_rl.agents.base import load_agent
 from zero_shot_rl.agents.fb.agent import FB
 from zero_shot_rl.envs.dynamics import load_dynamics
-from zero_shot_rl.envs.walker import STEPS, make_env
+from zero_shot_rl.envs.walker import EPISODE_STEPS, make_env
 from zero_shot_rl.latent import task_z
 from zero_shot_rl.adapt.optibfm.fb import FBModel
 from zero_shot_rl.adapt.optibfm.selectors import TS, UCB, OfflineZ, Random
@@ -99,7 +99,7 @@ def run_task(args, rule, model, task, task_index, w_r, reward_fn, device):
     method, param, period = rule
     selector = make_selector(args, rule, model, w_r, generator, device)
     envs = [make_env(i, args.dynamics) for i in range(n)]
-    snapshots = [s for s in args.snapshots if s <= args.episodes * STEPS]
+    snapshots = [s for s in args.snapshots if s <= args.episodes * EPISODE_STEPS]
     horizon = max(snapshots, default=0)
     phis = torch.zeros(n, horizon, model.d, dtype=torch.float64)
     rewards = torch.zeros(n, horizon, dtype=torch.float64)
@@ -108,13 +108,13 @@ def run_task(args, rule, model, task, task_index, w_r, reward_fn, device):
     predictions = {"belief": np.zeros((n, args.episodes, model.d)),
                    "pred": np.zeros((n, args.episodes, len(PREDICTION_STEPS), 2)),
                    "actual": np.zeros((n, args.episodes, len(PREDICTION_STEPS)))}
-    discounts = args.discount ** np.arange(STEPS)
+    discounts = args.discount ** np.arange(EPISODE_STEPS)
     rows, step = [], 0
     for episode in range(args.episodes):
         obs = np.stack([env.reset().observation["observations"] for env in envs])
         returns = np.zeros(n)
-        episode_rewards = np.zeros((n, STEPS))
-        for t in range(STEPS):
+        episode_rewards = np.zeros((n, EPISODE_STEPS))
+        for t in range(EPISODE_STEPS):
             s = torch.as_tensor(obs, dtype=torch.float32, device=device)
             if t % period == 0:
                 w = selector.choose(s).to(device)
@@ -142,7 +142,7 @@ def run_task(args, rule, model, task, task_index, w_r, reward_fn, device):
         if log:
             for k, t in enumerate(PREDICTION_STEPS):
                 predictions["actual"][:, episode, k] = (
-                    episode_rewards[:, t:] * discounts[: STEPS - t]).sum(1)
+                    episode_rewards[:, t:] * discounts[: EPISODE_STEPS - t]).sum(1)
             predictions["belief"][:, episode] = selector.belief.mean.cpu().numpy()
         if hasattr(selector, "belief"):
             mean = selector.belief.mean.cpu()

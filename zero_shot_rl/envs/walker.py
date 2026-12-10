@@ -1,10 +1,9 @@
-"""Walker environment factory."""
 
 
 import zero_shot_rl.envs.dmc_tasks as cdmc
 from zero_shot_rl.envs.dynamics import make_shifted_env
 
-STEPS = 1000  # episode length
+EPISODE_STEPS = 1000
 
 
 def make_env(seed, dynamics=None):

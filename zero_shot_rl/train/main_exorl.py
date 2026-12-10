@@ -91,8 +91,8 @@ reward_constructor = RewardFunctionConstructor(
     device=config["device"],
 )
 
-observation_length = reward_constructor._env.observation_spec()["observations"].shape[0]
-action_length = reward_constructor._env.action_spec().shape[0]
+observation_length = reward_constructor.env.observation_spec()["observations"].shape[0]
+action_length = reward_constructor.env.action_spec().shape[0]
 
 if config["algorithm"] == "fb":
 

@@ -325,7 +325,7 @@ class TestSoftFB(unittest.TestCase):
             shape=(6,), minimum=np.full(6, -1.0), maximum=np.full(6, 1.0)
         )
         mock_rc = MagicMock()
-        mock_rc._env = mock_env
+        mock_rc.env = mock_env
 
         for algo, expected_cls in [("fb", FB), ("soft_fb", SoftFB)]:
             argv = [

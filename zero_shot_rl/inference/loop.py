@@ -136,7 +136,7 @@ def rollout(
     return Episode(
         actions=np.stack(log["actions"], 1),
         rewards=rewards,
-        returns=rewards.cumsum(1)[:, -1] if rewards is not None else None,  # sequential sum
+        returns=rewards.cumsum(1)[:, -1] if rewards is not None else None,
         probes={name: np.stack(v, 1) for name, v in probe_log.items()},
         observations=stacked("observations"),
         physics=stacked("physics"),

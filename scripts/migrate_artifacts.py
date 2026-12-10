@@ -24,8 +24,6 @@ from zero_shot_rl.runs import RUN_FILE
 
 ROOT = Path("artifacts")
 DOMAINS = {24: "walker", 78: "quadruped", 4: "point_mass_maze"}
-# Each FB training run to keep: (source directory, name). Steps are the checkpoint file names.
-# FB runs of experiments before T4.1.3.1 (T01, T04, T3.2.1) are deleted with their directories.
 RUNS = [
     ("T4.1.3.1-residual-soft-q/zero-shot-rl-296/local-run-Y-11-12-09-01-22", "T4.1.3.1-zsrl-296"),
     ("T4.1.3.1-residual-soft-q/zero-shot-rl-297/local-run-Y-11-12-09-01-26", "T4.1.3.1-zsrl-297"),
@@ -36,7 +34,6 @@ RUNS = [
 ]
 RUNS += [(str(p.relative_to(ROOT)), f"T6.5-zsrl-{p.parent.name.split('-')[-1].split('_')[0]}")
          for p in sorted((ROOT / "T6.5-more-env").glob("zero-shot-rl-1[56][0-9]_idlab1/local-run-*"))]
-# Copies of a checkpoint that also lives in a migrated run: old path -> the run copy.
 DUPLICATES = {
     "T4.1.3.1-residual-soft-q/zero-shot-rl-297/660000.pt":
         "T4.1.3.1-residual-soft-q/zero-shot-rl-297/local-run-Y-11-12-09-01-26/660000.pt",

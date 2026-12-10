@@ -7,7 +7,7 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from zero_shot_rl.inference.rollout import make_envs, rollout
+from zero_shot_rl.inference.loop import make_envs, rollout
 from zero_shot_rl.provenance import no_clobber
 
 FPS = 30

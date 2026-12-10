@@ -6,7 +6,7 @@ import numpy as np
 import torch
 
 from zero_shot_rl.inference.metrics import iqm
-from zero_shot_rl.inference.rollout import make_envs, rollout
+from zero_shot_rl.inference.loop import make_envs, rollout
 
 
 class _Actor:
@@ -30,7 +30,7 @@ class RolloutTest(unittest.TestCase):
         self.assertEqual(ep.rewards.shape, (2, 10))
         np.testing.assert_allclose(ep.returns, ep.rewards.sum(1))
         self.assertEqual(ep.probes["upright"].shape, (2, 10))
-        self.assertEqual(ep.observations.shape, (2, 3, 24))  # steps 0, 4, 8
+        self.assertEqual(ep.observations.shape, (2, 3, 24))
         self.assertEqual(ep.next_observations.shape, (2, 10, 24))
         np.testing.assert_array_equal(ep.observations[:, 1], ep.next_observations[:, 3])
         self.assertEqual(ep.physics.shape[:2], (2, 3))

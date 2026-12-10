@@ -90,7 +90,7 @@ class ANFISLatent(LatentParam):
     def compute_z(self) -> torch.Tensor:
         return weighted_z(self.model(self.features), self.backward_repr)
 
-    def parameters(self, recurse: bool = True):  # type: ignore[override]
+    def parameters(self, recurse: bool = True):
         return self.model.parameters(recurse=recurse)
 
     def param_tensors(self, scope: str = "all") -> List[nn.Parameter]:
@@ -194,7 +194,7 @@ class WhitenedANFISLatent(LatentParam):
     def post_step(self) -> None:
         set_consequent_theta(self.anfis_latent.model, self.realized_theta())
 
-    def parameters(self, recurse: bool = True):  # type: ignore[override]
+    def parameters(self, recurse: bool = True):
         return iter([self.tilde_theta])
 
     def param_tensors(self, scope: str = "all") -> List[nn.Parameter]:

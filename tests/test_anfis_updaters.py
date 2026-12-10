@@ -1,4 +1,3 @@
-"""Component and integration tests for zero_shot_rl.adapt and anfis_z algos/params."""
 
 import copy
 import math
@@ -132,7 +131,6 @@ class ANFISUpdatersUnitTest(unittest.TestCase):
             B = agent.FB.backward_representation(obs)
         z_r = weighted_z(rewards, B)
         w_r = unnormalized_w_r(rewards, B)
-        # |E[r B(s)]| / sqrt(d): the reward scale FB.infer_z normalises away
         scale = ((rewards.T @ B / len(rewards)).norm() / math.sqrt(B.shape[1])).item()
         torch.testing.assert_close(w_r, scale * z_r, atol=1e-5, rtol=1e-4)
 

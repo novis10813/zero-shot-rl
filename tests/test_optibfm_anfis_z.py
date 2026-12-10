@@ -18,7 +18,7 @@ import zero_shot_rl.finetune.anfis_z as anfis_z
 import zero_shot_rl.adapt.optibfm.fb as online_fb
 from zero_shot_rl.agents.fb.agent import FB
 from zero_shot_rl.envs.sensors import DOMAIN_TASKS
-from zero_shot_rl.inference.rollout import policy as walker_policy
+from zero_shot_rl.inference.loop import policy as walker_policy
 from zero_shot_rl.adapt import build_updater
 from zero_shot_rl.adapt.common import TRAIN_FIELDS, project_sphere
 from zero_shot_rl.adapt.latents import DirectZLatent
@@ -520,8 +520,6 @@ class TestOptiBfmUpdaterAndAnfisZ(unittest.TestCase):
             self.assertTrue((out_opti / "models" / "stand_final.pt").exists())
             self.assertTrue((out_opti / "models" / "stand_best.pt").exists())
 
-            # Compare the csv outputs of both algorithms with the goldens of tests/golden/anfis_z_cli
-            # (written at the commit before the adaptation code was restructured).
             for algo_name, out_dir in (("optibfm", out_opti), ("cmaes", out_cma1)):
                 for csv_name in ("table6.csv", "baseline_table6.csv", "train.csv", "eval_episodes.csv"):
                     golden = GOLDEN_CLI_DIR / algo_name / csv_name

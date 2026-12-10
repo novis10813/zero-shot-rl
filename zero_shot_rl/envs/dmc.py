@@ -36,14 +36,14 @@ class ExtendedTimeStep(NamedTuple):
 
 class ActionRepeatWrapper(dm_env.Environment):
     def __init__(self, env, num_repeats):
-        self._env = env
+        self.env = env
         self._num_repeats = num_repeats
 
     def step(self, action):
         reward = 0.0
         discount = 1.0
         for i in range(self._num_repeats):
-            time_step = self._env.step(action)
+            time_step = self.env.step(action)
             reward += time_step.reward * discount
             discount *= time_step.discount
             if time_step.last():
@@ -52,21 +52,21 @@ class ActionRepeatWrapper(dm_env.Environment):
         return time_step._replace(reward=reward, discount=discount)
 
     def observation_spec(self):
-        return self._env.observation_spec()
+        return self.env.observation_spec()
 
     def action_spec(self):
-        return self._env.action_spec()
+        return self.env.action_spec()
 
     def reset(self):
-        return self._env.reset()
+        return self.env.reset()
 
     def __getattr__(self, name):
-        return getattr(self._env, name)
+        return getattr(self.env, name)
 
 
 class FrameStackWrapper(dm_env.Environment):
     def __init__(self, env, num_frames, pixels_key="pixels"):
-        self._env = env
+        self.env = env
         self._num_frames = num_frames
         self._frames = deque([], maxlen=num_frames)
         self._pixels_key = pixels_key
@@ -101,14 +101,14 @@ class FrameStackWrapper(dm_env.Environment):
         return pixels.transpose(2, 0, 1).copy()
 
     def reset(self):
-        time_step = self._env.reset()
+        time_step = self.env.reset()
         pixels = self._extract_pixels(time_step)
         for _ in range(self._num_frames):
             self._frames.append(pixels)
         return self._transform_observation(time_step)
 
     def step(self, action):
-        time_step = self._env.step(action)
+        time_step = self.env.step(action)
         pixels = self._extract_pixels(time_step)
         self._frames.append(pixels)
         return self._transform_observation(time_step)
@@ -117,15 +117,15 @@ class FrameStackWrapper(dm_env.Environment):
         return self._obs_spec
 
     def action_spec(self):
-        return self._env.action_spec()
+        return self.env.action_spec()
 
     def __getattr__(self, name):
-        return getattr(self._env, name)
+        return getattr(self.env, name)
 
 
 class ActionDTypeWrapper(dm_env.Environment):
     def __init__(self, env, dtype):
-        self._env = env
+        self.env = env
         wrapped_action_spec = env.action_spec()
         self._action_spec = specs.BoundedArray(
             wrapped_action_spec.shape,
@@ -136,25 +136,25 @@ class ActionDTypeWrapper(dm_env.Environment):
         )
 
     def step(self, action):
-        action = action.astype(self._env.action_spec().dtype)
-        return self._env.step(action)
+        action = action.astype(self.env.action_spec().dtype)
+        return self.env.step(action)
 
     def observation_spec(self):
-        return self._env.observation_spec()
+        return self.env.observation_spec()
 
     def action_spec(self):
         return self._action_spec
 
     def reset(self):
-        return self._env.reset()
+        return self.env.reset()
 
     def __getattr__(self, name):
-        return getattr(self._env, name)
+        return getattr(self.env, name)
 
 
 class ObservationDTypeWrapper(dm_env.Environment):
     def __init__(self, env, dtype):
-        self._env = env
+        self.env = env
         self._dtype = dtype
         wrapped_obs_spec = env.observation_spec()["observations"]
         self._obs_spec = specs.Array(wrapped_obs_spec.shape, dtype, "observation")
@@ -165,37 +165,37 @@ class ObservationDTypeWrapper(dm_env.Environment):
         return time_step
 
     def reset(self):
-        time_step = self._env.reset()
+        time_step = self.env.reset()
         return self._transform_observation(time_step)
 
     def step(self, action):
-        time_step = self._env.step(action)
+        time_step = self.env.step(action)
         return self._transform_observation(time_step)
 
     def observation_spec(self):
         return self._obs_spec
 
     def action_spec(self):
-        return self._env.action_spec()
+        return self.env.action_spec()
 
     def __getattr__(self, name):
-        return getattr(self._env, name)
+        return getattr(self.env, name)
 
 
 class ExtendedTimeStepWrapper(dm_env.Environment):
     def __init__(self, env):
-        self._env = env
+        self.env = env
         physics = env.physics.state()
         self._physics_spec = specs.Array(
             physics.shape, dtype=physics.dtype, name="physics"
         )
 
     def reset(self):
-        time_step = self._env.reset()
+        time_step = self.env.reset()
         return self._augment_time_step(time_step)
 
     def step(self, action):
-        time_step = self._env.step(action)
+        time_step = self.env.step(action)
         return self._augment_time_step(time_step, action)
 
     def _augment_time_step(self, time_step, action=None):
@@ -214,17 +214,17 @@ class ExtendedTimeStepWrapper(dm_env.Environment):
             action=action,
             reward=default_on_none(time_step.reward, 0.0),
             discount=default_on_none(time_step.discount, 1.0),
-            physics=self._env.physics.state(),
+            physics=self.env.physics.state(),
         )
 
     def observation_spec(self):
-        return self._env.observation_spec()
+        return self.env.observation_spec()
 
     def action_spec(self):
-        return self._env.action_spec()
+        return self.env.action_spec()
 
     def reward_spec(self):
-        spec = self._env.reward_spec()
+        spec = self.env.reward_spec()
         if hasattr(self._task, "get_reward_spec"):
             task_spec = self._task.get_reward_spec()
             if task_spec is not None:
@@ -237,7 +237,7 @@ class ExtendedTimeStepWrapper(dm_env.Environment):
         return self._physics_spec
 
     def discount_spec(self):
-        spec = self._env.discount_spec()
+        spec = self.env.discount_spec()
         if hasattr(self._task, "get_discount_spec"):
             task_spec = self._task.get_discount_spec()
             if task_spec is not None:
@@ -247,7 +247,7 @@ class ExtendedTimeStepWrapper(dm_env.Environment):
         return spec
 
     def __getattr__(self, name):
-        return getattr(self._env, name)
+        return getattr(self.env, name)
 
 
 def _make_dmc(obs_type, domain, task, frame_stack, action_repeat, seed):
