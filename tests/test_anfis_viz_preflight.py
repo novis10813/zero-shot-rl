@@ -48,7 +48,7 @@ class TestRndGuard(unittest.TestCase):
 
     def test_planted_references_are_flagged(self):
         cases = {
-            "import": "from zero_shot_rl.finetune.anfis_z import collect_reference_set\n",
+            "import": "from zero_shot_rl.data.reference import collect_reference_set\n",
             "call": "x = FBReplayBuffer(10)\n",
             "keyword": "f(dataset_path=x)\n",
         }

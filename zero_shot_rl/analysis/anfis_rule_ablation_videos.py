@@ -43,7 +43,7 @@ from zero_shot_rl.analysis.anfis_semantic_viz.table import _physical_terms  # py
 from zero_shot_rl.analysis.anfis_semantic_viz.zspace import angle_deg, latent_from_sum, rule_contributions
 from zero_shot_rl.inference.rollout import make_envs, rollout
 from zero_shot_rl.inference.video import write_video
-from zero_shot_rl.finetune.anfis_z import collect_reference_set
+from zero_shot_rl.data.reference import collect_reference_set
 from zero_shot_rl.latent.anfis import load_anfis, weighted_z
 
 RND_DATASET = Path("/mnt/train-data-1-hdd/sam/zero-shot-rl/datasets/walker/rnd/dataset.npz")

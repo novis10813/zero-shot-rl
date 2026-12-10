@@ -39,7 +39,6 @@ from argparse import ArgumentParser
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
 
-import numpy as np
 import torch
 import torch.nn.functional as F
 import yaml
@@ -51,33 +50,18 @@ from zero_shot_rl.envs.rewards import RewardFunctionConstructor
 from zero_shot_rl.envs.dynamics import SHIFTED_DOMAINS, load_dynamics
 from zero_shot_rl.envs.sensors import (
     DOMAIN_TASKS,
-    extract_sensors,
-    validate_sensors,
 )
 from zero_shot_rl.adapt import build_updater
 from zero_shot_rl.adapt.common import ALGO_TYPES, TRAIN_FIELDS, evaluate_zs, normalize_algo_type, normalize_param_type, unnormalized_w_r
 from zero_shot_rl.adapt.latents import ANFISLatent, DirectZLatent, LatentParam, load_latent_checkpoint
 from zero_shot_rl.adapt.lola import LOLA_TELEMETRY_FIELDS
-from zero_shot_rl.latent.anfis import ANFIS, fit_consequent_to_z, parse_sensor_specs, weighted_z
+from zero_shot_rl.latent.anfis import ANFIS, fit_consequent_to_z, weighted_z
+from zero_shot_rl.latent.anfis_setup import load_anfis_config, resolve_anfis_sensors, warmstart_anfis
 from zero_shot_rl.adapt.optibfm.fb import FBModel
+from zero_shot_rl.data.reference import collect_reference_set
 from zero_shot_rl.inference.metrics import iqm
-from zero_shot_rl.inference.replay import replay
 from zero_shot_rl.provenance import no_clobber, sha256
-from zero_shot_rl.utils import BASE_DIR, set_seed_everywhere
-
-# Re-exported for tests and callers importing directly from zero_shot_rl.finetune.anfis_z.
-__all__ = [
-    "DEFAULT_CONFIG",
-    "collect_reference_set",
-    "eval_points",
-    "evaluate_zs",
-    "load_anfis_config",
-    "load_config",
-    "resolve_anfis_sensors",
-    "train_task",
-    "warmstart_anfis",
-    "write_table6_csv",
-]
+from zero_shot_rl.utils import BASE_DIR
 
 # Keys whose nested dicts should be replaced atomically rather than merged with defaults.
 _REPLACE_KEYS = frozenset({"sensors", "default_membership", "consequent"})
@@ -272,20 +256,6 @@ def _resolve_config_path(raw_path: Union[str, Path], relative_to: Optional[Path]
     return p
 
 
-def load_anfis_config(path: Union[str, Path]) -> Dict[str, Any]:
-    """Load a standalone ANFIS architecture/sensor YAML (``configs/anfis/<domain>.yaml``)."""
-    with open(path) as f:
-        raw = yaml.safe_load(f) or {}
-    if not isinstance(raw, dict):
-        raise ValueError(f"ANFIS config {path} must be a YAML mapping")
-    if "anfis" in raw:
-        anfis_block = raw["anfis"]
-        if not isinstance(anfis_block, dict):
-            raise ValueError(f"'anfis' section in {path} must be a mapping")
-        return copy.deepcopy(anfis_block)
-    return copy.deepcopy(raw)
-
-
 def load_config(path: Optional[str] = None, anfis_config: Optional[str] = None) -> Dict[str, Any]:
     """Load and merge experiment config (``--config``) with ANFIS config (``--anfis_config``).
 
@@ -321,97 +291,10 @@ def load_config(path: Optional[str] = None, anfis_config: Optional[str] = None) 
     return cfg
 
 
-def resolve_anfis_sensors(anfis_cfg: Dict[str, Any]) -> Tuple[str, List[Dict[str, Any]], List[str]]:
-    """Validate and resolve ``(domain, enabled_sensor_specs, enabled_sensor_names)`` from ``anfis:`` config."""
-    domain = str(anfis_cfg.get("domain", "walker"))
-    sensor_specs = parse_sensor_specs(anfis_cfg)
-    sensor_names = validate_sensors(domain, [s["name"] for s in sensor_specs])
-    return domain, sensor_specs, sensor_names
-
-
 def eval_points(iters: int, every: int) -> List[int]:
     if every <= 0:
         return sorted({0, iters})
     return sorted({*range(0, iters + 1, every), iters})
-
-
-def collect_reference_set(
-    dataset_path: Path,
-    domain: str,
-    sensor_names: Optional[Sequence[str]],
-    tasks: Sequence[str],
-    dataset_transitions: int,
-    z_inference_steps: int,
-    seed: int,
-    discount: float,
-    device: torch.device,
-) -> Tuple[torch.Tensor, Optional[torch.Tensor], Dict[str, torch.Tensor], Dict[str, Any]]:
-    """Sample reference transitions from an ExORL dataset and extract obs, optional sensors, and rewards."""
-    extract_feats = bool(sensor_names)
-    if extract_feats:
-        validate_sensors(domain, sensor_names or ())
-    set_seed_everywhere(seed)
-    rc = RewardFunctionConstructor(domain_name=domain, task_names=list(tasks), seed=seed, device=device)
-    buffer = FBReplayBuffer(
-        reward_constructor=rc,
-        dataset_path=dataset_path,
-        transitions=dataset_transitions,
-        relabel=False,
-        task=None,
-        device=device,
-        discount=discount,
-        action_condition=None,
-    )
-    if z_inference_steps > len(buffer.storage["observations"]):
-        raise ValueError(
-            f"z_inference_steps ({z_inference_steps}) exceeds loaded transitions "
-            f"({len(buffer.storage['observations'])})"
-        )
-    idx = torch.randint(0, len(buffer.storage["observations"]), (z_inference_steps,))
-    batch_physics = buffer.storage["physics"][idx]
-    batch_actions = buffer.storage["actions"][idx].detach().cpu().numpy()
-
-    probes = {"rewards": rc}
-    if extract_feats:
-        probes["features"] = lambda physics: extract_sensors(physics, domain, sensor_names or ())
-    next_obs, values = replay(rc._env, batch_physics, batch_actions, probes)  # pylint: disable=protected-access
-
-    observations = torch.as_tensor(next_obs, dtype=torch.float32, device=device)
-    features = torch.as_tensor(values["features"], dtype=torch.float32, device=device) if extract_feats else None
-    rew_arr = values["rewards"].astype(np.float32)
-    rewards = {
-        task: torch.as_tensor(rew_arr[:, i : i + 1], dtype=torch.float32, device=device)
-        for i, task in enumerate(tasks)
-    }
-    return observations, features, rewards, rc.reward_functions
-
-
-def warmstart_anfis(
-    model: ANFIS,
-    features: torch.Tensor,
-    target_rewards: torch.Tensor,
-    backward_repr: torch.Tensor,
-    z_r: torch.Tensor,
-    steps: int,
-    lr: float,
-    weight_decay: float = 0.0,
-) -> Dict[str, float]:
-    """Supervised warm-start fitting ANFIS(features) to true task rewards."""
-    model.train()
-    opt = torch.optim.Adam(model.parameters(), lr=lr, weight_decay=weight_decay)
-    mse = float("nan")
-    for _ in range(steps):
-        opt.zero_grad()
-        pred = model(features)
-        loss = F.mse_loss(pred, target_rewards)
-        loss.backward()
-        opt.step()
-        mse = float(loss.item())
-    model.eval()
-    with torch.no_grad():
-        mu_z = weighted_z(model(features), backward_repr)
-        cos = float(F.cosine_similarity(mu_z.unsqueeze(0), z_r.unsqueeze(0)).item())
-    return {"warmstart_mse": mse, "warmstart_cos": cos}
 
 
 def _resolve_budget(cfg: Dict[str, Any], algo: str) -> Dict[str, Any]:

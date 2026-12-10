@@ -32,7 +32,8 @@ import torch
 
 from zero_shot_rl.agents.base import load_agent
 from zero_shot_rl.envs.sensors import DOMAIN_TASKS
-from zero_shot_rl.finetune.anfis_z import collect_reference_set, load_anfis_config, resolve_anfis_sensors
+from zero_shot_rl.data.reference import collect_reference_set
+from zero_shot_rl.latent.anfis_setup import load_anfis_config, resolve_anfis_sensors
 from zero_shot_rl.latent.anfis import ANFIS, FirstOrderConsequent, ZeroOrderConsequent, weighted_z
 from zero_shot_rl.provenance import no_clobber
 

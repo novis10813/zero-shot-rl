@@ -38,13 +38,9 @@ from zero_shot_rl.agents.base import load_agent
 from zero_shot_rl.envs.sensors import DOMAIN_TASKS
 from zero_shot_rl.adapt.common import evaluate_zs
 from zero_shot_rl.adapt.latents import DirectZLatent, load_latent_checkpoint
-from zero_shot_rl.finetune.anfis_z import (
-    collect_reference_set,
-    iqm,
-    load_anfis_config,
-    resolve_anfis_sensors,
-    warmstart_anfis,
-)
+from zero_shot_rl.data.reference import collect_reference_set
+from zero_shot_rl.inference.metrics import iqm
+from zero_shot_rl.latent.anfis_setup import load_anfis_config, resolve_anfis_sensors, warmstart_anfis
 from zero_shot_rl.latent.anfis import ANFIS, fit_consequent_to_z, rule_basis, weighted_z
 from zero_shot_rl.provenance import no_clobber
 

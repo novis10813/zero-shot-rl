@@ -24,14 +24,8 @@ from zero_shot_rl.envs.sensors import (
     make_domain_env,
     validate_sensors,
 )
-from zero_shot_rl.finetune.anfis_z import (
-    load_anfis_config,
-    load_config,
-    resolve_anfis_sensors,
-    train_task,
-    warmstart_anfis,
-    write_table6_csv,
-)
+from zero_shot_rl.finetune.anfis_z import load_config, train_task, write_table6_csv
+from zero_shot_rl.latent.anfis_setup import load_anfis_config, resolve_anfis_sensors, warmstart_anfis
 from zero_shot_rl.latent.anfis import ANFIS, weighted_z
 from zero_shot_rl.provenance import no_clobber, sha256
 
