@@ -36,7 +36,8 @@ import sys
 from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
 
 import numpy as np
-from scipy import stats
+
+from zero_shot_rl.inference.metrics import iqm
 
 GROUP_PRIMARY_OFFLINE = "primary_offline"
 GROUP_PRIMARY_ONLINE = "primary_online"
@@ -366,14 +367,6 @@ def anova_variance_decomposition(returns_matrix: np.ndarray) -> Dict[str, float]
     }
 
 
-def compute_iqm(values: Sequence[float] | np.ndarray) -> float:
-    """Interquartile mean matching ``zero_shot_rl.finetune.anfis_z.iqm``."""
-    arr = np.asarray(values, dtype=np.float64)
-    if arr.size == 0:
-        raise ValueError("Cannot compute IQM of empty array")
-    return float(stats.trim_mean(arr, 0.25))
-
-
 def tail_robustness_metrics(per_z_means: Sequence[float] | np.ndarray) -> Dict[str, float]:
     """Tail robustness metrics across the ``M`` per-latent mean returns."""
     arr = np.asarray(per_z_means, dtype=np.float64).reshape(-1)
@@ -383,7 +376,7 @@ def tail_robustness_metrics(per_z_means: Sequence[float] | np.ndarray) -> Dict[s
     k_tail = max(1, int(np.floor(0.2 * arr.size)))
     q25, q75 = np.percentile(sorted_vals, [25.0, 75.0])
     return {
-        "iqm": compute_iqm(sorted_vals),
+        "iqm": iqm(sorted_vals),
         "median": float(np.median(sorted_vals)),
         "iqr": float(q75 - q25),
         "min_z": float(sorted_vals[0]),
@@ -806,7 +799,7 @@ def _evaluate_pending_latents(
                 completed_keys.add(key)
                 print(
                     f"[{dom}] {method} | {tsk} | {lid}: "
-                    f"mean={float(np.mean(rets)):6.1f} iqm={compute_iqm(rets):6.1f}",
+                    f"mean={float(np.mean(rets)):6.1f} iqm={iqm(rets):6.1f}",
                     flush=True,
                 )
             atomic_write_csv(csv_path, EVAL_EPISODE_FIELDS, eval_rows)

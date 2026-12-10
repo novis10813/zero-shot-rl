@@ -8,7 +8,6 @@ from tqdm import tqdm
 from datetime import datetime
 from pathlib import Path
 from typing import Dict, List, Optional
-from scipy import stats
 
 from zero_shot_rl.envs.rewards import RewardFunctionConstructor
 from zero_shot_rl.envs.dmc_tasks.point_mass_maze import GOALS as point_mass_maze_goals
@@ -16,6 +15,7 @@ from zero_shot_rl.envs.dmc_tasks.point_mass_maze import GOALS as point_mass_maze
 from zero_shot_rl.agents.base import AbstractWorkspace
 from zero_shot_rl.agents.fb.agent import FB
 from zero_shot_rl.agents.fb.replay_buffer import FBReplayBuffer
+from zero_shot_rl.inference.metrics import iqm
 
 
 class OfflineRLWorkspace(AbstractWorkspace):
@@ -178,7 +178,7 @@ class OfflineRLWorkspace(AbstractWorkspace):
         metrics = {}
         mean_task_performance = 0.0
         for task, rewards in eval_rewards.items():
-            mean_task_reward = stats.trim_mean(rewards, 0.25)  # IQM
+            mean_task_reward = iqm(rewards)
             metrics[f"eval/{task}/episode_reward_iqm"] = mean_task_reward
             mean_task_performance += mean_task_reward
 

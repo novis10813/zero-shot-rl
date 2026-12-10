@@ -2,7 +2,7 @@
 Aggregates per-seed eval CSVs the way appendix A.5 and Table 6 of Jeen et al. (2024) describe.
 
 1. Each CSV row is one checkpoint of one seed; each task value is already the IQM of that
-   checkpoint's 10 rollouts (logged by zero_shot_rl/train/main_exorl.py).
+   checkpoint's rollouts (e.g. the table6.csv of zero_shot_rl.finetune.anfis_z).
 2. At each checkpoint, a task's score is the mean of that value over seeds.
 3. The all-task IQM of a checkpoint is the IQM (25% trimmed mean) of the task scores.
 4. The reported checkpoint is the one with the highest all-task IQM. Its per-task scores are
@@ -16,13 +16,10 @@ from argparse import ArgumentParser
 
 import numpy as np
 import pandas as pd
-from scipy import stats
+
+from zero_shot_rl.inference.metrics import iqm
 
 TASKS = ["stand", "walk", "run", "flip"]
-
-
-def iqm(x: np.ndarray) -> float:
-    return float(stats.trim_mean(x, 0.25))
 
 
 def aggregate(scores: np.ndarray) -> np.ndarray:

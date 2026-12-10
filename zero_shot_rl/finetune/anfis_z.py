@@ -43,7 +43,6 @@ import numpy as np
 import torch
 import torch.nn.functional as F
 import yaml
-from scipy import stats
 
 from zero_shot_rl.agents.base import load_agent
 from zero_shot_rl.agents.fb.agent import FB
@@ -71,6 +70,7 @@ from zero_shot_rl.finetune.anfis_updaters import (
 )
 from zero_shot_rl.latent.anfis import ANFIS, fit_consequent_to_z, parse_sensor_specs, weighted_z
 from zero_shot_rl.online.fb import FBModel
+from zero_shot_rl.inference.metrics import iqm
 from zero_shot_rl.provenance import no_clobber, sha256
 from zero_shot_rl.utils import BASE_DIR, set_seed_everywhere
 
@@ -80,7 +80,6 @@ __all__ = [
     "collect_reference_set",
     "eval_points",
     "evaluate_zs",
-    "iqm",
     "load_anfis_config",
     "load_config",
     "resolve_anfis_sensors",
@@ -337,10 +336,6 @@ def resolve_anfis_sensors(anfis_cfg: Dict[str, Any]) -> Tuple[str, List[Dict[str
     sensor_specs = parse_sensor_specs(anfis_cfg)
     sensor_names = validate_sensors(domain, [s["name"] for s in sensor_specs])
     return domain, sensor_specs, sensor_names
-
-
-def iqm(values: Sequence[float]) -> float:
-    return float(stats.trim_mean(np.asarray(values, dtype=np.float64), 0.25))
 
 
 def eval_points(iters: int, every: int) -> List[int]:
