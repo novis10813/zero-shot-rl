@@ -5,10 +5,11 @@ from typing import Any, List, Optional, Tuple
 import numpy as np
 import torch
 
-from zero_shot_rl.adapt.common import evaluate_zs_with_steps, fb_q_base, set_env_physics
+from zero_shot_rl.adapt.common import evaluate_zs_with_steps, fb_q_base
 from zero_shot_rl.agents.fb.agent import FB
 from zero_shot_rl.envs.sensors import make_domain_env
 from zero_shot_rl.inference.rollout import policy
+from zero_shot_rl.inference.replay import restore_state
 
 
 class PhysicsStateBuffer:
@@ -142,7 +143,7 @@ class CandidateEvaluator:
         for i, (phys, obs0) in enumerate(start_states):
             for j in range(k):
                 idx = i * k + j
-                set_env_physics(self._envs[idx], phys)
+                restore_state(self._envs[idx], phys)
                 obs_batch[idx] = obs0
 
         # Candidate z_j is evaluated from every start state i -> repeat [k, d_z] across m blocks.

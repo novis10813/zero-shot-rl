@@ -17,12 +17,13 @@ from zero_shot_rl.envs.sensors import make_domain_env
 from zero_shot_rl.adapt.candidates import CandidateEvaluator, PhysicsStateBuffer
 from zero_shot_rl.adapt.cem import CemUpdater, cem_sample_candidates, cem_update_step
 from zero_shot_rl.adapt.cmaes import CmaEsOptimizer, CmaEsUpdater
-from zero_shot_rl.adapt.common import EvalScheduler, fb_q_base, normalize_algo_type, normalize_param_type, set_env_physics, unnormalized_w_r
+from zero_shot_rl.adapt.common import EvalScheduler, fb_q_base, normalize_algo_type, normalize_param_type, unnormalized_w_r
 from zero_shot_rl.adapt.latents import ANFISLatent, DirectZLatent, load_latent_checkpoint
 from zero_shot_rl.adapt.lola import lola_rloo_advantages, lola_update_step
 from zero_shot_rl.adapt.rela import TransitionBuffer
 from zero_shot_rl.finetune.anfis_z import DEFAULT_CONFIG, train_task, write_table6_csv
 from zero_shot_rl.latent.anfis import ANFIS, weighted_z
+from zero_shot_rl.inference.replay import restore_state
 
 
 def _make_tiny_fb(obs_dim: int = 24, act_dim: int = 6, z_dim: int = 12) -> FB:
@@ -202,7 +203,7 @@ class ANFISUpdatersUnitTest(unittest.TestCase):
             self.assertGreater(score_after, score_before + 0.5, f"failed for {param_kind}")
             self.assertGreater(float((log_std.detach() - log_std_before).abs().max().item()), 1e-4)
 
-    def test_set_env_physics_preserves_shifted_dynamics(self):
+    def test_restore_state_preserves_shifted_dynamics(self):
         dyn = parse_dynamics({"base": {"geom_friction": {"all": 0.15}}})
         env = make_domain_env("walker", seed=0, dynamics=dyn)
         try:
@@ -213,7 +214,7 @@ class ANFISUpdatersUnitTest(unittest.TestCase):
             buf.add(env.physics.get_state().copy(), ts.observation["observations"].copy())
             saved_phys, _ = buf.sample(np.random.default_rng(0))
 
-            set_env_physics(env, saved_phys)
+            restore_state(env, saved_phys)
             np.testing.assert_allclose(env.physics.get_state(), saved_phys, atol=1e-7)
             self.assertAlmostEqual(float(env.physics.model.geom_friction[0, 0]), 0.15, places=6)
         finally:

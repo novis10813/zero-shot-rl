@@ -5,6 +5,7 @@ from zero_shot_rl.envs.rewards import RewardFunctionConstructor
 from typing import Dict, Tuple
 
 from zero_shot_rl.agents.base import OfflineReplayBuffer
+from zero_shot_rl.inference.replay import replay
 
 
 class FBReplayBuffer(OfflineReplayBuffer):
@@ -63,8 +64,10 @@ class FBReplayBuffer(OfflineReplayBuffer):
         batch_physics = self.storage["physics"][batch_indices]
         batch_actions = self.storage["actions"][batch_indices].detach().cpu().numpy()
 
-        z_inf_observations, z_inf_rewards = self.reward_constructor.process_timesteps(
-            batch_physics=batch_physics, batch_actions=batch_actions
-        )
+        rc = self.reward_constructor
+        observations, values = replay(rc._env, batch_physics, batch_actions, {"rewards": rc})
+        z_inf_observations = torch.tensor(observations, dtype=torch.float32, device=rc.device)
+        rewards = torch.tensor(values["rewards"], dtype=torch.float32, device=rc.device)
+        z_inf_rewards = {task: rewards[:, i].unsqueeze(-1) for i, task in enumerate(rc.task_names)}
 
         return z_inf_observations, z_inf_rewards

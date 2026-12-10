@@ -1,4 +1,4 @@
-"""Replay of stored transitions: restore a physics state, take the stored action, read the result."""
+"""Replay of stored states: restore a physics state, optionally take a stored action, read the result."""
 
 from typing import Callable, Dict, Sequence, Tuple
 
@@ -22,3 +22,11 @@ def replay(
         for name, probe in probes.items():
             values[name].append(probe(env.physics))
     return np.asarray(observations), {name: np.asarray(v) for name, v in values.items()}
+
+
+def restore_state(env, physics_state: np.ndarray) -> None:
+    """Reset ``env`` (keeping shifted dynamics) and restore an exact MuJoCo physics state.
+    ``reset_context`` runs mj_forward, so position-derived quantities match the state."""
+    env.reset()
+    with env.physics.reset_context():
+        env.physics.set_state(physics_state)

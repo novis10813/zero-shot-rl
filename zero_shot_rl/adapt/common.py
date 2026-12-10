@@ -1,7 +1,7 @@
 """Shared pieces of latent adaptation: names, sphere projection, FB Q, evaluation."""
 
 import math
-from typing import Any, Callable, List, Optional, Sequence, Tuple
+from typing import Callable, List, Optional, Sequence, Tuple
 
 import numpy as np
 import torch
@@ -95,13 +95,6 @@ def fb_q_base(
     if head == "mean":
         return 0.5 * (q1 + q2)
     raise ValueError(f"Unknown fb_q_head {head!r}; choose 'min' or 'mean'")
-
-
-def set_env_physics(env: Any, physics_state: np.ndarray) -> None:
-    """Reset env (preserving shifted dynamics base) and restore an exact MuJoCo physics state."""
-    env.reset()
-    with env.physics.reset_context():
-        env.physics.set_state(physics_state)
 
 
 class EvalScheduler:

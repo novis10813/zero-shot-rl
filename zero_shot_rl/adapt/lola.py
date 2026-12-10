@@ -12,11 +12,12 @@ import torch.nn as nn
 import torch.nn.functional as F
 
 from zero_shot_rl.adapt.candidates import PhysicsStateBuffer
-from zero_shot_rl.adapt.common import EvalScheduler, fb_q_base, project_sphere, set_env_physics
+from zero_shot_rl.adapt.common import EvalScheduler, fb_q_base, project_sphere
 from zero_shot_rl.adapt.latents import ANFISLatent, DecoupledRidgeProjector, DirectZLatent, LatentParam, WhitenedANFISLatent
 from zero_shot_rl.agents.fb.agent import FB
 from zero_shot_rl.envs.sensors import make_domain_env
 from zero_shot_rl.inference.rollout import policy
+from zero_shot_rl.inference.replay import restore_state
 
 
 LOLA_TELEMETRY_FIELDS: Tuple[str, ...] = (
@@ -289,7 +290,7 @@ class LolaUpdater:
                         phys0, obs0 = state_buffer.sample(rng)
                     for i in range(k):
                         env_idx = b * k + i
-                        set_env_physics(rollout_envs[env_idx], phys0)
+                        restore_state(rollout_envs[env_idx], phys0)
                         start_obs.append(obs0.copy())
 
                 obs_batch = np.stack(start_obs, axis=0)

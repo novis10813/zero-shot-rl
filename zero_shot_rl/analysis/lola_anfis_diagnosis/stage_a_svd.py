@@ -250,17 +250,17 @@ def _format_conditioning_md(summary: Dict[str, Any]) -> str:
         "## 1. Z_dict Conditioning",
         "",
         f"- Shape: `{cond['shape'][0]} x {cond['shape'][1]}`",
-        f"- Raw $\kappa(\mathbf{{Z}}_{{\text{{dict}}}})$: **{cond['raw']['condition_number']:.2f}** "
+        rf"- Raw $\kappa(\mathbf{{Z}}_{{\text{{dict}}}})$: **{cond['raw']['condition_number']:.2f}** "
         f"(rank={cond['raw']['numeric_rank']}, eff_rank={cond['raw']['effective_rank']:.2f})",
-        f"- Column-normalized $\kappa(\tilde{{\mathbf{{Z}}}}_{{\text{{dict}}}})$: "
+        rf"- Column-normalized $\kappa(\tilde{{\mathbf{{Z}}}}_{{\text{{dict}}}})$: "
         f"**{cond['column_normalized']['condition_number']:.2f}** "
         f"(rank={cond['column_normalized']['numeric_rank']}, "
         f"eff_rank={cond['column_normalized']['effective_rank']:.2f})",
         "",
         "### Tangent-Space Column-Normalized Conditioning & Step-0 Parity",
         "",
-        "| Task | Tangent $\kappa$ | Tangent $\sigma_{\min}$ | LS $\|z - z_r\|_2$ | "
-        "WS $\|z - z_r\|_2$ | WS $\cos(z, z_r)$ | Scale-fixed $\|\theta_r\|_2$ |",
+        r"| Task | Tangent $\kappa$ | Tangent $\sigma_{\min}$ | LS $\|z - z_r\|_2$ | "
+        r"WS $\|z - z_r\|_2$ | WS $\cos(z, z_r)$ | Scale-fixed $\|\theta_r\|_2$ |",
         "|---|---:|---:|---:|---:|---:|---:|",
     ]
     for task, tstat in cond["tangent_column_normalized"].items():
@@ -275,7 +275,7 @@ def _format_conditioning_md(summary: Dict[str, Any]) -> str:
     lines.extend(["", "## 2. T6.5 Clean Endpoint Projections onto Z_dict SVD Basis", ""])
     k_headers = " | ".join(f"E(z*, k={k})" for k in ks)
     dk_headers = " | ".join(f"E(dz, k={k})" for k in ks)
-    lines.append(f"| Method | Task | Seeds | Scale-fixed $\|\theta^*\|_2$ | {k_headers} | {dk_headers} |")
+    lines.append(rf"| Method | Task | Seeds | Scale-fixed $\|\theta^*\|_2$ | {k_headers} | {dk_headers} |")
     lines.append("|---|---|---:|---:|" + "---:|" * (2 * len(ks)))
     for method, by_task in summary["t65_projections"].items():
         for task, stats in by_task.items():
@@ -313,7 +313,7 @@ def _format_rollout_md(summary: Dict[str, Any]) -> str:
     if summary.get("anfis_projections"):
         lines.extend(["", "## Finished ANFIS Endpoint Projections", ""])
         lines.append(
-            "| Run | Task | Scale-fixed $\|\theta^*\|_2$ | "
+            r"| Run | Task | Scale-fixed $\|\theta^*\|_2$ | "
             + " | ".join(f"E(z, k={k})" for k in ks)
             + " |"
         )

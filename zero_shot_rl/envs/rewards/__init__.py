@@ -1,10 +1,8 @@
 """Module for constructing reward functions."""
 import importlib
 import torch
-from typing import List, Dict, Tuple
-import numpy as np
+from typing import List
 import zero_shot_rl.envs.dmc_tasks as cdmc
-from zero_shot_rl.inference.replay import replay
 from zero_shot_rl.utils import set_seed_everywhere
 
 # NOTE: These default tasks aren't actually used;
@@ -50,24 +48,3 @@ class RewardFunctionConstructor:
 
     def __call__(self, physics):
         return [float(self.reward_functions[task](physics)) for task in self.task_names]
-
-    def process_timesteps(
-        self, batch_physics: np.ndarray, batch_actions: np.ndarray
-    ) -> Tuple[torch.tensor, Dict[str, torch.tensor]]:
-        """
-        Given a set of timesteps from an offline dataset, return observations and
-        rewards for all tasks.
-        """
-        observations, values = replay(self._env, batch_physics, batch_actions, {"rewards": self})
-        rewards = values["rewards"]
-        observations = torch.tensor(
-            observations, dtype=torch.float32, device=self.device
-        )
-
-        rewards_dict = {}
-        for i, task in enumerate(self.task_names):
-            rewards_dict[task] = torch.tensor(
-                rewards, dtype=torch.float32, device=self.device
-            )[:, i].unsqueeze(-1)
-
-        return observations, rewards_dict

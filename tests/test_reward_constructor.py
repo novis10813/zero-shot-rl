@@ -6,6 +6,7 @@ import numpy as np
 import torch
 
 from zero_shot_rl.envs.rewards import RewardFunctionConstructor
+from zero_shot_rl.inference.replay import replay
 
 
 class _DummyEnv:
@@ -63,17 +64,12 @@ class TestRewardFunctionConstructor(unittest.TestCase):
             dtype=np.float64,
         )
         batch_actions = np.ones((3, 2), dtype=np.float64) * 0.5
-        obs, rewards_dict = ctor.process_timesteps(batch_physics, batch_actions)
+        obs, values = replay(ctor._env, batch_physics, batch_actions, {"rewards": ctor})
 
-        self.assertEqual(obs.dtype, torch.float32)
         self.assertEqual(obs.shape, (3, 3))
-        for task, offset in (("task_a", 0.0), ("task_b", 0.1)):
-            self.assertEqual(rewards_dict[task].dtype, torch.float32)
-            self.assertEqual(rewards_dict[task].shape, (3, 1))
-            expected = torch.tensor(
-                [[0.6 + offset], [0.8 + offset], [1.0 + offset]], dtype=torch.float32
-            )
-            torch.testing.assert_close(rewards_dict[task], expected)
+        self.assertEqual(values["rewards"].shape, (3, 2))
+        for i, offset in enumerate((0.0, 0.1)):
+            np.testing.assert_allclose(values["rewards"][:, i], [0.6 + offset, 0.8 + offset, 1.0 + offset])
 
     def test_quadruped_stand_jump_smoke(self):
         ctor = RewardFunctionConstructor(
@@ -88,14 +84,10 @@ class TestRewardFunctionConstructor(unittest.TestCase):
         batch_physics = np.stack([physics_state, physics_state], axis=0)
         batch_actions = np.stack([action, action], axis=0)
 
-        obs, rewards_dict = ctor.process_timesteps(batch_physics, batch_actions)
-        self.assertEqual(obs.dtype, torch.float32)
-        self.assertEqual(obs.shape[0], 2)
-        self.assertEqual(obs.shape[1], ts.observation["observations"].shape[0])
-        for task in ("stand", "jump"):
-            self.assertEqual(rewards_dict[task].dtype, torch.float32)
-            self.assertEqual(rewards_dict[task].shape, (2, 1))
-            self.assertTrue(torch.isfinite(rewards_dict[task]).all())
+        obs, values = replay(ctor._env, batch_physics, batch_actions, {"rewards": ctor})
+        self.assertEqual(obs.shape, (2, ts.observation["observations"].shape[0]))
+        self.assertEqual(values["rewards"].shape, (2, 2))
+        self.assertTrue(np.isfinite(values["rewards"]).all())
 
 
 if __name__ == "__main__":
