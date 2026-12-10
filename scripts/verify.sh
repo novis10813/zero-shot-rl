@@ -50,9 +50,9 @@ uv run ruff check
 
 if [[ ${#targets[@]} -gt 0 ]]; then
   echo "==> unittest: ${targets[*]}"
-  PYTHONPATH=. uv run python -m unittest "${targets[@]}"
+  uv run python -m unittest "${targets[@]}"
   exit 0
 fi
 
 echo "==> unittest: tests/"
-PYTHONPATH=. uv run python -m unittest discover -s tests
+uv run python -m unittest discover -s tests

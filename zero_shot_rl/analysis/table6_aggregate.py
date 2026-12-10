@@ -9,7 +9,7 @@ Aggregates per-seed eval CSVs the way appendix A.5 and Table 6 of Jeen et al. (2
    reported, with a 95% bootstrap interval over seeds (selected checkpoint held fixed).
 
 Run from the repo root:
-    PYTHONPATH=. uv run python -m zero_shot_rl.analysis.table6_aggregate <seed0.csv> <seed1.csv> ...
+    uv run python -m zero_shot_rl.analysis.table6_aggregate <seed0.csv> <seed1.csv> ...
 """
 
 from argparse import ArgumentParser

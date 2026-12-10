@@ -1,7 +1,7 @@
 """Numeric IF-THEN tables for report section 2.1: the top-3 rollout-importance rules of each task and the two rules removed
 in the rule-removal videos, with importance on both state sets and the returns from the video run.
 
-    PYTHONPATH=. uv run python -m zero_shot_rl.analysis.anfis_semantic_viz.report_rules
+    uv run python -m zero_shot_rl.analysis.anfis_semantic_viz.report_rules
 """
 import csv
 

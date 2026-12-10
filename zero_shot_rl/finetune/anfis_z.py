@@ -24,7 +24,7 @@ Given a frozen FB checkpoint and a YAML config:
        and ``models/<task>_{best,final}.pt``.
 
 Usage (repo root):
-    PYTHONPATH=. MUJOCO_GL=egl uv run python -m zero_shot_rl.finetune.anfis_z \\
+    MUJOCO_GL=egl uv run python -m zero_shot_rl.finetune.anfis_z \\
         --algo lola --param anfis \\
         --max_env_steps 200000 --eval_every_env_steps 10000 \\
         --anfis_config configs/anfis/walker.yaml \\

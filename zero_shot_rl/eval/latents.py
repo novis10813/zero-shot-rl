@@ -16,7 +16,7 @@ the same start states. Per episode it records
                   return-to-go over steps t <= 750 (U6 for G0)
 
 Usage (repo root):
-    PYTHONPATH=. MUJOCO_GL=egl python -m zero_shot_rl.eval.latents \
+    MUJOCO_GL=egl uv run python -m zero_shot_rl.eval.latents \
         --checkpoint <best.pt> --zs <zs.npz> --dataset_path <dataset.npz> --out <rollouts.csv>
 """
 

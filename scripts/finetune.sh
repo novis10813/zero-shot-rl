@@ -28,7 +28,7 @@ fi
 MODE=$1
 shift
 
-export PYTHONPATH=. PYTHONUNBUFFERED=1 MUJOCO_GL=${MUJOCO_GL:-egl}
+export PYTHONUNBUFFERED=1 MUJOCO_GL=${MUJOCO_GL:-egl}
 
 case "$MODE" in
   online-inference|online_inference|opti)

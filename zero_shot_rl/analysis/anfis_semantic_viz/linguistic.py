@@ -10,7 +10,7 @@ its sensor (so the shares of one sensor sum to 1); a term is
 THEN terms whose slope times the visited 5th-95th percentile range is below THEN_MIN output units are left out.
 ANY_SHARE, RARE_SHARE and THEN_MIN are working choices, not derived from data.
 
-    PYTHONPATH=. uv run python -m zero_shot_rl.analysis.anfis_semantic_viz.linguistic
+    uv run python -m zero_shot_rl.analysis.anfis_semantic_viz.linguistic
 """
 
 from __future__ import annotations

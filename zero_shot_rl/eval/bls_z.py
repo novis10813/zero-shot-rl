@@ -23,7 +23,7 @@ Outputs written via ``no_clobber`` to ``<out_dir>``:
       - ``snapshot_eval.csv``: rows ``(task, step, episode_seed, return)``
 
 Usage (repo root):
-    PYTHONPATH=. MUJOCO_GL=egl uv run python -m zero_shot_rl.eval.bls_z \\
+    MUJOCO_GL=egl uv run python -m zero_shot_rl.eval.bls_z \\
         --domain quadruped \\
         --checkpoint artifacts/T6.5-more-env/quadruped_s3_220000.pt \\
         --dataset_path datasets/quadruped/rnd/dataset.npz \\

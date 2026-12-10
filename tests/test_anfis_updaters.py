@@ -847,7 +847,7 @@ class TestLolaStageAPrereqs(unittest.TestCase):
                 self.assertAlmostEqual(ws_info["u_norm"], math.sqrt(z_dim), places=3)
 
     def test_stage_a_svd_conditioning_and_projection_math(self):
-        from zero_shot_rl.analysis.lola_anfis_stage_a_svd import (
+        from zero_shot_rl.analysis.lola_anfis_diagnosis.stage_a_svd import (
             conditioning_stats,
             project_onto_svd_basis,
             random_subspace_zs,
@@ -894,7 +894,7 @@ class TestLolaStageAPrereqs(unittest.TestCase):
         self.assertGreater(tnorm["theta_norm"], 0.0)
 
     def test_stage_a_svd_markdown_formatters(self):
-        from zero_shot_rl.analysis.lola_anfis_stage_a_svd import (
+        from zero_shot_rl.analysis.lola_anfis_diagnosis.stage_a_svd import (
             _format_conditioning_md,
             _format_rollout_md,
             conditioning_stats,
@@ -1257,7 +1257,7 @@ class LolaStageBTest(unittest.TestCase):
             self.assertTrue(torch.equal(p.detach(), b))
 
     def test_interpretability_metrics_and_scale_invariance(self):
-        from zero_shot_rl.analysis.lola_anfis_interpretability import (
+        from zero_shot_rl.analysis.lola_anfis_diagnosis.interpretability import (
             _format_interpretability_md,
             compute_interpretability_metrics,
         )

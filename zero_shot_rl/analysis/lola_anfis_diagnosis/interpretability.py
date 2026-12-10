@@ -19,7 +19,7 @@ Computes the four pre-registered interpretability metrics from
      unit-std normalized on rho (invariant to positive scaling of r_phi).
 
 Usage (repo root):
-    PYTHONPATH=. uv run python -m zero_shot_rl.analysis.lola_anfis_interpretability \
+    uv run python -m zero_shot_rl.analysis.lola_anfis_diagnosis.interpretability \
         --anfis-runs path/to/run_a path/to/run_b \
         --checkpoint /home/sam/zsrl-artifacts/T4.1.3.1-residual-soft-q/zero-shot-rl-297/660000.pt \
         --dataset-path /home/sam/zsrl-datasets/walker/rnd/dataset.npz \

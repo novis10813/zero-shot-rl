@@ -16,7 +16,7 @@ Each z runs one batch of 10 episodes (env seeds 25..34, one policy call per step
 batching as the rollout set). The env seed per task is the one on which "full" has the highest return, and
 each video is that seed's episode from its z's batch, so the video is the scored episode itself.
 
-    MUJOCO_GL=egl PYTHONPATH=. uv run python -m zero_shot_rl.analysis.anfis_rule_ablation_videos
+    MUJOCO_GL=egl uv run python -m zero_shot_rl.analysis.anfis_rule_ablation_videos
 """
 
 from __future__ import annotations

@@ -16,7 +16,7 @@ projected onto the column space. Membership parameters are taken from `init_from
 same initialisation `zero_shot_rl.finetune.anfis_z` uses.
 
 Usage (repo root):
-    PYTHONPATH=. MUJOCO_GL=egl uv run python -m zero_shot_rl.analysis.zdict_rank \\
+    MUJOCO_GL=egl uv run python -m zero_shot_rl.analysis.zdict_rank \\
         --checkpoint <fb.pt> --dataset_path datasets/walker/rnd/dataset.npz \\
         --anfis_configs configs/anfis/walker.yaml configs/zdict-rank/<set>.yaml \\
         --out_dir artifacts/zdict-rank

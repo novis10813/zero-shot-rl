@@ -6,7 +6,7 @@ For every rule of the seed-1000 ANFIS on a task's rollout states under z_ft it p
   value      the rule's THEN output at that mean state,
   then       slope times the visited 5th-95th percentile range of each sensor (output units).
 
-    PYTHONPATH=. uv run python -m zero_shot_rl.analysis.anfis_semantic_viz.semantic [--all]
+    uv run python -m zero_shot_rl.analysis.anfis_semantic_viz.semantic [--all]
 """
 
 from __future__ import annotations

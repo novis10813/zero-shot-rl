@@ -17,7 +17,7 @@ Two modes:
       * Writes rollout_svd_summary.json and rollout_svd_summary.md to --out-dir.
 
 Usage (repo root, CPU-only conditioning):
-    PYTHONPATH=. uv run python -m zero_shot_rl.analysis.lola_anfis_stage_a_svd \\
+    uv run python -m zero_shot_rl.analysis.lola_anfis_diagnosis.stage_a_svd \\
         --mode conditioning \\
         --checkpoint /home/sam/zsrl-artifacts/T4.1.3.1-residual-soft-q/zero-shot-rl-297/660000.pt \\
         --dataset-path /home/sam/zsrl-datasets/walker/rnd/dataset.npz \\

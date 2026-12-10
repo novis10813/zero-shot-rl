@@ -37,7 +37,7 @@ of --snapshots, as an array [trials, len(snapshots), d]
 Logging does not change the run. zero_shot_rl.eval.latent_ranking uses the belief means.
 
 Usage (repo root):
-    PYTHONPATH=. MUJOCO_GL=egl uv run python -m zero_shot_rl.finetune.online_inference \
+    MUJOCO_GL=egl uv run python -m zero_shot_rl.finetune.online_inference \
         --checkpoint <fb.pt> --dataset_path <dataset.npz> \
         --methods fb random ucb:0.1 ts:0.01 ucb:0.1@1000 --out runs.csv --z_dir z/
 

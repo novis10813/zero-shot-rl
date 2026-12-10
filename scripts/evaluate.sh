@@ -33,7 +33,7 @@ fi
 MODE=$1
 shift
 
-export PYTHONPATH=. PYTHONUNBUFFERED=1 MUJOCO_GL=${MUJOCO_GL:-egl}
+export PYTHONUNBUFFERED=1 MUJOCO_GL=${MUJOCO_GL:-egl}
 
 case "$MODE" in
   checkpoint|ckpt) SUBCMD=checkpoint ;;

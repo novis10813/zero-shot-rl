@@ -98,5 +98,5 @@ fi
 echo "[TRAIN] algo=$ALGO domain=$DOMAIN exploration=$EXPLORATION seed=$SEED steps=$LEARNING_STEPS transitions=$DATASET_TRANSITIONS discount=$DISCOUNT z_dim=$Z_DIM wandb=$WANDB_LOGGING"
 echo "[TRAIN] cmd: ${CMD[*]}"
 
-export PYTHONPATH=. PYTHONUNBUFFERED=1 MUJOCO_GL=${MUJOCO_GL:-egl}
+export PYTHONUNBUFFERED=1 MUJOCO_GL=${MUJOCO_GL:-egl}
 exec "${CMD[@]}"

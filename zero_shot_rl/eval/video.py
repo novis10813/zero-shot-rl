@@ -6,7 +6,7 @@ Each model's videos go to <video-dir>/fb_<job>/; every new video is appended wit
 provenance to --manifest.
 
 Usage (repo root):
-    PYTHONPATH=. MUJOCO_GL=egl python -m zero_shot_rl.eval.video --config <sources.json> \
+    MUJOCO_GL=egl uv run python -m zero_shot_rl.eval.video --config <sources.json> \
         --video-dir <dir> --manifest <dir>/<name>.jsonl --families <family> ... [--check | --dry-run]
 """
 
