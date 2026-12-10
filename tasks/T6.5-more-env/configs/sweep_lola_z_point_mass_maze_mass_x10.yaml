@@ -1,5 +1,0 @@
-on: idlab1
-gpus: 0
-command: OMP_NUM_THREADS=2 MKL_NUM_THREADS=2 PYTHONPATH=. MUJOCO_GL=disabled uv run python -m zero_shot_rl.finetune.anfis_z --config tasks/T6.5-more-env/configs/lola_z_point_mass_maze.yaml --checkpoint $HOME/zsrl-artifacts/T6.5-more-env/point_mass_maze_s2_840000.pt --dataset_path $HOME/zsrl-datasets/point_mass_maze/rnd/dataset.npz --dynamics tasks/T6.5-more-env/configs/ood/point_mass_maze_mass_x10.yaml --seed {ft_seed} --train_seed_offset {ft_seed}00 --out_dir out/lola_z_point_mass_maze_mass_x10_ft{ft_seed} --device cpu
-grid:
-  ft_seed: [1000, 1010, 1020, 1030, 1040, 1050, 1060, 1070, 1080, 1090]

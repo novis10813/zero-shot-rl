@@ -1,5 +1,0 @@
-task,anchor,lam,cos,num_g,num_n,degenerate_rewards,target_unreachable,not_converged
-reach_top_left,z_r,1000000.0,0.9247387647628784,500,9500,False,True,False
-reach_top_right,z_r,1000000.0,0.8544329404830933,500,9500,False,True,False
-reach_bottom_left,z_r,1000000.0,0.9056497812271118,500,9500,False,True,False
-reach_bottom_right,z_r,35.22694651473101,0.9499253034591675,228,9772,False,False,False

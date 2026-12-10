@@ -37,7 +37,6 @@ from zero_shot_rl.finetune.anfis_updaters import (
 )
 from zero_shot_rl.finetune.anfis_z import DEFAULT_CONFIG, train_task, write_table6_csv
 from zero_shot_rl.latent.anfis import ANFIS, weighted_z
-from zero_shot_rl.online.value_correction import reward_scale
 
 
 def _make_tiny_fb(obs_dim: int = 24, act_dim: int = 6, z_dim: int = 12) -> FB:
@@ -95,7 +94,8 @@ class ANFISUpdatersUnitTest(unittest.TestCase):
         self.assertEqual(normalize_param_type("anfis"), "anfis")
         self.assertEqual(normalize_param_type("z"), "z")
         self.assertEqual(normalize_param_type("direct_z"), "z")
-        self.assertEqual(normalize_algo_type("reinforce"), "reinforce")
+        with self.assertRaises(ValueError):
+            normalize_algo_type("reinforce")
         self.assertEqual(normalize_algo_type("lola"), "lola")
         self.assertEqual(normalize_algo_type("rela"), "rela")
         self.assertEqual(normalize_algo_type("cem"), "cem")
@@ -145,7 +145,8 @@ class ANFISUpdatersUnitTest(unittest.TestCase):
             B = agent.FB.backward_representation(obs)
         z_r = weighted_z(rewards, B)
         w_r = unnormalized_w_r(rewards, B)
-        scale = reward_scale(agent, obs, rewards)
+        # |E[r B(s)]| / sqrt(d): the reward scale FB.infer_z normalises away
+        scale = ((rewards.T @ B / len(rewards)).norm() / math.sqrt(B.shape[1])).item()
         torch.testing.assert_close(w_r, scale * z_r, atol=1e-5, rtol=1e-4)
 
         for p in agent.parameters():
@@ -535,10 +536,8 @@ class ANFISUpdatersIntegrationTest(unittest.TestCase):
             self.B = self.agent.FB.backward_representation(self.obs).detach()
         self.reward_fn = lambda physics: float(physics.torso_upright())
 
-    def test_reinforce_lola_rela_with_anfis_and_direct_z(self):
+    def test_lola_rela_with_anfis_and_direct_z(self):
         cases = [
-            ("reinforce", "anfis", True),
-            ("reinforce", "z", True),
             ("lola", "anfis", True),
             ("lola", "z", False),  # no-bootstrap ablation
             ("rela", "anfis", True),
@@ -553,11 +552,7 @@ class ANFISUpdatersIntegrationTest(unittest.TestCase):
                 cfg["param"] = param
                 cfg["budget"]["max_env_steps"] = 60
                 cfg["budget"]["eval_every_env_steps"] = 30
-                if algo == "reinforce":
-                    cfg["reinforce"]["pop_size"] = 2
-                    cfg["reinforce"]["episode_steps"] = 15  # 30 env steps / iter
-                    cfg["reinforce"]["train_episodes_per_z"] = 1
-                elif algo == "lola":
+                if algo == "lola":
                     cfg["lola"]["horizon"] = 5
                     cfg["lola"]["num_start_states"] = 2
                     cfg["lola"]["num_latents"] = 3  # 30 env steps / grad step
@@ -613,34 +608,6 @@ class ANFISUpdatersIntegrationTest(unittest.TestCase):
                 # Frozen FB checkpoint weights must never be mutated by any updater.
                 for k, v in self.agent.state_dict().items():
                     torch.testing.assert_close(v, fb_snap[k])
-
-    def test_reinforce_legacy_iter_mode_backward_compatible(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            cfg = _tiny_anfis_cfg()
-            cfg["algo"] = "reinforce"
-            cfg["param"] = "anfis"
-            cfg["budget"]["max_env_steps"] = None
-            cfg["reinforce"]["iters"] = 2
-            cfg["reinforce"]["pop_size"] = 2
-            cfg["reinforce"]["episode_steps"] = 10
-            cfg["eval"]["eval_every"] = 1
-            res = train_task(
-                task="stand",
-                task_index=0,
-                domain="walker",
-                agent=self.agent,
-                features=self.feats,
-                backward_repr=self.B,
-                target_rewards=self.rewards,
-                reward_fn=self.reward_fn,
-                cfg=cfg,
-                dynamics=None,
-                out_dir=Path(tmp),
-                device=torch.device("cpu"),
-            )
-            self.assertEqual(sorted(res["iqm_by_step"].keys()), [0, 1, 2])
-            self.assertEqual([r["step"] for r in res["train_rows"]], [1, 2])
-            self.assertEqual([r["env_steps"] for r in res["train_rows"]], [20, 40])
 
     def test_cem_and_cmaes_end_to_end_integration(self):
         cases = [

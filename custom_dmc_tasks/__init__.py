@@ -2,7 +2,6 @@
 
 from custom_dmc_tasks import walker
 from custom_dmc_tasks import quadruped
-from custom_dmc_tasks import jaco
 from custom_dmc_tasks import point_mass_maze
 
 
@@ -31,15 +30,5 @@ def make(
             environment_kwargs=environment_kwargs,
             visualize_reward=visualize_reward,
         )
-    elif domain == "jaco":
-        return jaco.make(
-            task,
-            obs_type="perfect_features",
-            seed=42,
-        )
     else:
-        raise f"{task} not found"
-
-
-def make_jaco(task, obs_type, seed):
-    return jaco.make(task, obs_type, seed)
+        raise ValueError(f"{domain} not found")

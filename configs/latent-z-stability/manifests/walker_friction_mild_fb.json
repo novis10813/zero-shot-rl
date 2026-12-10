@@ -1,0 +1,1978 @@
+[
+  {
+    "method": "Frozen FB z_r",
+    "run_id": "single",
+    "task": "stand",
+    "source_type": "zr"
+  },
+  {
+    "method": "Frozen FB z_r",
+    "run_id": "single",
+    "task": "walk",
+    "source_type": "zr"
+  },
+  {
+    "method": "Frozen FB z_r",
+    "run_id": "single",
+    "task": "run",
+    "source_type": "zr"
+  },
+  {
+    "method": "Frozen FB z_r",
+    "run_id": "single",
+    "task": "flip",
+    "source_type": "zr"
+  },
+  {
+    "method": "BLS",
+    "run_id": "single",
+    "task": "stand",
+    "source_type": "bls_npz",
+    "source_path": "artifacts/T6.5-more-env/inputs/walker/bls_friction_mild/bls_latents.npz",
+    "bls_key": "z_bls"
+  },
+  {
+    "method": "BLS",
+    "run_id": "single",
+    "task": "walk",
+    "source_type": "bls_npz",
+    "source_path": "artifacts/T6.5-more-env/inputs/walker/bls_friction_mild/bls_latents.npz",
+    "bls_key": "z_bls"
+  },
+  {
+    "method": "BLS",
+    "run_id": "single",
+    "task": "run",
+    "source_type": "bls_npz",
+    "source_path": "artifacts/T6.5-more-env/inputs/walker/bls_friction_mild/bls_latents.npz",
+    "bls_key": "z_bls"
+  },
+  {
+    "method": "BLS",
+    "run_id": "single",
+    "task": "flip",
+    "source_type": "bls_npz",
+    "source_path": "artifacts/T6.5-more-env/inputs/walker/bls_friction_mild/bls_latents.npz",
+    "bls_key": "z_bls"
+  },
+  {
+    "method": "直接搜 z (CMA-ES full-cov)",
+    "run_id": "ft1000",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-691/models/stand_best.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "直接搜 z (CMA-ES full-cov)",
+    "run_id": "ft1000",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-691/models/walk_best.pt",
+    "selected_step": 280000
+  },
+  {
+    "method": "直接搜 z (CMA-ES full-cov)",
+    "run_id": "ft1000",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-691/models/run_best.pt",
+    "selected_step": 520000
+  },
+  {
+    "method": "直接搜 z (CMA-ES full-cov)",
+    "run_id": "ft1000",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-691/models/flip_best.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "直接搜 z (CMA-ES full-cov)",
+    "run_id": "ft1010",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-692/models/stand_best.pt",
+    "selected_step": 600000
+  },
+  {
+    "method": "直接搜 z (CMA-ES full-cov)",
+    "run_id": "ft1010",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-692/models/walk_best.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "直接搜 z (CMA-ES full-cov)",
+    "run_id": "ft1010",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-692/models/run_best.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "直接搜 z (CMA-ES full-cov)",
+    "run_id": "ft1010",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-692/models/flip_best.pt",
+    "selected_step": 240000
+  },
+  {
+    "method": "直接搜 z (CMA-ES full-cov)",
+    "run_id": "ft1020",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-693/models/stand_best.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "直接搜 z (CMA-ES full-cov)",
+    "run_id": "ft1020",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-693/models/walk_best.pt",
+    "selected_step": 720000
+  },
+  {
+    "method": "直接搜 z (CMA-ES full-cov)",
+    "run_id": "ft1020",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-693/models/run_best.pt",
+    "selected_step": 680000
+  },
+  {
+    "method": "直接搜 z (CMA-ES full-cov)",
+    "run_id": "ft1020",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-693/models/flip_best.pt",
+    "selected_step": 560000
+  },
+  {
+    "method": "直接搜 z (CMA-ES full-cov)",
+    "run_id": "ft1030",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-694/models/stand_best.pt",
+    "selected_step": 760000
+  },
+  {
+    "method": "直接搜 z (CMA-ES full-cov)",
+    "run_id": "ft1030",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-694/models/walk_best.pt",
+    "selected_step": 680000
+  },
+  {
+    "method": "直接搜 z (CMA-ES full-cov)",
+    "run_id": "ft1030",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-694/models/run_best.pt",
+    "selected_step": 520000
+  },
+  {
+    "method": "直接搜 z (CMA-ES full-cov)",
+    "run_id": "ft1030",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-694/models/flip_best.pt",
+    "selected_step": 600000
+  },
+  {
+    "method": "直接搜 z (CMA-ES full-cov)",
+    "run_id": "ft1040",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-695/models/stand_best.pt",
+    "selected_step": 520000
+  },
+  {
+    "method": "直接搜 z (CMA-ES full-cov)",
+    "run_id": "ft1040",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-695/models/walk_best.pt",
+    "selected_step": 760000
+  },
+  {
+    "method": "直接搜 z (CMA-ES full-cov)",
+    "run_id": "ft1040",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-695/models/run_best.pt",
+    "selected_step": 760000
+  },
+  {
+    "method": "直接搜 z (CMA-ES full-cov)",
+    "run_id": "ft1040",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-695/models/flip_best.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "直接搜 z (CMA-ES full-cov)",
+    "run_id": "ft1050",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-696/models/stand_best.pt",
+    "selected_step": 600000
+  },
+  {
+    "method": "直接搜 z (CMA-ES full-cov)",
+    "run_id": "ft1050",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-696/models/walk_best.pt",
+    "selected_step": 600000
+  },
+  {
+    "method": "直接搜 z (CMA-ES full-cov)",
+    "run_id": "ft1050",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-696/models/run_best.pt",
+    "selected_step": 640000
+  },
+  {
+    "method": "直接搜 z (CMA-ES full-cov)",
+    "run_id": "ft1050",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-696/models/flip_best.pt",
+    "selected_step": 760000
+  },
+  {
+    "method": "直接搜 z (CMA-ES full-cov)",
+    "run_id": "ft1060",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-697/models/stand_best.pt",
+    "selected_step": 640000
+  },
+  {
+    "method": "直接搜 z (CMA-ES full-cov)",
+    "run_id": "ft1060",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-697/models/walk_best.pt",
+    "selected_step": 640000
+  },
+  {
+    "method": "直接搜 z (CMA-ES full-cov)",
+    "run_id": "ft1060",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-697/models/run_best.pt",
+    "selected_step": 640000
+  },
+  {
+    "method": "直接搜 z (CMA-ES full-cov)",
+    "run_id": "ft1060",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-697/models/flip_best.pt",
+    "selected_step": 640000
+  },
+  {
+    "method": "直接搜 z (CMA-ES full-cov)",
+    "run_id": "ft1070",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-698/models/stand_best.pt",
+    "selected_step": 600000
+  },
+  {
+    "method": "直接搜 z (CMA-ES full-cov)",
+    "run_id": "ft1070",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-698/models/walk_best.pt",
+    "selected_step": 440000
+  },
+  {
+    "method": "直接搜 z (CMA-ES full-cov)",
+    "run_id": "ft1070",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-698/models/run_best.pt",
+    "selected_step": 760000
+  },
+  {
+    "method": "直接搜 z (CMA-ES full-cov)",
+    "run_id": "ft1070",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-698/models/flip_best.pt",
+    "selected_step": 760000
+  },
+  {
+    "method": "直接搜 z (CMA-ES full-cov)",
+    "run_id": "ft1080",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-699/models/stand_best.pt",
+    "selected_step": 400000
+  },
+  {
+    "method": "直接搜 z (CMA-ES full-cov)",
+    "run_id": "ft1080",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-699/models/walk_best.pt",
+    "selected_step": 680000
+  },
+  {
+    "method": "直接搜 z (CMA-ES full-cov)",
+    "run_id": "ft1080",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-699/models/run_best.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "直接搜 z (CMA-ES full-cov)",
+    "run_id": "ft1080",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-699/models/flip_best.pt",
+    "selected_step": 520000
+  },
+  {
+    "method": "直接搜 z (CMA-ES full-cov)",
+    "run_id": "ft1090",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-700/models/stand_best.pt",
+    "selected_step": 680000
+  },
+  {
+    "method": "直接搜 z (CMA-ES full-cov)",
+    "run_id": "ft1090",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-700/models/walk_best.pt",
+    "selected_step": 760000
+  },
+  {
+    "method": "直接搜 z (CMA-ES full-cov)",
+    "run_id": "ft1090",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-700/models/run_best.pt",
+    "selected_step": 760000
+  },
+  {
+    "method": "直接搜 z (CMA-ES full-cov)",
+    "run_id": "ft1090",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-700/models/flip_best.pt",
+    "selected_step": 760000
+  },
+  {
+    "method": "ANFIS (sep-CMA-ES)",
+    "run_id": "ft1000",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-771/models/stand_best.pt",
+    "selected_step": 200000
+  },
+  {
+    "method": "ANFIS (sep-CMA-ES)",
+    "run_id": "ft1000",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-771/models/walk_best.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "ANFIS (sep-CMA-ES)",
+    "run_id": "ft1000",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-771/models/run_best.pt",
+    "selected_step": 720000
+  },
+  {
+    "method": "ANFIS (sep-CMA-ES)",
+    "run_id": "ft1000",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-771/models/flip_best.pt",
+    "selected_step": 200000
+  },
+  {
+    "method": "ANFIS (sep-CMA-ES)",
+    "run_id": "ft1010",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-772/models/stand_best.pt",
+    "selected_step": 640000
+  },
+  {
+    "method": "ANFIS (sep-CMA-ES)",
+    "run_id": "ft1010",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-772/models/walk_best.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "ANFIS (sep-CMA-ES)",
+    "run_id": "ft1010",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-772/models/run_best.pt",
+    "selected_step": 320000
+  },
+  {
+    "method": "ANFIS (sep-CMA-ES)",
+    "run_id": "ft1010",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-772/models/flip_best.pt",
+    "selected_step": 440000
+  },
+  {
+    "method": "ANFIS (sep-CMA-ES)",
+    "run_id": "ft1020",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-773/models/stand_best.pt",
+    "selected_step": 600000
+  },
+  {
+    "method": "ANFIS (sep-CMA-ES)",
+    "run_id": "ft1020",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-773/models/walk_best.pt",
+    "selected_step": 440000
+  },
+  {
+    "method": "ANFIS (sep-CMA-ES)",
+    "run_id": "ft1020",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-773/models/run_best.pt",
+    "selected_step": 640000
+  },
+  {
+    "method": "ANFIS (sep-CMA-ES)",
+    "run_id": "ft1020",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-773/models/flip_best.pt",
+    "selected_step": 600000
+  },
+  {
+    "method": "ANFIS (sep-CMA-ES)",
+    "run_id": "ft1030",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-774/models/stand_best.pt",
+    "selected_step": 520000
+  },
+  {
+    "method": "ANFIS (sep-CMA-ES)",
+    "run_id": "ft1030",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-774/models/walk_best.pt",
+    "selected_step": 120000
+  },
+  {
+    "method": "ANFIS (sep-CMA-ES)",
+    "run_id": "ft1030",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-774/models/run_best.pt",
+    "selected_step": 360000
+  },
+  {
+    "method": "ANFIS (sep-CMA-ES)",
+    "run_id": "ft1030",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-774/models/flip_best.pt",
+    "selected_step": 360000
+  },
+  {
+    "method": "ANFIS (sep-CMA-ES)",
+    "run_id": "ft1040",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-775/models/stand_best.pt",
+    "selected_step": 240000
+  },
+  {
+    "method": "ANFIS (sep-CMA-ES)",
+    "run_id": "ft1040",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-775/models/walk_best.pt",
+    "selected_step": 640000
+  },
+  {
+    "method": "ANFIS (sep-CMA-ES)",
+    "run_id": "ft1040",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-775/models/run_best.pt",
+    "selected_step": 680000
+  },
+  {
+    "method": "ANFIS (sep-CMA-ES)",
+    "run_id": "ft1040",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-775/models/flip_best.pt",
+    "selected_step": 680000
+  },
+  {
+    "method": "ANFIS (sep-CMA-ES)",
+    "run_id": "ft1050",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-776/models/stand_best.pt",
+    "selected_step": 360000
+  },
+  {
+    "method": "ANFIS (sep-CMA-ES)",
+    "run_id": "ft1050",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-776/models/walk_best.pt",
+    "selected_step": 400000
+  },
+  {
+    "method": "ANFIS (sep-CMA-ES)",
+    "run_id": "ft1050",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-776/models/run_best.pt",
+    "selected_step": 520000
+  },
+  {
+    "method": "ANFIS (sep-CMA-ES)",
+    "run_id": "ft1050",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-776/models/flip_best.pt",
+    "selected_step": 560000
+  },
+  {
+    "method": "ANFIS (sep-CMA-ES)",
+    "run_id": "ft1060",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-777/models/stand_best.pt",
+    "selected_step": 560000
+  },
+  {
+    "method": "ANFIS (sep-CMA-ES)",
+    "run_id": "ft1060",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-777/models/walk_best.pt",
+    "selected_step": 560000
+  },
+  {
+    "method": "ANFIS (sep-CMA-ES)",
+    "run_id": "ft1060",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-777/models/run_best.pt",
+    "selected_step": 680000
+  },
+  {
+    "method": "ANFIS (sep-CMA-ES)",
+    "run_id": "ft1060",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-777/models/flip_best.pt",
+    "selected_step": 280000
+  },
+  {
+    "method": "ANFIS (sep-CMA-ES)",
+    "run_id": "ft1070",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-778/models/stand_best.pt",
+    "selected_step": 640000
+  },
+  {
+    "method": "ANFIS (sep-CMA-ES)",
+    "run_id": "ft1070",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-778/models/walk_best.pt",
+    "selected_step": 680000
+  },
+  {
+    "method": "ANFIS (sep-CMA-ES)",
+    "run_id": "ft1070",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-778/models/run_best.pt",
+    "selected_step": 280000
+  },
+  {
+    "method": "ANFIS (sep-CMA-ES)",
+    "run_id": "ft1070",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-778/models/flip_best.pt",
+    "selected_step": 680000
+  },
+  {
+    "method": "ANFIS (sep-CMA-ES)",
+    "run_id": "ft1080",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-779/models/stand_best.pt",
+    "selected_step": 600000
+  },
+  {
+    "method": "ANFIS (sep-CMA-ES)",
+    "run_id": "ft1080",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-779/models/walk_best.pt",
+    "selected_step": 760000
+  },
+  {
+    "method": "ANFIS (sep-CMA-ES)",
+    "run_id": "ft1080",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-779/models/run_best.pt",
+    "selected_step": 720000
+  },
+  {
+    "method": "ANFIS (sep-CMA-ES)",
+    "run_id": "ft1080",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-779/models/flip_best.pt",
+    "selected_step": 480000
+  },
+  {
+    "method": "ANFIS (sep-CMA-ES)",
+    "run_id": "ft1090",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-780/models/stand_best.pt",
+    "selected_step": 440000
+  },
+  {
+    "method": "ANFIS (sep-CMA-ES)",
+    "run_id": "ft1090",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-780/models/walk_best.pt",
+    "selected_step": 240000
+  },
+  {
+    "method": "ANFIS (sep-CMA-ES)",
+    "run_id": "ft1090",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-780/models/run_best.pt",
+    "selected_step": 760000
+  },
+  {
+    "method": "ANFIS (sep-CMA-ES)",
+    "run_id": "ft1090",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-780/models/flip_best.pt",
+    "selected_step": 640000
+  },
+  {
+    "method": "OpTI-BFM (UCB)",
+    "run_id": "ft1000",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/zero-shot-rl-279_idlab1/models/stand_best.pt",
+    "selected_step": 640000
+  },
+  {
+    "method": "OpTI-BFM (UCB)",
+    "run_id": "ft1000",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/zero-shot-rl-279_idlab1/models/walk_best.pt",
+    "selected_step": 0
+  },
+  {
+    "method": "OpTI-BFM (UCB)",
+    "run_id": "ft1000",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/zero-shot-rl-279_idlab1/models/run_best.pt",
+    "selected_step": 80000
+  },
+  {
+    "method": "OpTI-BFM (UCB)",
+    "run_id": "ft1000",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/zero-shot-rl-279_idlab1/models/flip_best.pt",
+    "selected_step": 720000
+  },
+  {
+    "method": "OpTI-BFM (UCB)",
+    "run_id": "ft1010",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/zero-shot-rl-301_idlab1/models/stand_best.pt",
+    "selected_step": 760000
+  },
+  {
+    "method": "OpTI-BFM (UCB)",
+    "run_id": "ft1010",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/zero-shot-rl-301_idlab1/models/walk_best.pt",
+    "selected_step": 0
+  },
+  {
+    "method": "OpTI-BFM (UCB)",
+    "run_id": "ft1010",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/zero-shot-rl-301_idlab1/models/run_best.pt",
+    "selected_step": 40000
+  },
+  {
+    "method": "OpTI-BFM (UCB)",
+    "run_id": "ft1010",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/zero-shot-rl-301_idlab1/models/flip_best.pt",
+    "selected_step": 40000
+  },
+  {
+    "method": "OpTI-BFM (UCB)",
+    "run_id": "ft1020",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/zero-shot-rl-302_idlab1/models/stand_best.pt",
+    "selected_step": 560000
+  },
+  {
+    "method": "OpTI-BFM (UCB)",
+    "run_id": "ft1020",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/zero-shot-rl-302_idlab1/models/walk_best.pt",
+    "selected_step": 160000
+  },
+  {
+    "method": "OpTI-BFM (UCB)",
+    "run_id": "ft1020",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/zero-shot-rl-302_idlab1/models/run_best.pt",
+    "selected_step": 520000
+  },
+  {
+    "method": "OpTI-BFM (UCB)",
+    "run_id": "ft1020",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/zero-shot-rl-302_idlab1/models/flip_best.pt",
+    "selected_step": 240000
+  },
+  {
+    "method": "OpTI-BFM (UCB)",
+    "run_id": "ft1030",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/zero-shot-rl-303_idlab1/models/stand_best.pt",
+    "selected_step": 760000
+  },
+  {
+    "method": "OpTI-BFM (UCB)",
+    "run_id": "ft1030",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/zero-shot-rl-303_idlab1/models/walk_best.pt",
+    "selected_step": 0
+  },
+  {
+    "method": "OpTI-BFM (UCB)",
+    "run_id": "ft1030",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/zero-shot-rl-303_idlab1/models/run_best.pt",
+    "selected_step": 360000
+  },
+  {
+    "method": "OpTI-BFM (UCB)",
+    "run_id": "ft1030",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/zero-shot-rl-303_idlab1/models/flip_best.pt",
+    "selected_step": 240000
+  },
+  {
+    "method": "OpTI-BFM (UCB)",
+    "run_id": "ft1040",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/zero-shot-rl-304_idlab1/models/stand_best.pt",
+    "selected_step": 600000
+  },
+  {
+    "method": "OpTI-BFM (UCB)",
+    "run_id": "ft1040",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/zero-shot-rl-304_idlab1/models/walk_best.pt",
+    "selected_step": 360000
+  },
+  {
+    "method": "OpTI-BFM (UCB)",
+    "run_id": "ft1040",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/zero-shot-rl-304_idlab1/models/run_best.pt",
+    "selected_step": 200000
+  },
+  {
+    "method": "OpTI-BFM (UCB)",
+    "run_id": "ft1040",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/zero-shot-rl-304_idlab1/models/flip_best.pt",
+    "selected_step": 40000
+  },
+  {
+    "method": "OpTI-BFM (UCB)",
+    "run_id": "ft1050",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/zero-shot-rl-305_idlab1/models/stand_best.pt",
+    "selected_step": 480000
+  },
+  {
+    "method": "OpTI-BFM (UCB)",
+    "run_id": "ft1050",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/zero-shot-rl-305_idlab1/models/walk_best.pt",
+    "selected_step": 400000
+  },
+  {
+    "method": "OpTI-BFM (UCB)",
+    "run_id": "ft1050",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/zero-shot-rl-305_idlab1/models/run_best.pt",
+    "selected_step": 680000
+  },
+  {
+    "method": "OpTI-BFM (UCB)",
+    "run_id": "ft1050",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/zero-shot-rl-305_idlab1/models/flip_best.pt",
+    "selected_step": 0
+  },
+  {
+    "method": "OpTI-BFM (UCB)",
+    "run_id": "ft1060",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/zero-shot-rl-306_idlab1/models/stand_best.pt",
+    "selected_step": 120000
+  },
+  {
+    "method": "OpTI-BFM (UCB)",
+    "run_id": "ft1060",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/zero-shot-rl-306_idlab1/models/walk_best.pt",
+    "selected_step": 480000
+  },
+  {
+    "method": "OpTI-BFM (UCB)",
+    "run_id": "ft1060",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/zero-shot-rl-306_idlab1/models/run_best.pt",
+    "selected_step": 240000
+  },
+  {
+    "method": "OpTI-BFM (UCB)",
+    "run_id": "ft1060",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/zero-shot-rl-306_idlab1/models/flip_best.pt",
+    "selected_step": 40000
+  },
+  {
+    "method": "OpTI-BFM (UCB)",
+    "run_id": "ft1070",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/zero-shot-rl-307_idlab1/models/stand_best.pt",
+    "selected_step": 760000
+  },
+  {
+    "method": "OpTI-BFM (UCB)",
+    "run_id": "ft1070",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/zero-shot-rl-307_idlab1/models/walk_best.pt",
+    "selected_step": 0
+  },
+  {
+    "method": "OpTI-BFM (UCB)",
+    "run_id": "ft1070",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/zero-shot-rl-307_idlab1/models/run_best.pt",
+    "selected_step": 400000
+  },
+  {
+    "method": "OpTI-BFM (UCB)",
+    "run_id": "ft1070",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/zero-shot-rl-307_idlab1/models/flip_best.pt",
+    "selected_step": 0
+  },
+  {
+    "method": "OpTI-BFM (UCB)",
+    "run_id": "ft1080",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/zero-shot-rl-308_idlab1/models/stand_best.pt",
+    "selected_step": 760000
+  },
+  {
+    "method": "OpTI-BFM (UCB)",
+    "run_id": "ft1080",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/zero-shot-rl-308_idlab1/models/walk_best.pt",
+    "selected_step": 200000
+  },
+  {
+    "method": "OpTI-BFM (UCB)",
+    "run_id": "ft1080",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/zero-shot-rl-308_idlab1/models/run_best.pt",
+    "selected_step": 80000
+  },
+  {
+    "method": "OpTI-BFM (UCB)",
+    "run_id": "ft1080",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/zero-shot-rl-308_idlab1/models/flip_best.pt",
+    "selected_step": 80000
+  },
+  {
+    "method": "OpTI-BFM (UCB)",
+    "run_id": "ft1090",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/zero-shot-rl-309_idlab1/models/stand_best.pt",
+    "selected_step": 760000
+  },
+  {
+    "method": "OpTI-BFM (UCB)",
+    "run_id": "ft1090",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/zero-shot-rl-309_idlab1/models/walk_best.pt",
+    "selected_step": 0
+  },
+  {
+    "method": "OpTI-BFM (UCB)",
+    "run_id": "ft1090",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/zero-shot-rl-309_idlab1/models/run_best.pt",
+    "selected_step": 200000
+  },
+  {
+    "method": "OpTI-BFM (UCB)",
+    "run_id": "ft1090",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/zero-shot-rl-309_idlab1/models/flip_best.pt",
+    "selected_step": 520000
+  },
+  {
+    "method": "OpTI-BFM (TS)",
+    "run_id": "ft1000",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_ts_z_walker_friction_mild_ft1000/out/optibfm_ts_z_walker_friction_mild_ft1000/models/stand_best.pt",
+    "selected_step": 360000
+  },
+  {
+    "method": "OpTI-BFM (TS)",
+    "run_id": "ft1000",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_ts_z_walker_friction_mild_ft1000/out/optibfm_ts_z_walker_friction_mild_ft1000/models/walk_best.pt",
+    "selected_step": 0
+  },
+  {
+    "method": "OpTI-BFM (TS)",
+    "run_id": "ft1000",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_ts_z_walker_friction_mild_ft1000/out/optibfm_ts_z_walker_friction_mild_ft1000/models/run_best.pt",
+    "selected_step": 320000
+  },
+  {
+    "method": "OpTI-BFM (TS)",
+    "run_id": "ft1000",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_ts_z_walker_friction_mild_ft1000/out/optibfm_ts_z_walker_friction_mild_ft1000/models/flip_best.pt",
+    "selected_step": 40000
+  },
+  {
+    "method": "OpTI-BFM (TS)",
+    "run_id": "ft1010",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_ts_z_walker_friction_mild_ft1010/out/optibfm_ts_z_walker_friction_mild_ft1010/models/stand_best.pt",
+    "selected_step": 400000
+  },
+  {
+    "method": "OpTI-BFM (TS)",
+    "run_id": "ft1010",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_ts_z_walker_friction_mild_ft1010/out/optibfm_ts_z_walker_friction_mild_ft1010/models/walk_best.pt",
+    "selected_step": 520000
+  },
+  {
+    "method": "OpTI-BFM (TS)",
+    "run_id": "ft1010",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_ts_z_walker_friction_mild_ft1010/out/optibfm_ts_z_walker_friction_mild_ft1010/models/run_best.pt",
+    "selected_step": 720000
+  },
+  {
+    "method": "OpTI-BFM (TS)",
+    "run_id": "ft1010",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_ts_z_walker_friction_mild_ft1010/out/optibfm_ts_z_walker_friction_mild_ft1010/models/flip_best.pt",
+    "selected_step": 80000
+  },
+  {
+    "method": "OpTI-BFM (TS)",
+    "run_id": "ft1020",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_ts_z_walker_friction_mild_ft1020/out/optibfm_ts_z_walker_friction_mild_ft1020/models/stand_best.pt",
+    "selected_step": 520000
+  },
+  {
+    "method": "OpTI-BFM (TS)",
+    "run_id": "ft1020",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_ts_z_walker_friction_mild_ft1020/out/optibfm_ts_z_walker_friction_mild_ft1020/models/walk_best.pt",
+    "selected_step": 0
+  },
+  {
+    "method": "OpTI-BFM (TS)",
+    "run_id": "ft1020",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_ts_z_walker_friction_mild_ft1020/out/optibfm_ts_z_walker_friction_mild_ft1020/models/run_best.pt",
+    "selected_step": 560000
+  },
+  {
+    "method": "OpTI-BFM (TS)",
+    "run_id": "ft1020",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_ts_z_walker_friction_mild_ft1020/out/optibfm_ts_z_walker_friction_mild_ft1020/models/flip_best.pt",
+    "selected_step": 40000
+  },
+  {
+    "method": "OpTI-BFM (TS)",
+    "run_id": "ft1030",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_ts_z_walker_friction_mild_ft1030/out/optibfm_ts_z_walker_friction_mild_ft1030/models/stand_best.pt",
+    "selected_step": 40000
+  },
+  {
+    "method": "OpTI-BFM (TS)",
+    "run_id": "ft1030",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_ts_z_walker_friction_mild_ft1030/out/optibfm_ts_z_walker_friction_mild_ft1030/models/walk_best.pt",
+    "selected_step": 600000
+  },
+  {
+    "method": "OpTI-BFM (TS)",
+    "run_id": "ft1030",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_ts_z_walker_friction_mild_ft1030/out/optibfm_ts_z_walker_friction_mild_ft1030/models/run_best.pt",
+    "selected_step": 200000
+  },
+  {
+    "method": "OpTI-BFM (TS)",
+    "run_id": "ft1030",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_ts_z_walker_friction_mild_ft1030/out/optibfm_ts_z_walker_friction_mild_ft1030/models/flip_best.pt",
+    "selected_step": 760000
+  },
+  {
+    "method": "OpTI-BFM (TS)",
+    "run_id": "ft1040",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_ts_z_walker_friction_mild_ft1040/out/optibfm_ts_z_walker_friction_mild_ft1040/models/stand_best.pt",
+    "selected_step": 520000
+  },
+  {
+    "method": "OpTI-BFM (TS)",
+    "run_id": "ft1040",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_ts_z_walker_friction_mild_ft1040/out/optibfm_ts_z_walker_friction_mild_ft1040/models/walk_best.pt",
+    "selected_step": 320000
+  },
+  {
+    "method": "OpTI-BFM (TS)",
+    "run_id": "ft1040",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_ts_z_walker_friction_mild_ft1040/out/optibfm_ts_z_walker_friction_mild_ft1040/models/run_best.pt",
+    "selected_step": 40000
+  },
+  {
+    "method": "OpTI-BFM (TS)",
+    "run_id": "ft1040",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_ts_z_walker_friction_mild_ft1040/out/optibfm_ts_z_walker_friction_mild_ft1040/models/flip_best.pt",
+    "selected_step": 600000
+  },
+  {
+    "method": "OpTI-BFM (TS)",
+    "run_id": "ft1050",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_ts_z_walker_friction_mild_ft1050/out/optibfm_ts_z_walker_friction_mild_ft1050/models/stand_best.pt",
+    "selected_step": 720000
+  },
+  {
+    "method": "OpTI-BFM (TS)",
+    "run_id": "ft1050",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_ts_z_walker_friction_mild_ft1050/out/optibfm_ts_z_walker_friction_mild_ft1050/models/walk_best.pt",
+    "selected_step": 440000
+  },
+  {
+    "method": "OpTI-BFM (TS)",
+    "run_id": "ft1050",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_ts_z_walker_friction_mild_ft1050/out/optibfm_ts_z_walker_friction_mild_ft1050/models/run_best.pt",
+    "selected_step": 40000
+  },
+  {
+    "method": "OpTI-BFM (TS)",
+    "run_id": "ft1050",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_ts_z_walker_friction_mild_ft1050/out/optibfm_ts_z_walker_friction_mild_ft1050/models/flip_best.pt",
+    "selected_step": 160000
+  },
+  {
+    "method": "OpTI-BFM (TS)",
+    "run_id": "ft1060",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_ts_z_walker_friction_mild_ft1060/out/optibfm_ts_z_walker_friction_mild_ft1060/models/stand_best.pt",
+    "selected_step": 360000
+  },
+  {
+    "method": "OpTI-BFM (TS)",
+    "run_id": "ft1060",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_ts_z_walker_friction_mild_ft1060/out/optibfm_ts_z_walker_friction_mild_ft1060/models/walk_best.pt",
+    "selected_step": 0
+  },
+  {
+    "method": "OpTI-BFM (TS)",
+    "run_id": "ft1060",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_ts_z_walker_friction_mild_ft1060/out/optibfm_ts_z_walker_friction_mild_ft1060/models/run_best.pt",
+    "selected_step": 640000
+  },
+  {
+    "method": "OpTI-BFM (TS)",
+    "run_id": "ft1060",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_ts_z_walker_friction_mild_ft1060/out/optibfm_ts_z_walker_friction_mild_ft1060/models/flip_best.pt",
+    "selected_step": 80000
+  },
+  {
+    "method": "OpTI-BFM (TS)",
+    "run_id": "ft1070",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_ts_z_walker_friction_mild_ft1070/out/optibfm_ts_z_walker_friction_mild_ft1070/models/stand_best.pt",
+    "selected_step": 760000
+  },
+  {
+    "method": "OpTI-BFM (TS)",
+    "run_id": "ft1070",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_ts_z_walker_friction_mild_ft1070/out/optibfm_ts_z_walker_friction_mild_ft1070/models/walk_best.pt",
+    "selected_step": 0
+  },
+  {
+    "method": "OpTI-BFM (TS)",
+    "run_id": "ft1070",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_ts_z_walker_friction_mild_ft1070/out/optibfm_ts_z_walker_friction_mild_ft1070/models/run_best.pt",
+    "selected_step": 360000
+  },
+  {
+    "method": "OpTI-BFM (TS)",
+    "run_id": "ft1070",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_ts_z_walker_friction_mild_ft1070/out/optibfm_ts_z_walker_friction_mild_ft1070/models/flip_best.pt",
+    "selected_step": 160000
+  },
+  {
+    "method": "OpTI-BFM (TS)",
+    "run_id": "ft1080",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_ts_z_walker_friction_mild_ft1080/out/optibfm_ts_z_walker_friction_mild_ft1080/models/stand_best.pt",
+    "selected_step": 600000
+  },
+  {
+    "method": "OpTI-BFM (TS)",
+    "run_id": "ft1080",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_ts_z_walker_friction_mild_ft1080/out/optibfm_ts_z_walker_friction_mild_ft1080/models/walk_best.pt",
+    "selected_step": 640000
+  },
+  {
+    "method": "OpTI-BFM (TS)",
+    "run_id": "ft1080",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_ts_z_walker_friction_mild_ft1080/out/optibfm_ts_z_walker_friction_mild_ft1080/models/run_best.pt",
+    "selected_step": 80000
+  },
+  {
+    "method": "OpTI-BFM (TS)",
+    "run_id": "ft1080",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_ts_z_walker_friction_mild_ft1080/out/optibfm_ts_z_walker_friction_mild_ft1080/models/flip_best.pt",
+    "selected_step": 40000
+  },
+  {
+    "method": "OpTI-BFM (TS)",
+    "run_id": "ft1090",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_ts_z_walker_friction_mild_ft1090/out/optibfm_ts_z_walker_friction_mild_ft1090/models/stand_best.pt",
+    "selected_step": 320000
+  },
+  {
+    "method": "OpTI-BFM (TS)",
+    "run_id": "ft1090",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_ts_z_walker_friction_mild_ft1090/out/optibfm_ts_z_walker_friction_mild_ft1090/models/walk_best.pt",
+    "selected_step": 0
+  },
+  {
+    "method": "OpTI-BFM (TS)",
+    "run_id": "ft1090",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_ts_z_walker_friction_mild_ft1090/out/optibfm_ts_z_walker_friction_mild_ft1090/models/run_best.pt",
+    "selected_step": 360000
+  },
+  {
+    "method": "OpTI-BFM (TS)",
+    "run_id": "ft1090",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_ts_z_walker_friction_mild_ft1090/out/optibfm_ts_z_walker_friction_mild_ft1090/models/flip_best.pt",
+    "selected_step": 120000
+  },
+  {
+    "method": "ReLA",
+    "run_id": "ft1000",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-630/models/stand_best.pt",
+    "selected_step": 560000
+  },
+  {
+    "method": "ReLA",
+    "run_id": "ft1000",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-630/models/walk_best.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "ReLA",
+    "run_id": "ft1000",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-630/models/run_best.pt",
+    "selected_step": 120000
+  },
+  {
+    "method": "ReLA",
+    "run_id": "ft1000",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-630/models/flip_best.pt",
+    "selected_step": 720000
+  },
+  {
+    "method": "ReLA",
+    "run_id": "ft1010",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-670/models/stand_best.pt",
+    "selected_step": 480000
+  },
+  {
+    "method": "ReLA",
+    "run_id": "ft1010",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-670/models/walk_best.pt",
+    "selected_step": 560000
+  },
+  {
+    "method": "ReLA",
+    "run_id": "ft1010",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-670/models/run_best.pt",
+    "selected_step": 480000
+  },
+  {
+    "method": "ReLA",
+    "run_id": "ft1010",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-670/models/flip_best.pt",
+    "selected_step": 560000
+  },
+  {
+    "method": "ReLA",
+    "run_id": "ft1020",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-671/models/stand_best.pt",
+    "selected_step": 200000
+  },
+  {
+    "method": "ReLA",
+    "run_id": "ft1020",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-671/models/walk_best.pt",
+    "selected_step": 640000
+  },
+  {
+    "method": "ReLA",
+    "run_id": "ft1020",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-671/models/run_best.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "ReLA",
+    "run_id": "ft1020",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-671/models/flip_best.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "ReLA",
+    "run_id": "ft1030",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-672/models/stand_best.pt",
+    "selected_step": 760000
+  },
+  {
+    "method": "ReLA",
+    "run_id": "ft1030",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-672/models/walk_best.pt",
+    "selected_step": 680000
+  },
+  {
+    "method": "ReLA",
+    "run_id": "ft1030",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-672/models/run_best.pt",
+    "selected_step": 480000
+  },
+  {
+    "method": "ReLA",
+    "run_id": "ft1030",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-672/models/flip_best.pt",
+    "selected_step": 760000
+  },
+  {
+    "method": "ReLA",
+    "run_id": "ft1040",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-673/models/stand_best.pt",
+    "selected_step": 360000
+  },
+  {
+    "method": "ReLA",
+    "run_id": "ft1040",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-673/models/walk_best.pt",
+    "selected_step": 640000
+  },
+  {
+    "method": "ReLA",
+    "run_id": "ft1040",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-673/models/run_best.pt",
+    "selected_step": 720000
+  },
+  {
+    "method": "ReLA",
+    "run_id": "ft1040",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-673/models/flip_best.pt",
+    "selected_step": 680000
+  },
+  {
+    "method": "ReLA",
+    "run_id": "ft1050",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-674/models/stand_best.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "ReLA",
+    "run_id": "ft1050",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-674/models/walk_best.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "ReLA",
+    "run_id": "ft1050",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-674/models/run_best.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "ReLA",
+    "run_id": "ft1050",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-674/models/flip_best.pt",
+    "selected_step": 760000
+  },
+  {
+    "method": "ReLA",
+    "run_id": "ft1060",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-675/models/stand_best.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "ReLA",
+    "run_id": "ft1060",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-675/models/walk_best.pt",
+    "selected_step": 720000
+  },
+  {
+    "method": "ReLA",
+    "run_id": "ft1060",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-675/models/run_best.pt",
+    "selected_step": 280000
+  },
+  {
+    "method": "ReLA",
+    "run_id": "ft1060",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-675/models/flip_best.pt",
+    "selected_step": 760000
+  },
+  {
+    "method": "ReLA",
+    "run_id": "ft1070",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-676/models/stand_best.pt",
+    "selected_step": 400000
+  },
+  {
+    "method": "ReLA",
+    "run_id": "ft1070",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-676/models/walk_best.pt",
+    "selected_step": 560000
+  },
+  {
+    "method": "ReLA",
+    "run_id": "ft1070",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-676/models/run_best.pt",
+    "selected_step": 760000
+  },
+  {
+    "method": "ReLA",
+    "run_id": "ft1070",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-676/models/flip_best.pt",
+    "selected_step": 640000
+  },
+  {
+    "method": "ReLA",
+    "run_id": "ft1080",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-677/models/stand_best.pt",
+    "selected_step": 480000
+  },
+  {
+    "method": "ReLA",
+    "run_id": "ft1080",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-677/models/walk_best.pt",
+    "selected_step": 760000
+  },
+  {
+    "method": "ReLA",
+    "run_id": "ft1080",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-677/models/run_best.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "ReLA",
+    "run_id": "ft1080",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-677/models/flip_best.pt",
+    "selected_step": 560000
+  },
+  {
+    "method": "ReLA",
+    "run_id": "ft1090",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-678/models/stand_best.pt",
+    "selected_step": 600000
+  },
+  {
+    "method": "ReLA",
+    "run_id": "ft1090",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-678/models/walk_best.pt",
+    "selected_step": 680000
+  },
+  {
+    "method": "ReLA",
+    "run_id": "ft1090",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-678/models/run_best.pt",
+    "selected_step": 80000
+  },
+  {
+    "method": "ReLA",
+    "run_id": "ft1090",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-678/models/flip_best.pt",
+    "selected_step": 720000
+  },
+  {
+    "method": "LoLA",
+    "run_id": "ft1000",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-629/models/stand_best.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "LoLA",
+    "run_id": "ft1000",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-629/models/walk_best.pt",
+    "selected_step": 520000
+  },
+  {
+    "method": "LoLA",
+    "run_id": "ft1000",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-629/models/run_best.pt",
+    "selected_step": 600000
+  },
+  {
+    "method": "LoLA",
+    "run_id": "ft1000",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-629/models/flip_best.pt",
+    "selected_step": 560000
+  },
+  {
+    "method": "LoLA",
+    "run_id": "ft1010",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-631/models/stand_best.pt",
+    "selected_step": 760000
+  },
+  {
+    "method": "LoLA",
+    "run_id": "ft1010",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-631/models/walk_best.pt",
+    "selected_step": 760000
+  },
+  {
+    "method": "LoLA",
+    "run_id": "ft1010",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-631/models/run_best.pt",
+    "selected_step": 280000
+  },
+  {
+    "method": "LoLA",
+    "run_id": "ft1010",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-631/models/flip_best.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "LoLA",
+    "run_id": "ft1020",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-632/models/stand_best.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "LoLA",
+    "run_id": "ft1020",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-632/models/walk_best.pt",
+    "selected_step": 440000
+  },
+  {
+    "method": "LoLA",
+    "run_id": "ft1020",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-632/models/run_best.pt",
+    "selected_step": 480000
+  },
+  {
+    "method": "LoLA",
+    "run_id": "ft1020",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-632/models/flip_best.pt",
+    "selected_step": 400000
+  },
+  {
+    "method": "LoLA",
+    "run_id": "ft1030",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-633/models/stand_best.pt",
+    "selected_step": 680000
+  },
+  {
+    "method": "LoLA",
+    "run_id": "ft1030",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-633/models/walk_best.pt",
+    "selected_step": 760000
+  },
+  {
+    "method": "LoLA",
+    "run_id": "ft1030",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-633/models/run_best.pt",
+    "selected_step": 480000
+  },
+  {
+    "method": "LoLA",
+    "run_id": "ft1030",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-633/models/flip_best.pt",
+    "selected_step": 680000
+  },
+  {
+    "method": "LoLA",
+    "run_id": "ft1040",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-634/models/stand_best.pt",
+    "selected_step": 760000
+  },
+  {
+    "method": "LoLA",
+    "run_id": "ft1040",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-634/models/walk_best.pt",
+    "selected_step": 760000
+  },
+  {
+    "method": "LoLA",
+    "run_id": "ft1040",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-634/models/run_best.pt",
+    "selected_step": 600000
+  },
+  {
+    "method": "LoLA",
+    "run_id": "ft1040",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-634/models/flip_best.pt",
+    "selected_step": 640000
+  },
+  {
+    "method": "LoLA",
+    "run_id": "ft1050",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-635/models/stand_best.pt",
+    "selected_step": 240000
+  },
+  {
+    "method": "LoLA",
+    "run_id": "ft1050",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-635/models/walk_best.pt",
+    "selected_step": 120000
+  },
+  {
+    "method": "LoLA",
+    "run_id": "ft1050",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-635/models/run_best.pt",
+    "selected_step": 520000
+  },
+  {
+    "method": "LoLA",
+    "run_id": "ft1050",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-635/models/flip_best.pt",
+    "selected_step": 240000
+  },
+  {
+    "method": "LoLA",
+    "run_id": "ft1060",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-636/models/stand_best.pt",
+    "selected_step": 680000
+  },
+  {
+    "method": "LoLA",
+    "run_id": "ft1060",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-636/models/walk_best.pt",
+    "selected_step": 440000
+  },
+  {
+    "method": "LoLA",
+    "run_id": "ft1060",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-636/models/run_best.pt",
+    "selected_step": 520000
+  },
+  {
+    "method": "LoLA",
+    "run_id": "ft1060",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-636/models/flip_best.pt",
+    "selected_step": 720000
+  },
+  {
+    "method": "LoLA",
+    "run_id": "ft1070",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-637/models/stand_best.pt",
+    "selected_step": 400000
+  },
+  {
+    "method": "LoLA",
+    "run_id": "ft1070",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-637/models/walk_best.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "LoLA",
+    "run_id": "ft1070",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-637/models/run_best.pt",
+    "selected_step": 400000
+  },
+  {
+    "method": "LoLA",
+    "run_id": "ft1070",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-637/models/flip_best.pt",
+    "selected_step": 600000
+  },
+  {
+    "method": "LoLA",
+    "run_id": "ft1080",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-638/models/stand_best.pt",
+    "selected_step": 520000
+  },
+  {
+    "method": "LoLA",
+    "run_id": "ft1080",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-638/models/walk_best.pt",
+    "selected_step": 720000
+  },
+  {
+    "method": "LoLA",
+    "run_id": "ft1080",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-638/models/run_best.pt",
+    "selected_step": 760000
+  },
+  {
+    "method": "LoLA",
+    "run_id": "ft1080",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-638/models/flip_best.pt",
+    "selected_step": 440000
+  },
+  {
+    "method": "LoLA",
+    "run_id": "ft1090",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-639/models/stand_best.pt",
+    "selected_step": 320000
+  },
+  {
+    "method": "LoLA",
+    "run_id": "ft1090",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-639/models/walk_best.pt",
+    "selected_step": 280000
+  },
+  {
+    "method": "LoLA",
+    "run_id": "ft1090",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-639/models/run_best.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "LoLA",
+    "run_id": "ft1090",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/T6.2-faster-update-algo/zero-shot-rl-639/models/flip_best.pt",
+    "selected_step": 520000
+  }
+]

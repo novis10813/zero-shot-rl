@@ -1,4 +1,4 @@
-"""Optimize FB task latents z via REINFORCE, LoLA, ReLA, CEM, or CMA-ES (ANFIS or direct z).
+"""Optimize FB task latents z via LoLA, ReLA, CEM, CMA-ES, or OpTI-BFM (ANFIS or direct z).
 
 Given a frozen FB checkpoint and a YAML config:
 
@@ -12,15 +12,13 @@ Given a frozen FB checkpoint and a YAML config:
          - ``param=z``: initialize free latent vector z on the sqrt(d_z)-sphere at z_r
            (or randomly when ``zero_shot_init=False``).
     3. Adaptation via ``algo``:
-         - ``reinforce``: episodic REINFORCE with Gaussian perturbations on z.
          - ``lola``: Lookahead Latent Adaptation (Sikchi et al., 2025, arXiv:2504.07896, Alg. 2).
          - ``rela``: Residual Latent Adaptation (Sikchi et al., 2025, arXiv:2504.07896, Alg. 1).
          - ``cem``: Cross-Entropy Method in parameter space (full-episode or lookahead bootstrap).
          - ``cmaes``: CMA-ES / sep-CMA-ES in parameter space (full-episode or lookahead bootstrap).
+         - ``optibfm`` / ``optibfm_ts``: OpTI-BFM task-vector inference (UCB / Thompson sampling).
        Stopping and periodic Table-6 evaluation are controlled by cumulative environment steps
-       (``budget.max_env_steps`` and ``budget.eval_every_env_steps``). For backward compatibility,
-       ``algo=reinforce`` without ``budget.max_env_steps`` retains the legacy ``reinforce.iters``
-       / ``eval.eval_every`` schedule.
+       (``budget.max_env_steps`` and ``budget.eval_every_env_steps``).
     4. Outputs: ``<out_dir>/table6.csv`` (directly consumable by ``analysis/table6_aggregate.py``),
        ``baseline_table6.csv``, ``train.csv``, ``eval_episodes.csv``, ``config_resolved.yaml``,
        and ``models/<task>_{best,final}.pt``.
@@ -69,8 +67,6 @@ from zero_shot_rl.finetune.anfis_updaters import (
     load_latent_checkpoint,
     normalize_algo_type,
     normalize_param_type,
-    reinforce_step,
-    sample_perturbations,
     unnormalized_w_r,
 )
 from zero_shot_rl.latent.anfis import ANFIS, fit_consequent_to_z, parse_sensor_specs, weighted_z
@@ -87,9 +83,7 @@ __all__ = [
     "iqm",
     "load_anfis_config",
     "load_config",
-    "reinforce_step",
     "resolve_anfis_sensors",
-    "sample_perturbations",
     "train_task",
     "warmstart_anfis",
     "write_table6_csv",
@@ -102,7 +96,7 @@ DEFAULT_ENV_STEPS_BUDGET = 200000
 DEFAULT_EVAL_EVERY_ENV_STEPS = 10000
 
 DEFAULT_CONFIG: Dict[str, Any] = {
-    "algo": "reinforce",
+    "algo": "lola",
     "param": "anfis",
     "zero_shot_init": True,
     "init_from_z_ckpt": None,
@@ -146,18 +140,6 @@ DEFAULT_CONFIG: Dict[str, Any] = {
         "steps": 500,
         "lr": 1e-2,
         "weight_decay": 0.0,
-    },
-    "reinforce": {
-        "iters": 50,
-        "pop_size": 16,
-        "antithetic": True,
-        "sigma": 0.5,
-        "lr": 1e-2,
-        "weight_decay": 0.0,
-        "grad_clip": 1.0,
-        "train_episodes_per_z": 1,
-        "train_seed_offset": 10000,
-        "seed": 0,
     },
     "lola": {
         "horizon": 100,
@@ -339,7 +321,7 @@ def load_config(path: Optional[str] = None, anfis_config: Optional[str] = None) 
     user_overrides = {k: v for k, v in user_cfg.items() if k != "anfis_config"}
     cfg = deep_merge(cfg, user_overrides)
 
-    cfg["algo"] = normalize_algo_type(cfg.get("algo", "reinforce"))
+    cfg["algo"] = normalize_algo_type(cfg.get("algo", "lola"))
     cfg["param"] = normalize_param_type(cfg.get("param", "anfis"))
 
     domain = cfg["anfis"].get("domain", "walker")
@@ -622,15 +604,15 @@ def train_task(
     fb_model: Optional[FBModel] = None,
 ) -> Dict[str, Any]:
     """Initialize and optimize one task latent (ANFIS or direct z) with the configured algo."""
-    algo = normalize_algo_type(cfg.get("algo", "reinforce"))
+    algo = normalize_algo_type(cfg.get("algo", "lola"))
     param_type = normalize_param_type(cfg.get("param", "anfis"))
     algo_cfg = cfg[algo]
     ev_cfg = cfg["eval"]
     budget_cfg = _resolve_budget(cfg, algo)
 
     seed = int(algo_cfg.get("seed", 0)) + task_index * 100
-    resume_dir = algo_cfg.get("resume_models_dir") or cfg["reinforce"].get("resume_models_dir")
-    resume_step = int(algo_cfg.get("resume_step", cfg["reinforce"].get("resume_step", 0))) if resume_dir else 0
+    resume_dir = algo_cfg.get("resume_models_dir")
+    resume_step = int(algo_cfg.get("resume_step", 0)) if resume_dir else 0
     torch.manual_seed(seed + resume_step)
 
     z_r = weighted_z(target_rewards, backward_repr).detach()
@@ -772,13 +754,13 @@ def write_table6_csv(path: Path, tasks: Sequence[str], iqm_per_task: Dict[str, D
 
 
 def main():
-    parser = ArgumentParser(description="Optimize FB latent z via REINFORCE, LoLA, ReLA, CEM, or CMA-ES (ANFIS or direct z)")
+    parser = ArgumentParser(description="Optimize FB latent z via LoLA, ReLA, CEM, CMA-ES, or OpTI-BFM (ANFIS or direct z)")
     parser.add_argument(
         "--algo",
         type=str,
         default=None,
         choices=[*ALGO_TYPES, "cma-es"],
-        help="Update algorithm: reinforce, lola, rela, cem, cmaes, optibfm, or optibfm_ts (overrides config)",
+        help="Update algorithm: lola, rela, cem, cmaes, optibfm, or optibfm_ts (overrides config)",
     )
     parser.add_argument(
         "--param",
@@ -814,7 +796,7 @@ def main():
         "--config",
         type=str,
         default=None,
-        help="Experiment/finetune/eval YAML (e.g. tasks/T6-anfis/configs/reinforce.yaml)",
+        help="Experiment/finetune/eval YAML (e.g. configs/lola-anfis-diagnosis/lola_anfis_all.yaml)",
     )
     parser.add_argument("--checkpoint", type=str, required=True, help="Frozen FB checkpoint (.pt)")
     parser.add_argument("--dataset_path", type=str, default=None, help="Offline ExORL dataset (.npz)")
@@ -851,7 +833,7 @@ def main():
         "--resume_step",
         type=int,
         default=None,
-        help="Iterations already done in --resume_models_dir; steps resume_step+1..reinforce.iters are run",
+        help="Iterations already done in --resume_models_dir; training resumes after it",
     )
     parser.add_argument(
         "--eval_zr_only",
@@ -897,16 +879,11 @@ def main():
 
     if args.seed is not None:
         cfg[algo]["seed"] = int(args.seed)
-        cfg["reinforce"]["seed"] = int(args.seed)
     if args.train_seed_offset is not None:
         cfg[algo]["train_seed_offset"] = int(args.train_seed_offset)
-        cfg["reinforce"]["train_seed_offset"] = int(args.train_seed_offset)
     if (args.resume_models_dir is None) != (args.resume_step is None):
         parser.error("--resume_models_dir and --resume_step must be given together")
     if args.resume_models_dir is not None:
-        if algo == "reinforce" and cfg["budget"].get("max_env_steps") is None:
-            if args.resume_step < 1 or args.resume_step >= int(cfg["reinforce"]["iters"]):
-                parser.error("--resume_step must satisfy 1 <= resume_step < reinforce.iters")
         cfg[algo]["resume_models_dir"] = args.resume_models_dir
         cfg[algo]["resume_step"] = int(args.resume_step)
 

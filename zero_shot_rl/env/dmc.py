@@ -34,70 +34,6 @@ class ExtendedTimeStep(NamedTuple):
         return getattr(self, attr)
 
 
-class FlattenJacoObservationWrapper(dm_env.Environment):
-    def __init__(self, env):
-        self._env = env
-        self._obs_spec = OrderedDict()
-        wrapped_obs_spec = env.observation_spec().copy()
-        if "front_close" in wrapped_obs_spec:
-            spec = wrapped_obs_spec["front_close"]
-            # drop batch dim
-            self._obs_spec["pixels"] = specs.BoundedArray(
-                shape=spec.shape[1:],
-                dtype=spec.dtype,
-                minimum=spec.minimum,
-                maximum=spec.maximum,
-                name="pixels",
-            )
-            wrapped_obs_spec.pop("front_close")
-
-        for key, spec in wrapped_obs_spec.items():
-            assert spec.dtype == np.float64
-            assert type(spec) == specs.Array
-        dim = np.sum(
-            np.fromiter(
-                (int(np.prod(spec.shape)) for spec in wrapped_obs_spec.values()),
-                np.int32,
-            )
-        )
-
-        self._obs_spec["observations"] = specs.Array(
-            shape=(dim,), dtype=np.float32, name="observations"
-        )
-
-    def _transform_observation(self, time_step):
-        obs = OrderedDict()
-
-        if "front_close" in time_step.observation:
-            pixels = time_step.observation["front_close"]
-            time_step.observation.pop("front_close")
-            pixels = np.squeeze(pixels)
-            obs["pixels"] = pixels
-
-        features = []
-        for feature in time_step.observation.values():
-            features.append(feature.ravel())
-        obs["observations"] = np.concatenate(features, axis=0)
-        return time_step._replace(observation=obs)
-
-    def reset(self):
-        time_step = self._env.reset()
-        return self._transform_observation(time_step)
-
-    def step(self, action):
-        time_step = self._env.step(action)
-        return self._transform_observation(time_step)
-
-    def observation_spec(self):
-        return self._obs_spec
-
-    def action_spec(self):
-        return self._env.action_spec()
-
-    def __getattr__(self, name):
-        return getattr(self._env, name)
-
-
 class ActionRepeatWrapper(dm_env.Environment):
     def __init__(self, env, num_repeats):
         self._env = env
@@ -314,14 +250,6 @@ class ExtendedTimeStepWrapper(dm_env.Environment):
         return getattr(self._env, name)
 
 
-def _make_jaco(obs_type, domain, task, frame_stack, action_repeat, seed):
-    env = cdmc.make_jaco(task, obs_type, seed)
-    env = ActionDTypeWrapper(env, np.float32)
-    # env = ActionRepeatWrapper(env, action_repeat)
-    env = FlattenJacoObservationWrapper(env)
-    return env
-
-
 def _make_dmc(obs_type, domain, task, frame_stack, action_repeat, seed):
     visualize_reward = False
     if (domain, task) in suite.ALL_TASKS:
@@ -360,8 +288,7 @@ def make(name, obs_type="states", frame_stack=1, action_repeat=1, seed=1):
         domain, task = name.split("_", 1)
     domain = dict(cup="ball_in_cup").get(domain, domain)
 
-    make_fn = _make_jaco if domain == "jaco" else _make_dmc
-    env = make_fn(obs_type, domain, task, frame_stack, action_repeat, seed)
+    env = _make_dmc(obs_type, domain, task, frame_stack, action_repeat, seed)
 
     if obs_type == "pixels":
         env = FrameStackWrapper(env, frame_stack)

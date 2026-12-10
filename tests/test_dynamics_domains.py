@@ -207,7 +207,7 @@ class DomainDynamicsTests(unittest.TestCase):
 
     def test_unsupported_domain_raises(self):
         with self.assertRaises(ValueError):
-            make_domain_env("jaco", 0, dynamics={})
+            make_domain_env("cheetah", 0, dynamics={})
 
 
 if __name__ == "__main__":

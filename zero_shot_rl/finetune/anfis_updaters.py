@@ -6,8 +6,7 @@ Supports two latent parameterizations:
   - ``z`` (alias ``direct_z``): direct optimization of a free latent vector z on the
     sqrt(d_z)-sphere, as in Sikchi et al. (2025).
 
-Supports five update algorithms:
-  - ``reinforce``: episodic REINFORCE with (antithetic) Gaussian perturbations on z.
+Supports six update algorithms:
   - ``lola``: Lookahead Latent Adaptation (Sikchi et al., 2025, arXiv:2504.07896, Alg. 2) —
     short-horizon on-policy rollouts from arbitrary reset states with frozen FB terminal
     bootstrapping, RLOO baseline, and Gaussian latent policy N(mu, diag(sigma^2)).
@@ -17,6 +16,8 @@ Supports five update algorithms:
   - ``cem``: Cross-Entropy Method in ``LatentParam`` parameter space (full-episode or lookahead).
   - ``cmaes``: pure-PyTorch CMA-ES (Hansen 2016) / ``sep-CMA-ES`` (Ros & Hansen 2008) in
     ``LatentParam`` parameter space (full-episode or lookahead).
+  - ``optibfm`` / ``optibfm_ts``: OpTI-BFM Bayesian task-vector inference with a UCB or
+    Thompson-sampling selector over direct z.
 
 All updaters can be budgeted and evaluated by cumulative environment steps (``max_env_steps``
 and ``eval_every_env_steps``) for apples-to-apples sample-efficiency comparison.
@@ -48,7 +49,7 @@ from zero_shot_rl.online.selectors import TS, UCB
 
 PARAM_TYPES: Tuple[str, ...] = ("anfis", "z")
 PARAM_SCOPES: Tuple[str, ...] = ("all", "consequent")
-ALGO_TYPES: Tuple[str, ...] = ("reinforce", "lola", "rela", "cem", "cmaes", "optibfm", "optibfm_ts")
+ALGO_TYPES: Tuple[str, ...] = ("lola", "rela", "cem", "cmaes", "optibfm", "optibfm_ts")
 
 TRAIN_FIELDS: Tuple[str, ...] = (
     "task",
@@ -500,23 +501,6 @@ class EvalScheduler:
             self._next_idx = len(self.milestones)
 
 
-def sample_perturbations(
-    mu_z: torch.Tensor, pop_size: int, sigma: float, antithetic: bool, generator: torch.Generator
-) -> Tuple[torch.Tensor, torch.Tensor]:
-    """Sample K perturbations z_tilde around mu_z and their projections onto the sqrt(d_z)-sphere."""
-    d_z = mu_z.shape[0]
-    if antithetic:
-        if pop_size % 2 != 0:
-            raise ValueError(f"antithetic sampling requires even pop_size, got {pop_size}")
-        half = torch.randn(pop_size // 2, d_z, generator=generator, device=mu_z.device, dtype=mu_z.dtype)
-        eps = torch.cat([half, -half], dim=0)
-    else:
-        eps = torch.randn(pop_size, d_z, generator=generator, device=mu_z.device, dtype=mu_z.dtype)
-    z_tilde = mu_z.detach().unsqueeze(0) + sigma * eps
-    z_sphere = project_sphere(z_tilde)
-    return z_tilde, z_sphere
-
-
 def evaluate_zs_with_steps(
     agent: FB,
     zs: torch.Tensor,
@@ -574,65 +558,6 @@ def evaluate_zs(
         agent, zs, env_seeds, reward_fn, domain=domain, dynamics=dynamics, steps=steps
     )
     return returns
-
-
-def reinforce_param_step(
-    latent_param: LatentParam,
-    optimizer: torch.optim.Optimizer,
-    z_tilde: torch.Tensor,
-    candidate_returns: np.ndarray,
-    sigma: float,
-    grad_clip: Optional[float] = 1.0,
-) -> Dict[str, float]:
-    """One episodic REINFORCE gradient step on any ``LatentParam`` given perturbed latents and returns."""
-    device = z_tilde.device
-    dtype = z_tilde.dtype
-    returns_t = torch.as_tensor(candidate_returns, dtype=dtype, device=device)
-    mean_r = returns_t.mean()
-    std_r = returns_t.std(unbiased=False)
-    if float(std_r.item()) < 1e-8:
-        return {
-            "loss": 0.0,
-            "mean_return": float(mean_r.item()),
-            "std_return": float(std_r.item()),
-            "max_return": float(returns_t.max().item()),
-            "skipped": 1.0,
-        }
-    advantages = (returns_t - mean_r) / (std_r + 1e-8)
-
-    latent_param.train()
-    optimizer.zero_grad()
-    mu_z = latent_param.compute_z()
-    sq_dist = ((z_tilde.detach() - mu_z.unsqueeze(0)) ** 2).sum(dim=-1)
-    loss = (advantages * sq_dist / (2.0 * (sigma ** 2))).mean()
-    loss.backward()
-    if grad_clip is not None and grad_clip > 0:
-        torch.nn.utils.clip_grad_norm_(latent_param.parameters(), grad_clip)
-    optimizer.step()
-    latent_param.post_step()
-    latent_param.eval()
-    return {
-        "loss": float(loss.item()),
-        "mean_return": float(mean_r.item()),
-        "std_return": float(std_r.item()),
-        "max_return": float(returns_t.max().item()),
-        "skipped": 0.0,
-    }
-
-
-def reinforce_step(
-    model: ANFIS,
-    optimizer: torch.optim.Optimizer,
-    features: torch.Tensor,
-    backward_repr: torch.Tensor,
-    z_tilde: torch.Tensor,
-    candidate_returns: np.ndarray,
-    sigma: float,
-    grad_clip: Optional[float] = 1.0,
-) -> Dict[str, float]:
-    """Backward-compatible wrapper performing one REINFORCE step directly on an ``ANFIS`` model."""
-    wrapper = ANFISLatent(model, features, backward_repr)
-    return reinforce_param_step(wrapper, optimizer, z_tilde, candidate_returns, sigma, grad_clip)
 
 
 class PhysicsStateBuffer:
@@ -916,126 +841,6 @@ class ResidualCritic(nn.Module):
     def forward(self, obs: torch.Tensor, actions: torch.Tensor) -> Tuple[torch.Tensor, torch.Tensor]:
         sa = torch.cat([obs, actions], dim=-1)
         return self.q1(sa).squeeze(-1), self.q2(sa).squeeze(-1)
-
-
-class ReinforceUpdater:
-    """Episodic REINFORCE updater supporting both legacy iter mode and env_steps budget mode."""
-
-    def __init__(self, cfg: Dict[str, Any]):
-        self.cfg = cfg
-
-    def run(
-        self,
-        *,
-        task: str,
-        domain: str,
-        agent: FB,
-        latent_param: LatentParam,
-        z_r: torch.Tensor,
-        w_r: torch.Tensor,  # unused by REINFORCE, kept for uniform updater signature
-        reward_fn,
-        dynamics,
-        seed: int,
-        eval_callback: Callable[[Sequence[int]], None],
-        budget_cfg: Dict[str, Any],
-        device: torch.device,
-    ) -> List[Dict[str, Any]]:
-        del w_r
-        rf_cfg = self.cfg
-        resume_step = int(rf_cfg.get("resume_step", 0)) if rf_cfg.get("resume_models_dir") else 0
-        gen = torch.Generator(device=device).manual_seed(seed + resume_step)
-
-        optimizer = torch.optim.Adam(
-            latent_param.parameters(),
-            lr=float(rf_cfg["lr"]),
-            weight_decay=float(rf_cfg.get("weight_decay", 0.0)),
-        )
-
-        pop_size = int(rf_cfg["pop_size"])
-        sigma = float(rf_cfg["sigma"])
-        antithetic = bool(rf_cfg.get("antithetic", True))
-        grad_clip = rf_cfg.get("grad_clip", 1.0)
-        train_eps = int(rf_cfg.get("train_episodes_per_z", 1))
-        train_offset = int(rf_cfg.get("train_seed_offset", 10000))
-        max_ep_steps = rf_cfg.get("episode_steps")
-
-        max_env_steps = budget_cfg.get("max_env_steps")
-        eval_every_env_steps = budget_cfg.get("eval_every_env_steps")
-        use_env_budget = max_env_steps is not None
-
-        if use_env_budget:
-            scheduler = EvalScheduler.from_budget(
-                max_steps=int(max_env_steps),
-                eval_every=int(eval_every_env_steps or 0),
-                run_eval=eval_callback,
-                start_step=0,
-            )
-            scheduler.trigger_due(0)
-        else:
-            iters = int(rf_cfg["iters"])
-            eval_every_iters = int(budget_cfg["eval_every_iters"])
-            if eval_every_iters <= 0:
-                milestones = sorted({0, iters})
-            else:
-                milestones = sorted({*range(0, iters + 1, eval_every_iters), iters})
-            if rf_cfg.get("resume_models_dir"):
-                milestones = sorted({resume_step} | {m for m in milestones if m > resume_step})
-            scheduler = EvalScheduler(milestones, eval_callback)
-            if resume_step in scheduler.milestones:
-                scheduler.trigger_due(resume_step)
-
-        train_rows: List[Dict[str, Any]] = []
-        env_steps = 0
-        step = resume_step
-
-        while True:
-            if use_env_budget:
-                if env_steps >= int(max_env_steps):
-                    break
-            else:
-                if step >= int(rf_cfg["iters"]):
-                    break
-            step += 1
-
-            latent_param.eval()
-            with torch.no_grad():
-                mu_z = latent_param.compute_z()
-            z_tilde, z_sphere = sample_perturbations(mu_z, pop_size, sigma, antithetic, gen)
-            train_seeds = [train_offset + (step - 1) * train_eps + j for j in range(train_eps)]
-            ret_matrix, batch_env_steps = evaluate_zs_with_steps(
-                agent,
-                z_sphere,
-                train_seeds,
-                reward_fn,
-                domain=domain,
-                dynamics=dynamics,
-                steps=max_ep_steps,
-            )
-            env_steps += batch_env_steps
-            cand_returns = ret_matrix.mean(axis=1)
-            stats_step = reinforce_param_step(
-                latent_param, optimizer, z_tilde, cand_returns, sigma, grad_clip
-            )
-            with torch.no_grad():
-                new_mu = latent_param.compute_z()
-                cos = float(F.cosine_similarity(new_mu.unsqueeze(0), z_r.unsqueeze(0)).item())
-            train_rows.append({
-                "task": task,
-                "step": step,
-                "env_steps": env_steps,
-                "mean_return": stats_step["mean_return"],
-                "std_return": stats_step["std_return"],
-                "max_return": stats_step["max_return"],
-                "cos_to_zr": cos,
-                "loss": stats_step["loss"],
-                "critic_loss": float("nan"),
-                "sigma_mean": sigma,
-            })
-            scheduler.trigger_due(env_steps if use_env_budget else step)
-
-        if use_env_budget:
-            scheduler.finalize(env_steps)
-        return train_rows
 
 
 def lola_rloo_advantages(returns: torch.Tensor, normalize: bool = False) -> torch.Tensor:
@@ -2247,10 +2052,8 @@ class OptiBfmUpdater:
 
 
 def build_updater(algo: str, cfg: Dict[str, Any]):
-    """Instantiate the updater for ``algo`` ('reinforce', 'lola', 'rela', 'cem', 'cmaes', 'optibfm', or 'optibfm_ts')."""
+    """Instantiate the updater for ``algo`` ('lola', 'rela', 'cem', 'cmaes', 'optibfm', or 'optibfm_ts')."""
     key = normalize_algo_type(algo)
-    if key == "reinforce":
-        return ReinforceUpdater(cfg["reinforce"])
     if key == "lola":
         return LolaUpdater(cfg["lola"])
     if key == "rela":

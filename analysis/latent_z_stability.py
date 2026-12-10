@@ -85,8 +85,8 @@ DOMAIN_CONFIGS: Dict[str, Dict[str, Any]] = {
         "dataset_path": "/home/sam/zsrl-datasets/walker/rnd/dataset.npz",
         "tasks": ("stand", "walk", "run", "flip"),
         "manifests": (
-            "tasks/T6.5-more-env/configs/test_manifests/walker_clean_fb.json",
-            "tasks/T6.5-more-env/configs/test_manifests/batch4/walker_clean_fb.json",
+            "configs/latent-z-stability/manifests/walker_clean_fb.json",
+            "configs/latent-z-stability/manifests/batch4/walker_clean_fb.json",
         ),
     },
     "quadruped": {
@@ -95,9 +95,9 @@ DOMAIN_CONFIGS: Dict[str, Dict[str, Any]] = {
         "dataset_path": "/home/sam/zsrl-datasets/quadruped/rnd/dataset.npz",
         "tasks": ("stand", "jump", "roll", "roll_fast"),
         "manifests": (
-            "tasks/T6.5-more-env/configs/test_manifests/quadruped_clean_fb.json",
-            "tasks/T6.5-more-env/configs/test_manifests/batch2/quadruped_clean_fb.json",
-            "tasks/T6.5-more-env/configs/test_manifests/batch4/quadruped_clean_fb.json",
+            "configs/latent-z-stability/manifests/quadruped_clean_fb.json",
+            "configs/latent-z-stability/manifests/batch2/quadruped_clean_fb.json",
+            "configs/latent-z-stability/manifests/batch4/quadruped_clean_fb.json",
         ),
     },
     "point_mass_maze": {
@@ -106,7 +106,7 @@ DOMAIN_CONFIGS: Dict[str, Dict[str, Any]] = {
         "dataset_path": "/home/sam/zsrl-datasets/point_mass_maze/rnd/dataset.npz",
         "tasks": ("reach_top_left", "reach_top_right", "reach_bottom_left", "reach_bottom_right"),
         "manifests": (
-            "tasks/T6.5-more-env/configs/test_manifests/point_mass_maze_clean_fb.json",
+            "configs/latent-z-stability/manifests/point_mass_maze_clean_fb.json",
         ),
     },
 }

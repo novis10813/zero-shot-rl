@@ -1,4 +1,0 @@
-section,method,n_seeds,final_iqm,select_iqm,ci_low,ci_high,delta_vs_zr,source,note
-Clean quadruped,ReLA,2.0,300.36077,346.50555775000004,300.36077,329.3362045,-397.22946,T6.5 (GPU),Frozen FB z_r 取自 T6.5 LoLA（GPU，697.6）。
-OOD walker friction_mild,OpTI-BFM UCB,1.0,304.0648445,319.3204695,304.0648445,304.0648445,58.420659,T6.5 (GPU),Frozen FB z_r 取自 T6.5 OpTI-BFM UCB（GPU，245.6）；LoLA、ReLA 取自 T6.2。
-OOD walker friction_high_mild,OpTI-BFM UCB,8.0,248.2374131875,273.601516625,202.89377587499996,290.462753625,-75.85145281249999,T6.5 (GPU),Frozen FB z_r 取自 T6.2 CEM（CPU，324.1）；LoLA、ReLA 取自 T6.2。

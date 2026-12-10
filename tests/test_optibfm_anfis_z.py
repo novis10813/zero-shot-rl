@@ -89,7 +89,7 @@ class TestOptiBfmConfigParsing(unittest.TestCase):
     def test_all_six_yaml_configs_parse(self):
         for domain in ("walker", "quadruped", "point_mass_maze"):
             for algo in ("optibfm", "optibfm_ts"):
-                path = f"tasks/T6.5-more-env/configs/{algo}_z_{domain}.yaml"
+                path = f"configs/adapt/{algo}_z_{domain}.yaml"
                 cfg = load_config(path)
                 self.assertEqual(cfg["algo"], algo)
                 self.assertEqual(cfg["param"], "z")
@@ -138,7 +138,7 @@ class TestFBModelNoWalkerDep(unittest.TestCase):
 
 class TestOptiBfmUpdaterAndAnfisZ(unittest.TestCase):
     def _cfg(self, algo="optibfm", domain="walker", init="prior", max_steps=15, eval_every=5, ep_steps=6):
-        cfg = load_config(f"tasks/T6.5-more-env/configs/{algo}_z_{domain}.yaml")
+        cfg = load_config(f"configs/adapt/{algo}_z_{domain}.yaml")
         cfg["budget"]["max_env_steps"] = max_steps
         cfg["budget"]["eval_every_env_steps"] = eval_every
         cfg[algo]["init"] = init
@@ -464,9 +464,9 @@ class TestOptiBfmUpdaterAndAnfisZ(unittest.TestCase):
                     "anfis_z",
                     "--algo", algo_name,
                     "--param", "z",
-                    "--config", "tasks/T6.5-more-env/configs/cmaes_z_quadruped.yaml"
+                    "--config", "configs/adapt/cmaes_z_quadruped.yaml"
                     if algo_name == "cmaes"
-                    else f"tasks/T6.5-more-env/configs/{algo_name}_z_walker.yaml",
+                    else f"configs/adapt/{algo_name}_z_walker.yaml",
                     "--checkpoint", str(ckpt),
                     "--dataset_path", str(dset),
                     "--tasks", "stand",
@@ -530,7 +530,7 @@ class TestOptiBfmUpdaterAndAnfisZ(unittest.TestCase):
                 "anfis_z",
                 "--algo", "cmaes",
                 "--param", "z",
-                "--config", "tasks/T6.5-more-env/configs/cmaes_z_quadruped.yaml",
+                "--config", "configs/adapt/cmaes_z_quadruped.yaml",
                 "--checkpoint", str(ckpt),
                 "--dataset_path", str(dset),
                 "--tasks", "stand",

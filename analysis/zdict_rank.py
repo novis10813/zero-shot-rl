@@ -18,8 +18,8 @@ same initialisation `zero_shot_rl.finetune.anfis_z` uses.
 Usage (repo root):
     PYTHONPATH=. MUJOCO_GL=egl uv run python -m analysis.zdict_rank \\
         --checkpoint <fb.pt> --dataset_path datasets/walker/rnd/dataset.npz \\
-        --anfis_configs configs/anfis/walker.yaml tasks/T6.3-sensors/configs/<set>.yaml \\
-        --out_dir tasks/T6.3-sensors/data
+        --anfis_configs configs/anfis/walker.yaml configs/zdict-rank/<set>.yaml \\
+        --out_dir artifacts/zdict-rank
 """
 
 import csv

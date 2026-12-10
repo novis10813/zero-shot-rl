@@ -1,6 +1,6 @@
 """Per-domain scalar sensor registry and environment factory for DMC domains.
 
-Maps each supported ExORL/DMC domain (`walker`, `quadruped`, `point_mass_maze`, `jaco`) to its
+Maps each supported ExORL/DMC domain (`walker`, `quadruped`, `point_mass_maze`) to its
 scalar physics/sensor extractors so YAML configs (e.g. `configs/anfis/<domain>.yaml`) can select
 any subset of sensors without mixing sensor namespaces across domains.
 """
@@ -10,26 +10,23 @@ from typing import Any, Callable, Dict, List, Sequence, Tuple
 import numpy as np
 
 import custom_dmc_tasks as cdmc
-from zero_shot_rl.env import dmc
 from zero_shot_rl.env.dynamics import SHIFTED_DOMAINS, make_shifted_domain_env
 from zero_shot_rl.env.walker import make_env as make_walker_env
 
 Extractor = Callable[[Any], float]
 
-SUPPORTED_DOMAINS: Tuple[str, ...] = ("walker", "quadruped", "point_mass_maze", "jaco")
+SUPPORTED_DOMAINS: Tuple[str, ...] = ("walker", "quadruped", "point_mass_maze")
 
 DOMAIN_TASKS: Dict[str, Tuple[str, ...]] = {
     "walker": ("stand", "walk", "run", "flip"),
     "quadruped": ("stand", "jump", "roll", "roll_fast"),
     "point_mass_maze": ("reach_top_left", "reach_top_right", "reach_bottom_left", "reach_bottom_right"),
-    "jaco": ("reach_top_left", "reach_top_right", "reach_bottom_left", "reach_bottom_right"),
 }
 
 _DEFAULT_DOMAIN_TASK: Dict[str, str] = {
     "walker": "flip",
     "quadruped": "jump",
     "point_mass_maze": "reach_bottom_left",
-    "jaco": "reach_bottom_left",
 }
 
 
@@ -149,33 +146,10 @@ def _build_point_mass_maze_sensors() -> Dict[str, Extractor]:
     }
 
 
-def _build_jaco_sensors() -> Dict[str, Extractor]:
-    sensors: Dict[str, Extractor] = {
-        # End-effector (pinch site) 3D position used by reach rewards
-        "pinch_pos_x": _site_xpos_idx("jaco_arm/jaco_hand/pinchsite", 0),
-        "pinch_pos_y": _site_xpos_idx("jaco_arm/jaco_hand/pinchsite", 1),
-        "pinch_pos_z": _site_xpos_idx("jaco_arm/jaco_hand/pinchsite", 2),
-    }
-    for i in range(1, 7):
-        sensors[f"qpos_joint_{i}"] = _qpos(f"jaco_arm/joint_{i}")
-    for i in range(1, 7):
-        sensors[f"qvel_joint_{i}"] = _qvel(f"jaco_arm/joint_{i}")
-    for i in range(1, 4):
-        sensors[f"qpos_finger_{i}"] = _qpos(f"jaco_arm/jaco_hand/finger_{i}")
-    for i in range(1, 4):
-        sensors[f"qvel_finger_{i}"] = _qvel(f"jaco_arm/jaco_hand/finger_{i}")
-    axes = ("x", "y", "z")
-    for i in range(1, 7):
-        for idx, axis in enumerate(axes):
-            sensors[f"torque_joint_{i}_{axis}"] = _sensor_idx(f"jaco_arm/joint_{i}_torque", idx)
-    return sensors
-
-
 SENSOR_REGISTRY: Dict[str, Dict[str, Extractor]] = {
     "walker": _build_walker_sensors(),
     "quadruped": _build_quadruped_sensors(),
     "point_mass_maze": _build_point_mass_maze_sensors(),
-    "jaco": _build_jaco_sensors(),
 }
 
 
@@ -228,8 +202,6 @@ def make_domain_env(domain: str, seed: int, dynamics=None):
         if domain not in SHIFTED_DOMAINS:
             raise ValueError(f"shifted dynamics YAML is only supported for domains {SHIFTED_DOMAINS}, got {domain!r}")
         return make_shifted_domain_env(domain, _DEFAULT_DOMAIN_TASK[domain], seed, dynamics)
-    if domain == "jaco":
-        return dmc.make(name=f"jaco_{_DEFAULT_DOMAIN_TASK['jaco']}", seed=seed)
     return cdmc.make(
         domain=domain,
         task=_DEFAULT_DOMAIN_TASK[domain],

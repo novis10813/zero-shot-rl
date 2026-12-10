@@ -1,5 +1,5 @@
 """
-Evaluates a saved FB / CFB checkpoint (a .pt file written by AbstractAgent.save) on
+Evaluates a saved FB / soft FB checkpoint (a .pt file written by AbstractAgent.save) on
 ExORL tasks with the same protocol as OfflineRLWorkspace.eval.
 
 Usage (repo root):

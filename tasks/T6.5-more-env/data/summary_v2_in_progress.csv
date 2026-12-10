@@ -1,5 +1,0 @@
-section,kind,method,n_seeds,zr_iqm,zr_device,zr_disagree,final_iqm,delta_vs_zr,ci_low,ci_high,select_iqm,source,in_progress
-Clean quadruped,clean,ReLA,2.0,697.59023,GPU,False,300.36077,-397.22946,300.36077,329.3362045,346.50555775000004,T6.5 (GPU),True
-Clean quadruped,clean,ReLA-warm,2.0,697.59023,GPU,False,380.99640625,-316.59382375,330.3727675,431.620045,533.76599375,T6.5 (GPU),True
-OOD walker friction_mild,ood,OpTI-BFM UCB,1.0,245.6441855,GPU,False,304.0648445,58.420659,304.0648445,304.0648445,319.3204695,T6.5 (GPU),True
-OOD walker friction_high_mild,ood,OpTI-BFM UCB,8.0,293.22715,GPU,False,248.2374131875,-44.989736812499984,202.89377587499996,290.462753625,273.601516625,T6.5 (GPU),True

@@ -4,7 +4,6 @@ import torch
 from typing import List, Dict, Tuple
 import numpy as np
 import custom_dmc_tasks as cdmc
-from zero_shot_rl.env import dmc
 from zero_shot_rl.utils import set_seed_everywhere
 
 # NOTE: These default tasks aren't actually used;
@@ -32,15 +31,12 @@ class RewardFunctionConstructor:
     ):
         if hardcode_seed is not None:
             set_seed_everywhere(hardcode_seed)
-        if domain_name == "jaco":
-            self._env = dmc.make(name="jaco_reach_bottom_left")
-        else:
-            self._env = cdmc.make(
-                domain=domain_name,
-                task=DEFAULT_TASKS[domain_name],
-                environment_kwargs={"flat_observation": True},
-                task_kwargs={"random": seed},
-            )
+        self._env = cdmc.make(
+            domain=domain_name,
+            task=DEFAULT_TASKS[domain_name],
+            environment_kwargs={"flat_observation": True},
+            task_kwargs={"random": seed},
+        )
 
         self.domain_name = domain_name
         self.task_names = task_names
