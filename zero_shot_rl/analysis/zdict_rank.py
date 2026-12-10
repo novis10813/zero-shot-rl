@@ -34,34 +34,9 @@ from zero_shot_rl.agents.base import load_agent
 from zero_shot_rl.envs.sensors import DOMAIN_TASKS
 from zero_shot_rl.data.reference import collect_reference_set
 from zero_shot_rl.latent.anfis_setup import load_anfis_config, resolve_anfis_sensors
-from zero_shot_rl.latent.anfis import ANFIS, FirstOrderConsequent, ZeroOrderConsequent, weighted_z
+from zero_shot_rl.latent.anfis import ANFIS, rule_basis, weighted_z
+from zero_shot_rl.latent.geometry import spectrum_stats
 from zero_shot_rl.provenance import no_clobber
-
-
-@torch.no_grad()
-def rule_basis(model: ANFIS, features: torch.Tensor) -> torch.Tensor:
-    """Basis functions Psi `[N, P]` such that `model(features) == Psi @ theta` for consequent params."""
-    if model.output_activation != "identity":
-        raise ValueError(f"output_activation must be identity, got {model.output_activation!r}")
-    xn = model.normalize(features)
-    w = model.firing_weights(features)
-    if isinstance(model.consequent, ZeroOrderConsequent):
-        return w
-    if isinstance(model.consequent, FirstOrderConsequent):
-        x1 = torch.cat([xn, torch.ones_like(xn[:, :1])], dim=1)
-        return (w.unsqueeze(2) * x1.unsqueeze(1)).reshape(len(features), -1)
-    raise ValueError(f"unsupported consequent {type(model.consequent).__name__}")
-
-
-def spectrum_stats(sigma: np.ndarray, tol: float) -> Dict[str, float]:
-    """Numerical rank (sigma_i > tol * sigma_1), entropy effective rank and condition number."""
-    p = sigma / sigma.sum()
-    p = p[p > 0]
-    return {
-        "numeric_rank": int((sigma > tol * sigma[0]).sum()),
-        "effective_rank": float(np.exp(-(p * np.log(p)).sum())),
-        "condition_number": float(sigma[0] / sigma[-1]) if sigma[-1] > 0 else float("inf"),
-    }
 
 
 def projection_residual(z_dict: np.ndarray, z: np.ndarray) -> float:

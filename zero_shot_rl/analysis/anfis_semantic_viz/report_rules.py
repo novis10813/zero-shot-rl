@@ -10,7 +10,8 @@ import torch
 
 from zero_shot_rl.analysis.anfis_semantic_viz.rule_meanings import MEANINGS
 from zero_shot_rl.analysis.anfis_semantic_viz.paths import ANALYZED_SEED, ARTIFACT_ROOT, SENSORS, TASKS, anfis_ckpt
-from zero_shot_rl.analysis.anfis_semantic_viz.zspace import angle_deg, latent_from_sum, rule_contributions
+from zero_shot_rl.latent.anfis import rule_contributions
+from zero_shot_rl.latent.geometry import angle_deg, latent_from_sum
 from zero_shot_rl.latent.anfis import load_anfis
 
 D = "docs/anfis-semantic-viz/tables"

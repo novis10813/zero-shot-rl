@@ -8,7 +8,8 @@ from zero_shot_rl.analysis.anfis_semantic_viz import paths
 from zero_shot_rl.analysis.anfis_semantic_viz.loaders import load_fb_agent
 from zero_shot_rl.analysis.anfis_semantic_viz.states import build_task_set, rollout_files
 from zero_shot_rl.analysis.anfis_semantic_viz.table import build_rule_table
-from zero_shot_rl.analysis.anfis_semantic_viz.zspace import angle_deg, latent_on
+from zero_shot_rl.analysis.anfis_semantic_viz.zspace import latent_on
+from zero_shot_rl.latent.geometry import angle_deg
 from zero_shot_rl.latent.anfis import load_anfis
 
 HAVE_DATA = (

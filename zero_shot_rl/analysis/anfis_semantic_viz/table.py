@@ -15,7 +15,8 @@ import torch
 from zero_shot_rl.analysis.anfis_semantic_viz.expected_signs import EXPECTED_INCREASING
 from zero_shot_rl.analysis.anfis_semantic_viz.paths import SENSORS
 from zero_shot_rl.analysis.anfis_semantic_viz.states import StateSet
-from zero_shot_rl.analysis.anfis_semantic_viz.zspace import angle_deg, latent_from_sum, rule_contributions
+from zero_shot_rl.latent.anfis import rule_contributions
+from zero_shot_rl.latent.geometry import angle_deg, latent_from_sum
 from zero_shot_rl.latent.anfis import ANFIS
 
 GAP_FLAG = 0.5  # adjacent-center gap / mean sigma below this is flagged (working choice, not derived from data)

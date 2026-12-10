@@ -1041,3 +1041,19 @@ def fit_consequent_to_z(
         "u_norm": u_norm_actual,
         "theta_norm": float(theta.norm().item()),
     }
+
+
+def _check_scalar_identity(model: ANFIS) -> None:
+    if model.out_dim != 1:
+        raise ValueError(f"out_dim must be 1, got {model.out_dim}")
+    if model.output_activation != "identity":
+        raise ValueError(f"output_activation must be identity, got {model.output_activation!r}")
+
+
+@torch.no_grad()
+def rule_contributions(model: ANFIS, sensors: torch.Tensor, backward: torch.Tensor) -> torch.Tensor:
+    """u [R, d_z] with u[k] = mean_i wbar_k(x_i) f_k(x_i) B_i (consequent f_k on standardized input)."""
+    _check_scalar_identity(model)
+    xn = model.normalize(sensors)
+    wf = model.firing_weights(sensors) * model.consequent(xn).squeeze(-1)  # [N, R]
+    return wf.T @ backward / sensors.shape[0]

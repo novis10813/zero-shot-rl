@@ -41,6 +41,7 @@ from zero_shot_rl.adapt.latents import DirectZLatent, load_latent_checkpoint
 from zero_shot_rl.data.reference import collect_reference_set
 from zero_shot_rl.inference.metrics import iqm
 from zero_shot_rl.latent.anfis_setup import load_anfis_config, resolve_anfis_sensors, warmstart_anfis
+from zero_shot_rl.latent.geometry import spectrum_stats as geometry_spectrum_stats
 from zero_shot_rl.latent.anfis import ANFIS, fit_consequent_to_z, rule_basis, weighted_z
 from zero_shot_rl.provenance import no_clobber
 
@@ -58,14 +59,10 @@ def _sphere_project_np(z: np.ndarray) -> np.ndarray:
 
 
 def spectrum_stats(sigma: np.ndarray, tol: float = 1e-3) -> Dict[str, float]:
-    """Numerical rank, entropy effective rank, and condition number from singular values."""
+    """``zero_shot_rl.latent.geometry.spectrum_stats`` plus the largest and smallest singular value."""
     s = np.asarray(sigma, dtype=np.float64)
-    p = s / max(float(s.sum()), 1e-30)
-    p = p[p > 0]
     return {
-        "numeric_rank": int((s > tol * s[0]).sum()) if s.size > 0 else 0,
-        "effective_rank": float(np.exp(-(p * np.log(p)).sum())) if p.size > 0 else 0.0,
-        "condition_number": float(s[0] / s[-1]) if (s.size > 0 and s[-1] > 0) else float("inf"),
+        **geometry_spectrum_stats(s, tol),
         "sigma_max": float(s[0]) if s.size > 0 else 0.0,
         "sigma_min": float(s[-1]) if s.size > 0 else 0.0,
     }

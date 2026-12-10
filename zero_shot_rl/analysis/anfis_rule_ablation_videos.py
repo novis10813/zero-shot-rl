@@ -40,7 +40,8 @@ from zero_shot_rl.analysis.anfis_semantic_viz.paths import (
     anfis_ckpt,
 )
 from zero_shot_rl.analysis.anfis_semantic_viz.table import _physical_terms  # pylint: disable=protected-access
-from zero_shot_rl.analysis.anfis_semantic_viz.zspace import angle_deg, latent_from_sum, rule_contributions
+from zero_shot_rl.latent.anfis import rule_contributions
+from zero_shot_rl.latent.geometry import angle_deg, latent_from_sum
 from zero_shot_rl.inference.rollout import make_envs, rollout
 from zero_shot_rl.inference.video import write_video
 from zero_shot_rl.data.reference import collect_reference_set

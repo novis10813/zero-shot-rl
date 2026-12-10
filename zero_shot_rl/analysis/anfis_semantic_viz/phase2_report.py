@@ -9,7 +9,8 @@ import torch
 from zero_shot_rl.analysis.anfis_semantic_viz.loaders import load_all_anfis, load_fb_agent
 from zero_shot_rl.analysis.anfis_semantic_viz.paths import ANALYZED_SEED, ARTIFACT_ROOT, TASKS
 from zero_shot_rl.analysis.anfis_semantic_viz.states import KINDS, build_task_set
-from zero_shot_rl.analysis.anfis_semantic_viz.zspace import angle_deg, latent_on
+from zero_shot_rl.analysis.anfis_semantic_viz.zspace import latent_on
+from zero_shot_rl.latent.geometry import angle_deg
 
 
 def main() -> None:

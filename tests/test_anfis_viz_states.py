@@ -13,7 +13,9 @@ from zero_shot_rl.analysis.anfis_semantic_viz.states import (
     check_alignment,
     rollout_files,
 )
-from zero_shot_rl.analysis.anfis_semantic_viz.zspace import angle_deg, latent_from_sum, latent_on, rule_contributions
+from zero_shot_rl.analysis.anfis_semantic_viz.zspace import latent_on
+from zero_shot_rl.latent.anfis import rule_contributions
+from zero_shot_rl.latent.geometry import angle_deg, latent_from_sum
 from zero_shot_rl.latent.anfis import load_anfis, weighted_z
 from zero_shot_rl.inference.episodes import load_episode
 
