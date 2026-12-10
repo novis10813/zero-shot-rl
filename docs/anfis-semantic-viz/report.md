@@ -12,10 +12,11 @@
 **Descriptive result (you judge by eye; no cutoff was fixed):** The 36 rules can be written out exactly in physical units, but how readable they are differs a lot by task. Walk is the most readable. Stand and run spread their weight over many soft, overlapping rules. In 6 of 8 (task, latent) pairs the model's dependence on `torso_upright` has the opposite sign to the reward.
 
 - **The table is exact.** Written in physical units, the table reproduces the model output to at most $2.1\times10^{-6}$ in all 8 (task, latent) pairs.
-- **Walk is the most compact.** 3 rules (under `z_r`) or 5 rules (under `z_ft`) hold 80% of the rule importance. The top rule (`1-1-2-0`: torso height 1.18 ± 0.73, upright 0.66 ± 1.22, horizontal velocity 1.36 ± 1.09) alone has importance 9.8° and mean strength 0.26; its THEN part raises the output by 8.2 per metre of height and 0.72 per unit of speed.
+- **Walk is the most compact.** 3 rules (under `z_r`) or 5 rules (under `z_ft`) hold 80% of the rule importance. The top rule, "stay tall and go forward" (torso height 1.18 ± 0.73, upright 0.66 ± 1.22, horizontal velocity 1.36 ± 1.09), alone has importance 9.8° and mean strength 0.26; its THEN part raises the output by 8.2 per metre of height and 0.72 per unit of speed.
 - **Stand and run are diffuse.** They need 13 to 17 rules for 80% of the importance, the strongest single rule has mean strength 0.08 to 0.12, and the number of rules effectively firing together is 17 to 25. Many terms are wider than the sensor's range (flag `always_true`).
-- **Flip has one sharp rule.** Rule `2-0-2-1` has a narrow `angmomentum` term (78 ± 10) with horizontal velocity 3.76 ± 1.56 and the largest importance (8.9°). The other flip terms are broad.
+- **Flip has one sharp rule.** The rule "fast while inverted" has a narrow `angmomentum` term (78 ± 10) with horizontal velocity 3.76 ± 1.56 and the largest importance (8.9°). The other flip terms are broad.
 - **Directions against the reward code.** `torso_height` rises in the model in all 8 pairs, as the reward does, but keeps rising past 1.2 where the reward saturates. `torso_upright` has the opposite sign in stand, run and flip, under both latents; walk agrees. The effect is small next to height (ALE change from the 10th to the 90th percentile of `torso_upright`: −0.1 to −0.7, against +2.1 to +4.6 for height).
+- **Removing one rule can break the task.** Removing the most important rule (ranked on the finetune reference states) lowers the return from 638 to 380 in walk, where the walker stays up but nearly stops walking, and from 446 to 93 in flip. In stand the same removal has no effect. Returns are 50-episode means; see §2.1 for the noise range.
 - **The model is nearly additive.** Largest Friedman H is 0.52, but the largest interaction strength is 0.24 output units, small next to the effects of height (2 to 4).
 
 ## 1. Run Status & Provenance
@@ -32,16 +33,160 @@
 
 ### 2.1 The `IF…THEN` tables
 
-Full seed-1000 tables: [stand z_ft](tables/stand_zft.md), [walk z_ft](tables/walk_zft.md), [run z_ft](tables/run_zft.md), [flip z_ft](tables/flip_zft.md), and the same four for `z_r` (`tables/<task>_zr.md`; every 36-rule table is also a csv in `tables/`). Importance is the angle between $z$ and $z$ with that rule's contribution taken out; support is the mean rule strength; both are computed on the task's own rollout states.
+The rules below are the seed-1000 ANFIS's own parameters in physical units: each IF is a Gaussian term (center ± σ) and each THEN is the rule's linear output. The IF and THEN columns do not depend on any data. For each task the table shows the three most important rules on the rollout states and the two rules removed in the videos (most important on the reference states). All 36 rules are in `tables/<task>_zft_s1000.csv`.
 
-| Task (z_ft) | Rules for 80% of importance | Table error | Top rule (centers ± σ: height, upright, velocity, angmomentum) | Importance, support |
-|---|---|---|---|---|
-| stand | 17 | 7.6e-07 | `2-0-0-0`: 1.47 ± 0.41, −0.78 ± 1.56, 0.27 ± 1.54, −23 ± 76 | 2.8°, 0.048 |
-| walk | 5 | 1.5e-06 | `1-1-2-0`: 1.18 ± 0.73, 0.66 ± 1.22, 1.36 ± 1.09, −26 ± 34 | 9.8°, 0.255 |
-| run | 14 | 4.2e-07 | `1-1-1-1`: 1.21 ± 0.83, 0.88 ± 2.01, 0.95 ± 0.87, 31 ± 34 | 6.5°, 0.086 |
-| flip | 9 | 4.9e-07 | `2-0-2-1`: 1.73 ± 0.88, −1.36 ± 2.16, 3.76 ± 1.56, 78 ± 10 | 8.9°, 0.106 |
+How to read the numeric columns:
 
-Rule names are the tuple of center ranks per sensor (rank 0 is the term with the smallest center), not stored indices. Every IF is soft: rule strength is a softmax over all 36 rules at temperature 2.
+- **Importance:** how far z turns, in degrees, when the rule's THEN output is set to zero. It is computed on two state sets: the rollout states (`S(task, z_ft)`, 30,000 states) and the reference states (10,000 states drawn from the RND dataset with seed 42, the same procedure that produced z during finetuning). The two rankings differ because the two sets visit different parts of the sensor space.
+- **Support:** mean rule strength on the rollout states.
+- **Return with rule removed:** the return of z with that rule's THEN set to zero, all z computed on the reference states. The policy is very sensitive to z: two computations of the same z that differ by 1e-4° gave 10-episode means of 598 and 703 on walk. Each z is therefore run 5 times, once as computed and 4 times with a relative jitter of 1e-6 on its unnormalized sum (about 1e-4°), on env seeds 25 to 34. The first number is the mean of those 50 episodes, the brackets give the lowest and highest of the five 10-episode means, and "video" is the single episode in the video (env seed where the unjittered full z did best). The full z's numbers are in the column header.
+
+**stand**
+
+| Rule | IF height (m) | IF upright | IF velocity (m/s) | IF angmom | THEN output = | Importance on rollout states (rank) | Importance on reference states (rank) | Support | Return with rule removed (full z: 762.6 [730..788]; video 853.9, seed 30) |
+|---|---|---|---|---|---|---|---|---|---|
+| **be tall** (`2-0-0-0`) | 1.47 ± 0.411 | -0.778 ± 1.56 | 0.274 ± 1.54 | -23 ± 76.2 | +6·height +1.5·upright -0.64·velocity -0.05·angmom -2.35 | 2.8° (1) | 7.6° (2) | 0.048 | 549.7 [472..659]; video 687.3 |
+| **upright at normal height** (`1-1-1-0`) | 0.843 ± 0.842 | 1.09 ± 0.816 | 1.32 ± 4.14 | -23 ± 76.2 | +3.7·height -1.2·upright +0.3·velocity +0.052·angmom -4.23 | 2.6° (2) | 8.1° (1) | 0.075 | 784.9 [760..800]; video 809.0 |
+| **fallback for tilted and slow** (`1-0-0-0`) | 0.843 ± 0.842 | -0.778 ± 1.56 | 0.274 ± 1.54 | -23 ± 76.2 | +2.3·height +1.4·upright +0.48·velocity -0.026·angmom -0.69 | 2.1° (3) | 4.1° (11) | 0.063 |  |
+
+**walk**
+
+| Rule | IF height (m) | IF upright | IF velocity (m/s) | IF angmom | THEN output = | Importance on rollout states (rank) | Importance on reference states (rank) | Support | Return with rule removed (full z: 637.5 [599..703]; video 786.8, seed 27) |
+|---|---|---|---|---|---|---|---|---|---|
+| **stay tall and go forward** (`1-1-2-0`) | 1.18 ± 0.734 | 0.659 ± 1.22 | 1.36 ± 1.09 | -25.5 ± 33.8 | +8.2·height +0.24·upright +0.72·velocity +0.016·angmom -4.66 | 9.8° (1) | 30.4° (1) | 0.255 | 379.5 [299..411]; video 522.6 |
+| **slow-down counterweight** (`1-1-1-0`) | 1.18 ± 0.734 | 0.659 ± 1.22 | 1.28 ± 0.58 | -25.5 ± 33.8 | +2.3·height +0.59·upright -1.7·velocity -1.21 | 2.4° (2) | 14.1° (3) | 0.191 |  |
+| **straighten up when moving fast** (`1-0-2-0`) | 1.18 ± 0.734 | 0.259 ± 0.407 | 1.36 ± 1.09 | -25.5 ± 33.8 | +6.6·height +1.9·upright -0.79·velocity -0.087·angmom -4.58 | 1.3° (3) | 22.2° (2) | 0.151 | 539.4 [512..583]; video 462.2 |
+
+**run**
+
+| Rule | IF height (m) | IF upright | IF velocity (m/s) | IF angmom | THEN output = | Importance on rollout states (rank) | Importance on reference states (rank) | Support | Return with rule removed (full z: 237.1 [230..242]; video 271.4, seed 33) |
+|---|---|---|---|---|---|---|---|---|---|
+| **tall and upright at moderate speed** (`1-1-1-1`) | 1.21 ± 0.834 | 0.882 ± 2.01 | 0.951 ± 0.869 | 31.2 ± 33.6 | +4.3·height +2.8·upright +0.18·velocity -0.15·angmom -3.66 | 6.5° (1) | 15.4° (1) | 0.086 | 174.4 [170..177]; video 202.3 |
+| **fallen** (`0-1-1-0`) | 0.478 ± 0.402 | 0.882 ± 2.01 | 0.951 ± 0.869 | -83.1 ± 78.4 | -1.2·height +0.34·upright +0.25·velocity -0.022·angmom -1.39 | 4.0° (2) | 6.1° (9) | 0.051 |  |
+| **tall when running fast** (`1-1-2-1`) | 1.21 ± 0.834 | 0.882 ± 2.01 | 2.82 ± 2.59 | 31.2 ± 33.6 | +6.5·height +0.87·upright +0.36·velocity -7.23 | 3.5° (3) | 9.0° (5) | 0.109 |  |
+| **tall when slow** (`1-1-0-1`) | 1.21 ± 0.834 | 0.882 ± 2.01 | -2.04 ± 2.15 | 31.2 ± 33.6 | +6.6·height -0.21·upright -0.66·velocity -0.012·angmom -5.18 | 3.0° (5) | 12.1° (2) | 0.059 | 148.2 [139..153]; video 213.0 |
+
+**flip**
+
+| Rule | IF height (m) | IF upright | IF velocity (m/s) | IF angmom | THEN output = | Importance on rollout states (rank) | Importance on reference states (rank) | Support | Return with rule removed (full z: 446.3 [422..475]; video 549.2, seed 28) |
+|---|---|---|---|---|---|---|---|---|---|
+| **fast while inverted** (`2-0-2-1`) | 1.73 ± 0.88 | -1.36 ± 2.16 | 3.76 ± 1.56 | 78.4 ± 9.93 | +0.33·height -1.1·upright +1.2·velocity +0.034·angmom +0.15 | 8.9° (1) | 18.3° (2) | 0.106 | 291.2 [244..321]; video 234.2 |
+| **mid-height inverted and fast** (`1-0-2-1`) | 0.642 ± 0.331 | -1.36 ± 2.16 | 3.76 ± 1.56 | 78.4 ± 9.93 | +0.39·height -1.3·upright -0.67·velocity +0.08·angmom -1.47 | 6.9° (2) | 4.6° (16) | 0.073 |  |
+| **high while inverted** (`2-0-1-1`) | 1.73 ± 0.88 | -1.36 ± 2.16 | 0.194 ± 0.961 | 78.4 ± 9.93 | +8.7·height -2.9·upright +0.13·velocity +0.036·angmom -5.27 | 5.8° (3) | 25.3° (1) | 0.116 | 92.7 [90..95]; video 78.8 |
+
+**Rules in words.** These are the same rules, written as `IF sensor is TERM AND ... THEN ...` (generated by `analysis/anfis_semantic_viz/linguistic.py`).
+
+- **Term names.** Within each sensor, terms are named by the rank of their center: LOW / MID / HIGH for three terms, LOW / HIGH for two. A name is relative to the other terms of the same sensor, not an absolute level. For example, flip's upright HIGH term is centered at −0.12.
+- **Why per-sensor weights are enough.** All 36 combinations of terms are rules, so a rule's strength is exactly the product over the four sensors of each term's weight within its sensor, $p_{i,t}(x_i) = \mathrm{softmax}_t(\log\mu_{i,t}(x_i)/2)$. This was checked to $3\times10^{-7}$ on every task.
+- **How a condition is judged.** "Sensor is TERM" is therefore judged by the term's weight within its sensor. The percentage after each term is the share of the task's rollout states in which that term has the largest weight for its sensor.
+- **Which conditions are dropped or flagged.** A term that wins in ≥ 95% of states is ANY: the condition always holds, so it is left out of the IF part. A term that wins in ≤ 5% of states is marked "rarely met"; the rule can still carry partial weight there.
+- **Which THEN terms are dropped.** A THEN term is left out when its slope times the visited range of its sensor (5th to 95th percentile) is below 0.1 output units.
+- **These are working choices.** The 95% / 5% / 0.1 cut-offs were not fixed in advance.
+
+**stand**
+
+Terms (share of rollout states in which the term wins its sensor):
+
+- `height` (visited 0.555 to 1.38): LOW = -0.0531 ± 0.474, 1% (RARE), MID = 0.843 ± 0.842, 71%, HIGH = 1.47 ± 0.411, 28%
+- `upright` (visited -0.122 to 0.999): LOW = -0.778 ± 1.56, 23%, HIGH = 1.09 ± 0.816, 77%
+- `velocity` (visited -0.572 to 2.03): LOW = 0.274 ± 1.54, 36%, MID = 1.32 ± 4.14, 60%, HIGH = 2.07 ± 0.837, 3% (RARE)
+- `angmom` (visited -7.55 to 13.2): LOW = -23 ± 76.2, 100% (ANY), HIGH = 62.1 ± 30.7, 0% (RARE)
+
+| Rule | IF | THEN output = | What the rule means |
+|---|---|---|---|
+| **be tall** (`2-0-0-0`) | IF height is **HIGH** AND upright is **LOW** AND velocity is **LOW** | +6·height +1.5·upright -0.64·velocity -0.05·angmom -2.35 | When the torso is high (around 1.5 m), a little tilted and slow: the higher the better (+6 per m), and being more upright also helps. It is never the strongest rule, but it carries the standing behavior. (importance rank 1 on rollout states; removed in video (2nd): mean return 549.7) |
+| **upright at normal height** (`1-1-1-0`) | IF height is **MID** AND upright is **HIGH** AND velocity is **MID** | +3.7·height -1.2·upright +0.3·velocity +0.052·angmom -4.23 | When standing at normal height, upright, at moderate speed: height earns points (+3.7 per m), but being more upright loses points (-1.2 per unit). It is the most active stand rule, yet removing it changes nothing. (importance rank 2 on rollout states; removed in video (1st): mean return 784.9) |
+| **fallback for tilted and slow** (`1-0-0-0`) | IF height is **MID** AND upright is **LOW** AND velocity is **LOW** | +2.3·height +1.4·upright +0.48·velocity -0.026·angmom -0.69 | When somewhat tilted and slow: height, uprightness and a little speed all earn points. It acts as a fallback rule. (importance rank 3 on rollout states) |
+
+**walk**
+
+Terms (share of rollout states in which the term wins its sensor):
+
+- `height` (visited 0.365 to 1.36): LOW = 0.982 ± 0.0567, 3% (RARE), MID = 1.18 ± 0.734, 95%, HIGH = 1.42 ± 0.0771, 2% (RARE)
+- `upright` (visited -0.597 to 0.999): LOW = 0.259 ± 0.407, 8%, HIGH = 0.659 ± 1.22, 92%
+- `velocity` (visited -6.51e-14 to 2.47): LOW = -2.18 ± 0.976, 1% (RARE), MID = 1.28 ± 0.58, 6%, HIGH = 1.36 ± 1.09, 93%
+- `angmom` (visited -6.89 to 13.1): LOW = -25.5 ± 33.8, 100% (ANY), HIGH = 115 ± 19.2, 0% (RARE)
+
+| Rule | IF | THEN output = | What the rule means |
+|---|---|---|---|
+| **stay tall and go forward** (`1-1-2-0`) | IF height is **MID** AND upright is **HIGH** AND velocity is **HIGH** | +8.2·height +0.24·upright +0.72·velocity +0.016·angmom -4.66 | When at normal height, upright and moving forward: the higher and the faster the better (+8.2 per m, +0.72 per m/s). It is the strongest rule in 82% of states and the only key walk rule that rewards speed; without it the walker stands but stops walking. (importance rank 1 on rollout states; removed in video (1st): mean return 379.5) |
+| **slow-down counterweight** (`1-1-1-0`) | IF height is **MID** AND upright is **HIGH** AND velocity is **MID** | +2.3·height +0.59·upright -1.7·velocity -1.21 | When moving at a moderate speed: speed loses points (-1.7 per m/s). A small counterweight, the strongest rule in only 5% of states. (importance rank 2 on rollout states) |
+| **straighten up when moving fast** (`1-0-2-0`) | IF height is **MID** AND upright is **LOW** AND velocity is **HIGH** | +6.6·height +1.9·upright -0.79·velocity -0.087·angmom -4.58 | When moving fast with the torso tilted: height and straightening up earn points (+1.9 per unit upright), speed loses a little. Without it the walker still moves fast, but lower and more tilted. (importance rank 3 on rollout states; removed in video (2nd): mean return 539.4) |
+
+**run**
+
+Terms (share of rollout states in which the term wins its sensor):
+
+- `height` (visited 0.208 to 1.34): LOW = 0.478 ± 0.402, 26%, MID = 1.21 ± 0.834, 74%, HIGH = 2.45 ± 0.0944, 0% (RARE)
+- `upright` (visited -0.912 to 0.998): LOW = -1.74 ± 0.949, 6%, HIGH = 0.882 ± 2.01, 94%
+- `velocity` (visited -0.103 to 2.68): LOW = -2.04 ± 2.15, 16%, MID = 0.951 ± 0.869, 31%, HIGH = 2.82 ± 2.59, 53%
+- `angmom` (visited -6.77 to 12.1): LOW = -83.1 ± 78.4, 13%, HIGH = 31.2 ± 33.6, 87%
+
+| Rule | IF | THEN output = | What the rule means |
+|---|---|---|---|
+| **tall and upright at moderate speed** (`1-1-1-1`) | IF height is **MID** AND upright is **HIGH** AND velocity is **MID** AND angmom is **HIGH** | +4.3·height +2.8·upright +0.18·velocity -0.15·angmom -3.66 | When at normal height, upright and at moderate speed: being upright (+2.8 per unit) and tall (+4.3 per m) earn points, speed barely matters. (importance rank 1 on rollout states; removed in video (1st): mean return 174.4) |
+| **fallen** (`0-1-1-0`) | IF height is **LOW** AND upright is **HIGH** AND velocity is **MID** AND angmom is **LOW** | -1.2·height +0.34·upright +0.25·velocity -0.022·angmom -1.39 | When the torso is low (around 0.5 m): the score is negative there. It marks being down. (importance rank 2 on rollout states) |
+| **tall when running fast** (`1-1-2-1`) | IF height is **MID** AND upright is **HIGH** AND velocity is **HIGH** AND angmom is **HIGH** | +6.5·height +0.87·upright +0.36·velocity -7.23 | When at normal height, upright and fast: height earns points (+6.5 per m) and speed a little (+0.36 per m/s). It is the most active run rule (strongest in 44% of states). (importance rank 3 on rollout states) |
+| **tall when slow** (`1-1-0-1`) | IF height is **MID** AND upright is **HIGH** AND velocity is **LOW** AND angmom is **HIGH** | +6.6·height -0.21·upright -0.66·velocity -0.012·angmom -5.18 | When slow: height earns points (+6.6 per m) and speed loses a little (-0.66 per m/s). (importance rank 5 on rollout states; removed in video (2nd): mean return 148.2) |
+
+**flip**
+
+Terms (share of rollout states in which the term wins its sensor):
+
+- `height` (visited 0.343 to 1.37): LOW = -0.134 ± 0.466, 5% (RARE), MID = 0.642 ± 0.331, 31%, HIGH = 1.73 ± 0.88, 64%
+- `upright` (visited -0.422 to 0.999): LOW = -1.36 ± 2.16, 3% (RARE), HIGH = -0.121 ± 1.54, 97% (ANY)
+- `velocity` (visited 1.02e-14 to 2.4): LOW = -1.12 ± 0.457, 0% (RARE), MID = 0.194 ± 0.961, 58%, HIGH = 3.76 ± 1.56, 42%
+- `angmom` (visited -7.3 to 13.8): LOW = -42.6 ± 3.82, 3% (RARE), HIGH = 78.4 ± 9.93, 97% (ANY)
+
+| Rule | IF | THEN output = | What the rule means |
+|---|---|---|---|
+| **fast while inverted** (`2-0-2-1`) | IF height is **HIGH** AND upright is **LOW** (rarely met) AND velocity is **HIGH** | +0.33·height -1.1·upright +1.2·velocity +0.034·angmom +0.15 | When high, tilted or upside down, and moving fast: speed earns points (+1.2 per m/s) and being upright loses points. Its spin condition is narrow (78 +- 10). (importance rank 1 on rollout states; removed in video (2nd): mean return 291.2) |
+| **mid-height inverted and fast** (`1-0-2-1`) | IF height is **MID** AND upright is **LOW** (rarely met) AND velocity is **HIGH** | +0.39·height -1.3·upright -0.67·velocity +0.08·angmom -1.47 | When at middle height, tilted and moving fast: the score is negative there (-2.8), and being upright and speed both lose points. A mild penalty rule. (importance rank 2 on rollout states) |
+| **high while inverted** (`2-0-1-1`) | IF height is **HIGH** AND upright is **LOW** (rarely met) AND velocity is **MID** | +8.7·height -2.9·upright +0.13·velocity +0.036·angmom -5.27 | When high and tilted or upside down, at moderate speed: the higher the better (+8.7 per m), and being upright loses points (-2.9 per unit). Without it the walker essentially stops flipping. (importance rank 3 on rollout states; removed in video (1st): mean return 92.7) |
+
+#### What each task is made of
+
+This reading combines the tables above with three measurements on the rollout states (computed by `analysis/anfis_semantic_viz/semantic.py`):
+
+- **Most active.** The share of states in which a rule is the strongest of the 36.
+- **Where it fires.** The strength-weighted mean state of the rule.
+- **What the THEN part rewards.** Each slope times the visited range of its sensor (5th to 95th percentile), so the four sensors are comparable in output units.
+
+Returns are the 50-episode means from the tables. A removal counts as an effect only when its range does not overlap the full z's range.
+
+**One thing holds in every task.** The rules of a task fire on nearly the same states. The strength-weighted mean states of the key rules differ by at most 0.15 m in height, 0.2 in upright and 0.45 m/s in speed. The IF parts are broad and soft (temperature 2), so they barely split the state space. What tells the rules apart is mostly their THEN part. Read each rule as one of several linear scoring formulas that are blended everywhere, not as a separate region of the state space.
+
+**walk: "stay tall and go forward", plus a posture fix.** Walk is essentially one rule.
+
+- **"Stay tall and go forward".** IF normal height AND upright AND moving forward. THEN the score rises with height (+8.2 per m) and with speed (+0.72 per m/s; +1.8 over the visited range). It is the strongest rule in 82% of states. It is also the only key rule whose THEN part rewards speed. Removing it drops the return from 638 to 380. The walker keeps standing but nearly stops walking: 0.42 m/s against 1.70 m/s.
+- **"Straighten up when moving fast".** IF less upright AND moving fast. THEN it rewards height (+6.6 per m) and uprightness (+1.9 per unit, the largest upright weight among the key walk rules), and it slightly penalizes speed. This acts as a posture-correction rule. Without it the walker still moves fast (1.66 m/s) but with a lower, more tilted torso, and the return is 539.
+- **"Slow-down counterweight".** IF moving at a moderate speed. THEN it penalizes speed (−1.7 per m/s). It is the strongest rule in only 5% of states, so it is a small counterweight.
+
+**stand: "be tall", spread over many weak rules.** No rule is strongest in more than 28% of states. The strongest rule has a mean weight of only 0.08, where a uniform weight would be 0.028.
+
+- **"Be tall".** IF tall (height term centered at 1.47 m) AND somewhat tilted AND slow. THEN it rewards height strongly (+6 per m, +5 over the range) and uprightness (+1.5 per unit). It is never the strongest rule, yet removing it drops the return from 763 to 550. This is the "be tall" rule that carries the behavior.
+- **"Upright at normal height".** IF normal height AND upright AND moderate speed. It is the most active rule (strongest in 28% of states), and it rewards height (+3.7 per m) but penalizes uprightness (−1.2 per unit). It is one source of the reversed `torso_upright` direction in §2.2. Removing it has no effect on the return (785).
+- **"Fallback for tilted and slow".** IF somewhat tilted AND slow. THEN it rewards height, uprightness and some speed. It is the strongest rule in 9% of states and acts like a default rule.
+
+**run: "stay tall and upright"; speed is rewarded only weakly.** The speed weight of the four key run rules below is at most +1.0 over the visited range, against +4.9 to +7.5 for height. The largest speed weight among the active run rules is +2.1, in a rule for upright, fast running at normal height with little spin, which is the strongest rule in only 5% of states. This matches the small ALE effect of speed in §2.2 (+0.45).
+
+- **"Tall when running fast".** IF normal height AND upright AND fast. It is the most active rule (strongest in 44% of states). THEN it rewards height (+6.5 per m) and a little speed (+0.36 per m/s).
+- **"Tall and upright at moderate speed".** IF normal height AND upright AND moderate speed. THEN it rewards uprightness (+2.8 per unit) and height (+4.3 per m). It is the most important rule on both state sets. Removing it drops the return from 237 to 174.
+- **"Tall when slow".** IF slow. THEN it rewards height and penalizes speed (−0.66 per m/s). Removing it still drops the return to 148, so its height term matters more than its speed penalty.
+- **"Fallen".** IF the torso is low (height term at 0.48 m). THEN the score is negative there (−2.0). This is a "fallen" rule, and it is rarely the strongest (1%).
+
+**flip: "be high while tilted, and move fast while tilted"; spin is barely used directly.**
+
+- **The most active rules are not the important ones.** The most active rules are the two "high and relatively upright" rules, one for moderate and one for fast speed (strongest in 34% and 29% of states). The rules that matter for z and for the return are their twins for a tilted or inverted torso. The two upright terms are broad and overlap, so the tilted twins carry partial weight in most states even though LOW is rarely the larger term.
+- **"High while inverted".** IF tall AND tilted AND moderate speed. THEN it rewards height strongly (+8.7 per m) and penalizes uprightness (−2.9 per unit, −4.1 over the range). Removing it drops the return from 446 to 93, so the walker essentially stops flipping. This is the "get high while inverted" rule.
+- **"Fast while inverted".** IF tall AND tilted AND fast. THEN it rewards speed (+1.2 per m/s, +2.8 over the range) and penalizes uprightness. Removing it drops the return to 291.
+- **Spin.** Angular momentum is HIGH in 97% of states, so it is in every key rule's IF part but splits nothing. Its THEN weights are small (+0.7 over the range at most), although the flip reward is computed from angular momentum. The model rewards the posture that comes with spinning (high and inverted) rather than spin itself.
+
+- **Single videos are single episodes.** On a given seed they can disagree with the means. For example, on walk seed 27 the video without "straighten up when moving fast" (462) scores lower than the video without "stay tall and go forward" (523).
+
+Videos (not committed; `artifacts/anfis-semantic-viz/ablation_videos/<task>_{full,minus_rule1,minus_rule2}.mp4`, made by `analysis/anfis_rule_ablation_videos.py`; tables made by `analysis/anfis_semantic_viz/report_rules.py`) show the episode of each z on the env seed in the column header. The full z here is recomputed on the rebuilt reference states and is about 6° from the stored `meta["z"]`. The rebuilt sample is not the finetune run's exact sample: the reward-only `z_r` is the same distance from `meta["z_r"]`. Its 10-episode mean is close to that of `meta["z"]`: stand 788 vs 730, walk 703 vs 723, run 238 vs 234, flip 428 vs 488.
+
+Each rule has a plain-language name. The code after it in the tables (for example `1-1-2-0`) is only an identifier: the rank of the rule's term for height, upright, velocity and angular momentum, where rank 0 is the term with the smallest center. It lets you find the rule among all 36 in `tables/<task>_zft_s1000.csv`. Every IF is soft: rule strength is a softmax over all 36 rules at temperature 2.
 
 **Term quality (flagged when adjacent centers are closer than half a σ).** Flagged sensors for seed 1000: stand 1 (`horizontal_velocity`), walk 3 (`torso_height`, `torso_upright`, `horizontal_velocity`), run 0, flip 0. In stand and run several top rules rest on terms wider than the sensor range (`always_true`), so the IF part says little there.
 
