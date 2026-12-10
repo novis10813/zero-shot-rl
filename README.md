@@ -1,156 +1,89 @@
-# Zero Shot Reinforcement Learning from Low Quality Data
+# zero-shot-rl
 
-## NeurIPS 2024
-<a href="https://github.com/enjeeneer/zero-shot-rl/blob/main/LICENSE"><img alt="License: MIT" src="https://black.readthedocs.io/en/stable/_static/license.svg"></a>
-<a href="https://github.com/psf/black"><img alt="Code style: black" src="https://img.shields.io/badge/code%20style-black-000000.svg"></a>
- [![Paper](http://img.shields.io/badge/paper-arxiv.2309.15178-B31B1B.svg)](https://arxiv.org/abs/2309.15178)
+Offline zero-shot RL with Forward-Backward (FB) representations on ExORL / DeepMind Control
+(walker, quadruped, point_mass_maze). The repository trains FB and soft FB agents, infers task
+latents with ANFIS and BLS, and adapts the latent of a frozen FB agent at test time with LoLA, ReLA,
+CEM, CMA-ES, OpTI-BFM and OpTI-BFM-TS.
 
-<img src="/media/vcfb-intuition-final.png" width=85% height=auto class="center">
-
-_Figure 1: Conservative zero-shot RL methods suppress the values or measures on actions not in the  dataset for all tasks. Black dots represent state-action samples present in the dataset._
-
-The is the official codebase for [Zero-Shot Reinforcement Learning from Low Quality Data](https://arxiv.org/abs/2309.15178) by [Scott Jeen](https://enjeeneer.io/), [Tom Bewley](https://tombewley.com/) and [Jonathan Cullen](http://www.eng.cam.ac.uk/profiles/jmc99).
-
-## Summary
-
-This work proposes methods for performing zero-shot RL when the pre-training datasets are small and homogeneous. 
-We show that by suppressing the predicted values (or measures) for actions not in the dataset (Figure 1), we can resolve an overestimation bias that arises when the dataset is inexhaustive. We demonstrate this on the ExORL (Figure 2) and D4RL (Figure 3) benchmarks, showing improved performance over existing works.
-
-<img src="/media/performance-profiles-subplot2.png" width=85% height=auto class="center">
-
-_Figure 2: **Aggregate ExORL performance.** (Left) Normalised average performance w.r.t. single-task baseline algorithm CQL. (Right) Performance profiles showing distribution of scores across all tasks and domains. Both conservative FB variants stochastically dominate vanilla FB._
-
-<img src="/media/d4rl-performance.png" width=50% height=auto class="center">
-
-_Figure 3: **Aggregate D4RL performance.** Normalised average performance w.r.t. single-task baseline algorithm CQL._
-
-
-For further detail check out the paper. Direct any correspondance to [Scott Jeen](https://enjeeneer.io) or raise an issue!
+It started from [enjeeneer/zero-shot-rl](https://github.com/enjeeneer/zero-shot-rl), the code for
+[Zero-Shot Reinforcement Learning from Low Quality Data](https://arxiv.org/abs/2309.15178) (Jeen,
+Bewley and Cullen, NeurIPS 2024). Its other baselines (CQL, TD3, GC-IQL, SF, VC-FB, MC-FB) and D4RL
+support were removed; they are in the git tag `archive/pre-restructure`.
 
 ## Setup
-### Dependencies
-Assuming you have [MuJoCo](https://mujoco.org/) installed, setup a conda env with [Python 3.9.16](https://www.python.org/downloads/release/python-3916/) using `requirements.txt` as usual:
-```
-conda create --name zsrl python=3.9.16
-```
-then install the dependencies from `requirements.txt`:
-```
-pip install -r requirements.txt
-```
 
-## Algorithms
-We provide implementations of the following algorithms: 
-
-| **Algorithm**                                                              | **Authors**                                                    | Type                   | **Command Line Argument** |
-|----------------------------------------------------------------------------|----------------------------------------------------------------|------------------------|--------------------------|
- | Conservative $Q$-learning                                                  | [Kumar et. al (2020)](https://arxiv.org/abs/2006.04779)        | Single-task Offline RL | `cql`                    |
- | Offline TD3                                                                | [Fujimoto et. al (2021)](https://arxiv.org/pdf/2106.06860.pdf) | Single-task Offline RL | `td3`                    |
-| Goal-conditioned Implicit $Q$-Learning (GC-IQL)                            | [Park et. al (2023)](https://arxiv.org/abs/2307.11949)         | Goal-conditioned RL    | `gciql`                  |
-| Universal Successor Features learned with Laplacian Eigenfunctions (SF-LAP) | [Borsa et. al (2018)](https://arxiv.org/abs/1812.07626)        | Zero-shot RL           | `sf-lap`                 |
- | FB Representations                                                         | [Touati et. al (2023)](https://arxiv.org/abs/2209.14935)       |  Zero-shot RL                      | `fb`                     |
- | Value-Conservative FB Representations                                      | [Jeen et. al (2024)](https://arxiv.org/abs/2309.15178)         |  Zero-shot RL                      | `vcfb`                   |
- | Measure-Conservative FB Representations                                    | [Jeen et. al (2024)](https://arxiv.org/abs/2309.15178)         |  Zero-shot RL                      | `mcfb`                   |
-
-## Domains and Datasets
-### ExORL
-In the paper we report results with agents trained on datasets collected from different exploratory algorithms on different domains. The domains are:
-
-| **Domain** | **Eval Tasks**                                                              | **Dimensionality** | **Type**      | **Reward** | **Command Line Argument** |
-|--------------|-----------------------------------------------------------------------------|--------------------|---------------|-----------|---------------------------|
-| Walker | `stand` `walk` `run` `flip`                                                 | Low                | Locomotion         | Dense     | `walker`                  |
-| Quadruped | `stand` `roll` `roll_fast` `jump` `escape`                                  | High               | Locomotion         | Dense     | `quadruped`               |
-| Point-mass Maze | `reach_top_left` `reach_top_right` `reach_bottom_left` `reach_bottom_right` | Low                | Goal-reaching      | Sparse    | `point_mass_maze`         |
-| Jaco | `reach_top_left` `reach_top_right` `reach_bottom_left` `reach_bottom_right` | High               | Goal-reaching      | Sparse    | `jaco`                     |
-
-and the dataset collecting algorithms are:
-
-| **Dataset Collecting Algorithm**                                      | **State Coverage** | **Command Line Argument** |
-|-----------------------------------------------------------------------|---------------------------|--------------------------|
- | [Random Network Distillation (RND)](https://arxiv.org/abs/1810.12894) | High                      | `rnd`                    |
- | [Diversity is All You Need (DIAYN)](https://arxiv.org/abs/1802.06070)                                 | Medium                    | `diayn`                  |
- | Random                                                                | Low                       | `random`                 |
-
-State coverage illustrations on `point_mass_maze` are provided in Figure 4. For each domain, datasets need to be downloaded manually from the [ExORL benchmark](https://github.com/denisyarats/exorl/tree/main) then reformatted. 
-To download the `rnd` dataset on the `walker` domain, seperate their command line args with an `_` and run:  
+Python 3.9 and [uv](https://docs.astral.sh/uv/). From the repository root:
 
 ```bash
-python -m zero_shot_rl.data.exorl_reformatter walker_rnd
+uv sync
 ```
 
-this will create a single `dataset.npz` file in the `dataset/walker/rnd/buffer` directory.
+Rendering (videos, headless servers) needs `MUJOCO_GL=egl`.
 
-<img src="/media/dataset-heatmap.png" width=70% height=auto class="center">
+## Data
 
-_Figure 4: **State coverage** by dataset on `point_mass_maze`._
+Datasets come from [ExORL](https://github.com/denisyarats/exorl). To download one and pack it into
+`datasets/<domain>/<exploration>/dataset.npz`:
 
-To train a standard Value-Conservative Forward Backward Representation with the `rnd` (100k) dataset to solve all tasks in the `walker` domain, run:
 ```bash
-python -m zero_shot_rl.train.main_exorl vcfb walker rnd --eval_task stand run walk flip
+uv run python -m zero_shot_rl.data.exorl_reformatter walker_rnd
 ```
 
-## Unified Experiment Entrypoints
+The argument is `<domain>_<exploration>`, for example `quadruped_rnd` or `point_mass_maze_rnd`. The
+downloaded episode files are deleted once `dataset.npz` is written.
 
-Training, test-time finetuning, and evaluation are separated at both the shell and Python levels:
+## Train
 
-- **Training** (`scripts/train.sh` / `python -m zero_shot_rl.train <cmd>`):
-  Dedicated FB pre-training launcher (`scripts/train.sh`) and auxiliary offline model trainers (`ensemble`, `g0`, `context_encoder`, `dynamics_model`, `cvae_model`).
-  ```bash
-  bash scripts/train.sh --algo fb --domain walker --exploration rnd --seed 0 --dataset datasets/walker/rnd/dataset.npz
-  ```
-- **Finetuning** (`scripts/finetune.sh` / `python -m zero_shot_rl.finetune <cmd>`):
-  Test-time adaptation methods (`value-correction`, `action-transform`, `online-inference`) that adapt a frozen FB checkpoint and save adapted weights/outputs without mixing in evaluation.
-  ```bash
-  bash scripts/finetune.sh value-correction --checkpoint <fb.pt> --dataset_path datasets/walker/rnd/dataset.npz --dynamics <shift.yaml> --out_dir out/vc
-  bash scripts/finetune.sh action-transform --checkpoint <fb.pt> --dataset datasets/walker/rnd/dataset.npz --g0 <g0_best.pt> --dynamics <dyn.yaml> --out-dir out/ft_aa
-  ```
-- **Evaluation** (`scripts/evaluate.sh` / `python -m zero_shot_rl.eval <cmd>`):
-  Pure evaluation and scoring (`checkpoint`, `dynamics`, `value-correction`, `action-transform`, `context-score`, `dynamics-score`, `cvae-score`, etc.).
-  ```bash
-  bash scripts/evaluate.sh checkpoint <fb.pt> walker --dataset_path datasets/walker/rnd/dataset.npz --eval_tasks stand walk run flip
-  bash scripts/evaluate.sh action-transform --checkpoint <fb.pt> --dataset datasets/walker/rnd/dataset.npz --ft-dir out/ft_aa --dynamics <dyn.yaml> --out out/eval_aa.npz
-  ```
-
-### D4RL
-In the paper we report results on:
-
-| **Domain**     | **Command Line Argument** |
-|----------------|--------------------------|
-| Walker         | `walker`                 |
-| Cheetah        | `cheetah`                |
-
-trained on the following datasets:
-
-| **Datasets**  | **Description**                                                                                                                                                    | **Command Line Argument** |
-|---------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------|---------------------------|
- | Medium        | Generated by training an SAC policy, early-stopping the training, and collecting 1M samples from this partially-trained policy                                     | `medium`                  |
- | Medium-replay | Generated by recording all samples in the replay buffer observed during training until the policy reaches the “medium” level of performance.                       | `medium-replay`           |
- | Medium-expert | Generated by mixing equal amounts of expert demonstrations and suboptimal data, either from a partially trained policy or by unrolling a uniform-at-random policy. | `medium-expert`           |
-
-You'll need to manually download the D4RL datasets following their instructions, rename them to `dataset.hdf5` and place them in the correct directory inside `/datasets` e.g. the `walker` `medium-expert` dataset should be saved to `datasets/walker/medium-expert/dataset.hdf5`.
-To train a standard Value-Conservative Forward Backward Representation with the `medium-expert` dataset on `walker`, run:
 ```bash
-python -m zero_shot_rl.train.main_d4rl vcfb walker medium-expert
+uv run python -m zero_shot_rl.train exorl fb walker rnd --eval_tasks stand walk run flip
 ```
+
+`soft_fb` in place of `fb` trains soft FB; `scripts/train.sh` wraps the same command with defaults.
+Each run writes `artifacts/runs/<algo>/<run_name>/` with `run.json` (command, commit, config),
+`metrics.jsonl` and `checkpoints/<step>.pt`. W&B logging is off unless `--wandb_logging True`.
+
+## Evaluate
+
+```bash
+uv run python -m zero_shot_rl.eval checkpoint <checkpoint.pt> walker \
+  --dataset_path datasets/walker/rnd/dataset.npz --eval_tasks stand walk run flip
+```
+
+Episode `i` runs in an environment seeded with `--eval_seed + i`, and scores are reported as IQMs.
+`python -m zero_shot_rl.eval --help` lists the other commands (BLS latents, stored latents, videos).
+
+## Adapt a task latent
+
+```bash
+uv run python -m zero_shot_rl.finetune anfis_z \
+  --config configs/adapt/lola_z_quadruped.yaml --checkpoint <checkpoint.pt> \
+  --dataset_path datasets/quadruped/rnd/dataset.npz --out_dir <out_dir>
+```
+
+`configs/adapt/` holds a config per method and domain; each sets `algo` (`lola`, `rela`, `cem`, `cmaes`,
+`optibfm`, `optibfm_ts`) and `param` (`z` adapts the latent directly, `anfis` adapts ANFIS rule
+parameters). `--algo` and `--param` override them.
+
+## Development
+
+- `AGENTS.md`: where code goes, which rules protect reported numbers, and how runs are stored.
+- `./scripts/verify.sh` runs ruff and the tests.
+- `docs/` holds experiment plans, reports and the dated log; `./scripts/docs.sh serve` builds the site.
 
 ## Citation
 
-If you find this work informative please consider citing the paper!
+The FB baseline and the ExORL protocol follow:
 
-
-```commandline
+```bibtex
 @article{jeen2024,
   url = {https://arxiv.org/abs/2309.15178},
-  author = {Jeen, Scott and Bewley, Tom and Cullen, Jonathan M.},  
+  author = {Jeen, Scott and Bewley, Tom and Cullen, Jonathan M.},
   title = {Zero-Shot Reinforcement Learning from Low Quality Data},
   journal = {Advances in Neural Information Processing Systems 38},
   year = {2024},
 }
 ```
 
-## License 
-This work licensed under a standard MIT License, see `LICENSE.md` for further details.
+## License
 
-
-
-
-
+MIT, see `LICENSE`.
