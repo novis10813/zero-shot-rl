@@ -71,6 +71,7 @@ from zero_shot_rl.finetune.anfis_updaters import (
 from zero_shot_rl.latent.anfis import ANFIS, fit_consequent_to_z, parse_sensor_specs, weighted_z
 from zero_shot_rl.online.fb import FBModel
 from zero_shot_rl.inference.metrics import iqm
+from zero_shot_rl.inference.replay import replay
 from zero_shot_rl.provenance import no_clobber, sha256
 from zero_shot_rl.utils import BASE_DIR, set_seed_everywhere
 
@@ -380,21 +381,14 @@ def collect_reference_set(
     batch_physics = buffer.storage["physics"][idx]
     batch_actions = buffer.storage["actions"][idx].detach().cpu().numpy()
 
-    env = rc._env  # pylint: disable=protected-access
-    obs_list, feat_list, rew_list = [], [], []
-    for phys, act in zip(batch_physics, batch_actions):
-        env.physics.set_state(phys)
-        ts = env.step(act)
-        obs_list.append(ts.observation["observations"])
-        if extract_feats:
-            feat_list.append(extract_sensors(env.physics, domain, sensor_names or ()))
-        rew_list.append(rc(env.physics))
+    probes = {"rewards": rc}
+    if extract_feats:
+        probes["features"] = lambda physics: extract_sensors(physics, domain, sensor_names or ())
+    next_obs, values = replay(rc._env, batch_physics, batch_actions, probes)  # pylint: disable=protected-access
 
-    observations = torch.as_tensor(np.asarray(obs_list), dtype=torch.float32, device=device)
-    features = (
-        torch.as_tensor(np.asarray(feat_list), dtype=torch.float32, device=device) if extract_feats else None
-    )
-    rew_arr = np.asarray(rew_list, dtype=np.float32)
+    observations = torch.as_tensor(next_obs, dtype=torch.float32, device=device)
+    features = torch.as_tensor(values["features"], dtype=torch.float32, device=device) if extract_feats else None
+    rew_arr = values["rewards"].astype(np.float32)
     rewards = {
         task: torch.as_tensor(rew_arr[:, i : i + 1], dtype=torch.float32, device=device)
         for i, task in enumerate(tasks)

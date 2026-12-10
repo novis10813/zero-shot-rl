@@ -38,6 +38,7 @@ from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
 import numpy as np
 
 from zero_shot_rl.inference.metrics import iqm
+from zero_shot_rl.inference.replay import replay
 
 GROUP_PRIMARY_OFFLINE = "primary_offline"
 GROUP_PRIMARY_ONLINE = "primary_online"
@@ -698,8 +699,7 @@ def _sample_reference_subset_from_pool(
 ) -> Tuple[np.ndarray, Dict[str, np.ndarray]]:
     """Sample ``z_inference_steps`` transitions from the preloaded 100k pool using ``ref_seed``.
 
-    Reuses the exact ``env.physics.set_state(phys); ts = env.step(act); rc(env.physics)``
-    protocol from ``zero_shot_rl.finetune.anfis_z.collect_reference_set`` while avoiding
+    Uses the replay of ``zero_shot_rl.finetune.anfis_z.collect_reference_set`` while avoiding
     reloading the multi-GB dataset file for every seed.
     """
     import torch
@@ -710,17 +710,9 @@ def _sample_reference_subset_from_pool(
     gen = torch.Generator().manual_seed(int(ref_seed))
     idx = torch.randint(0, n_total, (int(z_inference_steps),), generator=gen).numpy()
 
-    env = rc._env  # pylint: disable=protected-access
-    obs_list: List[np.ndarray] = []
-    rew_list: List[np.ndarray] = []
-    for phys, act in zip(physics[idx], actions[idx]):
-        env.physics.set_state(phys)
-        ts = env.step(act)
-        obs_list.append(ts.observation["observations"])
-        rew_list.append(rc(env.physics))
-
-    obs_arr = np.asarray(obs_list, dtype=np.float32)
-    rew_arr = np.asarray(rew_list, dtype=np.float32)
+    next_obs, values = replay(rc._env, physics[idx], actions[idx], {"rewards": rc})  # pylint: disable=protected-access
+    obs_arr = next_obs.astype(np.float32)
+    rew_arr = values["rewards"].astype(np.float32)
     rewards = {task: rew_arr[:, i : i + 1].copy() for i, task in enumerate(tasks)}
     return obs_arr, rewards
 

@@ -4,6 +4,7 @@ import torch
 from typing import List, Dict, Tuple
 import numpy as np
 import zero_shot_rl.envs.dmc_tasks as cdmc
+from zero_shot_rl.inference.replay import replay
 from zero_shot_rl.utils import set_seed_everywhere
 
 # NOTE: These default tasks aren't actually used;
@@ -57,16 +58,8 @@ class RewardFunctionConstructor:
         Given a set of timesteps from an offline dataset, return observations and
         rewards for all tasks.
         """
-        observations, rewards = [], []
-
-        for physics, action in zip(batch_physics, batch_actions):
-            self._env.physics.set_state(physics)
-            assert (physics == self._env.physics.get_state()).all()
-            timestep = self._env.step(action)
-            observations.append(timestep.observation["observations"])
-            rewards.append(self(self._env.physics))
-
-        observations = np.array(observations)
+        observations, values = replay(self._env, batch_physics, batch_actions, {"rewards": self})
+        rewards = values["rewards"]
         observations = torch.tensor(
             observations, dtype=torch.float32, device=self.device
         )
