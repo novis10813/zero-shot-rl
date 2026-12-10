@@ -656,9 +656,9 @@ class TestBLSDynamicsFlag(unittest.TestCase):
         with (
             patch.object(bls_z, "load_agent", return_value=_FakeFBAgent(d_z=8)),
             patch.object(bls_z, "collect_reference_set", return_value=(obs, None, rewards, reward_fns)),
-            patch("zero_shot_rl.finetune.anfis_updaters.make_domain_env", side_effect=_fake_make_env),
+            patch("zero_shot_rl.inference.rollout.make_domain_env", side_effect=_fake_make_env),
             patch(
-                "zero_shot_rl.finetune.anfis_updaters.policy",
+                "zero_shot_rl.inference.rollout.policy",
                 side_effect=lambda agent, s, z: torch.zeros(s.shape[0], 6),
             ),
         ):

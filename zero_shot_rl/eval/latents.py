@@ -32,7 +32,8 @@ from zero_shot_rl.agents.base import load_agent
 from zero_shot_rl.agents.fb.agent import FB
 from zero_shot_rl.agents.fb.replay_buffer import FBReplayBuffer
 from zero_shot_rl.envs.rewards import RewardFunctionConstructor
-from zero_shot_rl.envs.walker import forward, make_env, policy, render_episode, write_video
+from zero_shot_rl.inference.rollout import make_envs, policy, rollout
+from zero_shot_rl.inference.video import render, write_video
 
 DISCOUNT = 0.98  # agents/fb/config.yaml
 FALL_HEIGHT = 0.6
@@ -41,40 +42,38 @@ RTG_HORIZON = 750  # return-to-go is truncated by at most gamma^250 ~ 0.006 of i
 G = {}  # per-process state, filled before the pool forks
 
 
-def rollout(row):
+def forward(agent, obs, actions, z):
+    """F(s, a, z) averaged over the two heads."""
+    F1, F2 = agent.FB.forward_representation(observation=obs, action=actions, z=z)
+    return (F1 + F2) / 2
+
+
+def evaluate_row(row):
     torch.set_num_threads(1)
     args, agent, data = G["args"], G["agent"], G["data"]
     task, z_np = data["task"][row], data["z"][row]
     reward_fn = G["reward_fns"][task]
     n = args.episodes
-    envs = [make_env(e) for e in range(n)]
-    obs = np.stack([env.reset().observation["observations"] for env in envs])
-    z = torch.as_tensor(z_np, dtype=torch.float32).expand(n, -1)
+    envs = make_envs("walker", range(n))
+    try:
+        episode = rollout(
+            agent, envs, torch.as_tensor(z_np, dtype=torch.float32), reward_fn=reward_fn,
+            record=("observations",), stride=args.knn_every,
+            probes={"height": lambda p: p.torso_height(), "speed": lambda p: p.horizontal_velocity(),
+                    "upright": lambda p: p.torso_upright()},
+        )
+    finally:
+        for env in envs:
+            env.close()
+    rewards = episode.rewards
+    heights, speeds, uprights = (episode.probes[k] for k in ("height", "speed", "upright"))
+    abs_actions = np.abs(episode.actions).mean(2).astype(np.float64)
+    sats = (np.abs(episode.actions) > 0.99).mean(2)
+    probe_steps = list(range(0, episode.actions.shape[1], args.knn_every))
 
-    rewards = np.zeros((n, 1000))
-    heights, speeds, uprights = (np.zeros((n, 1000)) for _ in range(3))
-    abs_actions, sats = np.zeros((n, 1000)), np.zeros((n, 1000))
-    probe_obs, probe_actions, probe_steps = [], [], []
-    for t in range(1000):
-        with torch.no_grad():
-            actions = policy(agent, torch.as_tensor(obs, dtype=torch.float32), z).numpy()
-        if t % args.knn_every == 0:
-            probe_obs.append(obs.copy())
-            probe_actions.append(actions.copy())
-            probe_steps.append(t)
-        for i, env in enumerate(envs):
-            obs[i] = env.step(actions[i]).observation["observations"]
-            p = env.physics
-            rewards[i, t] = reward_fn(p)
-            heights[i, t] = p.torso_height()
-            speeds[i, t] = p.horizontal_velocity()
-            uprights[i, t] = p.torso_upright()
-        abs_actions[:, t] = np.abs(actions).mean(1)
-        sats[:, t] = (np.abs(actions) > 0.99).mean(1)
-
-    # probes: [steps, episodes, dim] -> [episodes * steps, dim]
-    s = torch.as_tensor(np.stack(probe_obs, 1).reshape(-1, obs.shape[1]), dtype=torch.float32)
-    a = torch.as_tensor(np.stack(probe_actions, 1).reshape(-1, actions.shape[1]))
+    # probes: [episodes, steps, dim] -> [episodes * steps, dim]
+    s = torch.as_tensor(episode.observations.reshape(-1, episode.observations.shape[2]), dtype=torch.float32)
+    a = torch.as_tensor(episode.actions[:, probe_steps].reshape(-1, episode.actions.shape[2]))
     query = (torch.cat([s, a], 1) - G["sa_mean"]) / G["sa_std"]
     nearest = torch.full((len(query),), float("inf"))
     for start in range(0, len(G["sa"]), 20000):
@@ -176,7 +175,7 @@ def main():
     with open(out, "w", newline="") as f, mp.get_context("fork").Pool(args.workers) as pool:
         writer = csv.DictWriter(f, fieldnames=fields)
         writer.writeheader()
-        for done, result in enumerate(pool.imap_unordered(rollout, rows), 1):
+        for done, result in enumerate(pool.imap_unordered(evaluate_row, rows), 1):
             for rec in result:
                 r = rec["row"]
                 rec.update(task=data["task"][r], family=data["family"][r],
@@ -194,7 +193,7 @@ def main():
         path = video(row)
         if path is not None:
             path.parent.mkdir(parents=True, exist_ok=True)
-            write_video(render_episode(agent, data["z"][row]), path)
+            write_video(render(agent, data["z"][row]), path, overwrite=True)
             print(f"video {path}", flush=True)
 
 

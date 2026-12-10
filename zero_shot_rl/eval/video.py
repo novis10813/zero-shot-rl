@@ -14,7 +14,6 @@ import argparse
 import json
 import os
 from pathlib import Path
-import subprocess
 import time
 
 import numpy as np
@@ -22,8 +21,8 @@ import torch
 
 from zero_shot_rl.agents.base import load_agent
 from zero_shot_rl.latent.archive import family_rows, validate
-from zero_shot_rl.provenance import no_clobber, sha256
-from zero_shot_rl.envs.walker import render_episode, write_video
+from zero_shot_rl.provenance import sha256
+from zero_shot_rl.inference.video import render, verify_video, write_video
 
 REPO = Path(__file__).resolve().parents[2]
 
@@ -32,26 +31,14 @@ def video_name(data, row):
     return f"{data['task'][row]}_{data['family'][row]}_{data['target_angle'][row]:g}_{row}.mp4"
 
 
-def verify_video(path):
-    result = subprocess.run(
-        ["ffprobe", "-v", "error", "-count_frames", "-select_streams", "v:0",
-         "-show_entries", "stream=codec_name,width,height,nb_read_frames,r_frame_rate",
-         "-of", "json", str(path)], capture_output=True, text=True, check=True,
-    )
-    stream = json.loads(result.stdout)["streams"][0]
-    if (stream["codec_name"], stream["width"], stream["height"],
-        stream["nb_read_frames"], stream["r_frame_rate"]) != ("h264", 320, 240, "500", "30/1"):
-        raise ValueError(f"Unexpected video format: {path}: {stream}")
-
-
 def record(agent, z_np, path):
     """Render, encode and verify one video; atomic, never overwrites."""
     if path.exists():
         raise FileExistsError(f"Refusing to overwrite: {path}")
-    frames = render_episode(agent, z_np)
-    with no_clobber(path) as temporary:
-        write_video(frames, temporary)
-        verify_video(temporary)
+    frames = render(agent, z_np)
+    if len(frames) != 500:
+        raise ValueError(f"expected 500 frames of a 1000-step episode, got {len(frames)}")
+    write_video(frames, path)
 
 
 def main():
@@ -91,7 +78,7 @@ def main():
                     print(f"Missing: {directory / video_name(data, row)}", flush=True)
                 continue
             for row in rows:
-                verify_video(directory / video_name(data, row))
+                verify_video(directory / video_name(data, row), frames=500, width=320, height=240)
             entries = []
             if manifest.exists():
                 entries = [json.loads(line) for line in manifest.read_text().splitlines() if line]

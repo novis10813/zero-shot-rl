@@ -17,7 +17,7 @@ import zero_shot_rl.finetune.anfis_z as anfis_z
 import zero_shot_rl.online.fb as online_fb
 from zero_shot_rl.agents.fb.agent import FB
 from zero_shot_rl.envs.sensors import DOMAIN_TASKS
-from zero_shot_rl.envs.walker import policy as walker_policy
+from zero_shot_rl.inference.rollout import policy as walker_policy
 from zero_shot_rl.finetune.anfis_updaters import TRAIN_FIELDS, DirectZLatent, build_updater, project_sphere
 from zero_shot_rl.finetune.anfis_z import load_config, main as anfis_z_main, train_task
 from zero_shot_rl.online.fb import FBModel, deterministic_policy

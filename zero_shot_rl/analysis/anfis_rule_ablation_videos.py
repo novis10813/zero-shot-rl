@@ -41,7 +41,8 @@ from zero_shot_rl.analysis.anfis_semantic_viz.paths import (
 )
 from zero_shot_rl.analysis.anfis_semantic_viz.table import _physical_terms  # pylint: disable=protected-access
 from zero_shot_rl.analysis.anfis_semantic_viz.zspace import angle_deg, latent_from_sum, rule_contributions
-from zero_shot_rl.envs.walker import make_env, run_episodes, write_video
+from zero_shot_rl.inference.rollout import make_envs, rollout
+from zero_shot_rl.inference.video import write_video
 from zero_shot_rl.finetune.anfis_z import collect_reference_set
 from zero_shot_rl.latent.anfis import load_anfis, weighted_z
 
@@ -110,28 +111,28 @@ def main() -> None:
 
         episodes = {}
         for name, (z, _) in {**variants, "meta_z": (z_meta, None)}.items():
-            envs = [make_env(s) for s in seeds]
+            envs = make_envs("walker", seeds)
             try:
-                frame_stride = None if name == "meta_z" else 2
-                episodes[name] = run_episodes(
-                    agent, z.reshape(1, -1), envs, rc.reward_functions[task], frame_stride=frame_stride
+                episodes[name] = rollout(
+                    agent, envs, z, reward_fn=rc.reward_functions[task],
+                    record=() if name == "meta_z" else ("frames",), frame_stride=2,
                 )
             finally:
                 for env in envs:
                     env.close()
-        si = int(np.argmax(episodes["full"]["return"]))
+        si = int(np.argmax(episodes["full"].returns))
 
         # Noise floor: the same z with relative jitter JITTER on the unnormalized sum (about 1e-4 deg).
         gen = torch.Generator().manual_seed(0)
         jitter_means = {}
         for name, (_, k) in variants.items():
             u_sum = u.sum(0) - (0 if k is None else u[k])
-            means = [float(episodes[name]["return"].mean())]
+            means = [float(episodes[name].returns.mean())]
             for _ in range(N_JITTER):
                 zj = latent_from_sum(u_sum * (1 + JITTER * torch.randn(u_sum.shape, generator=gen)))
-                envs = [make_env(s) for s in seeds]
+                envs = make_envs("walker", seeds)
                 try:
-                    means.append(float(run_episodes(agent, zj.reshape(1, -1), envs, rc.reward_functions[task])["return"].mean()))
+                    means.append(float(rollout(agent, envs, zj, reward_fn=rc.reward_functions[task]).returns.mean()))
                 finally:
                     for env in envs:
                         env.close()
@@ -141,7 +142,7 @@ def main() -> None:
         for name, (z, k) in variants.items():
             ep = episodes[name]
             path = OUT / f"{task}_{name}.mp4"
-            write_video(ep["frames"][si], path)
+            write_video(ep.frames[si], path, overwrite=True)
             summary.append(
                 {
                     "task": task,
@@ -151,12 +152,12 @@ def main() -> None:
                     "importance_deg": "" if k is None else round(float(importance[k]), 2),
                     "angle_to_full_deg": round(angle_deg(z, z_ref), 2),
                     "env_seed": env_seed,
-                    "video_return": round(float(ep["return"][si]), 1),
-                    "mean_return_seeds_25_34": round(float(ep["return"].mean()), 1),
+                    "video_return": round(float(ep.returns[si]), 1),
+                    "mean_return_seeds_25_34": round(float(ep.returns.mean()), 1),
                     "mean_return_5_jittered_z": round(float(np.mean(jitter_means[name])), 1),
                     "min_max_of_5_jittered_means": f"{min(jitter_means[name]):.0f}..{max(jitter_means[name]):.0f}",
                     "full_vs_meta_z_deg": round(angle_deg(z_ref, z_meta), 2),
-                    "meta_z_mean_return_seeds_25_34": round(float(episodes["meta_z"]["return"].mean()), 1),
+                    "meta_z_mean_return_seeds_25_34": round(float(episodes["meta_z"].returns.mean()), 1),
                     "video": path.name,
                 }
             )

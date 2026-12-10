@@ -15,8 +15,8 @@ from typing import Any, Dict, Mapping, Sequence, Tuple
 import numpy as np
 import torch
 
-from zero_shot_rl.envs.sensors import extract_sensors, make_domain_env
-from zero_shot_rl.envs.walker import policy
+from zero_shot_rl.envs.sensors import extract_sensors
+from zero_shot_rl.inference.rollout import make_envs, rollout
 from zero_shot_rl.latent.anfis import ANFIS
 
 SOURCE_KEYS = ("meta.z_r", "meta.z")
@@ -43,49 +43,28 @@ def rollout_latent(
     z = torch.as_tensor(z, dtype=torch.float32)
     seeds = [int(s) for s in env_seeds]
     e = len(seeds)
-    z_batch = z.reshape(1, -1).repeat(e, 1)
-    envs = [make_domain_env(domain, seed) for seed in seeds]
+    envs = make_envs(domain, seeds)
     try:
-        obs = np.stack([env.reset().observation["observations"] for env in envs]).astype(np.float32)
-        done = np.zeros(e, dtype=bool)
-        log: Dict[str, list] = {"obs_next": [], "sensors": [], "r_true": [], "action": []}
-        while not done.all() and (steps is None or len(log["action"]) < steps):
-            with torch.no_grad():
-                actions = policy(agent, torch.as_tensor(obs, dtype=torch.float32, device=z.device), z_batch)
-            actions = actions.cpu().numpy().astype(np.float32)
-            step_obs = np.empty_like(obs)
-            step_sensors = np.empty((e, len(sensor_names)), dtype=np.float32)
-            step_r = np.empty(e, dtype=np.float64)
-            for i, env in enumerate(envs):
-                ts = env.step(actions[i])
-                step_obs[i] = ts.observation["observations"]
-                step_sensors[i] = extract_sensors(env.physics, domain, sensor_names)
-                step_r[i] = float(reward_fn(env.physics))
-                done[i] = ts.last()
-            if done.any() and not done.all():
-                raise RuntimeError("episodes ended at different steps; lockstep logging needs equal lengths")
-            obs = step_obs
-            log["obs_next"].append(step_obs.copy())
-            log["sensors"].append(step_sensors)
-            log["r_true"].append(step_r)
-            log["action"].append(actions)
+        episode = rollout(
+            agent, envs, z, reward_fn=reward_fn, max_steps=steps, record=("next_observations",),
+            probes={"sensors": lambda physics: extract_sensors(physics, domain, sensor_names)},
+        )
     finally:
         for env in envs:
             env.close()
-
-    t = len(log["action"])
-    stacked = {k: np.stack(v, axis=1) for k, v in log.items()}  # [E, T, ...]
-    flat = torch.as_tensor(stacked["sensors"].reshape(e * t, -1), dtype=torch.float32)
+    sensors = episode.probes["sensors"]  # [E, T, n_sensors]
+    t = sensors.shape[1]
+    flat = torch.as_tensor(sensors.reshape(e * t, -1), dtype=torch.float32)
     with torch.no_grad():
         r_hat = anfis(flat).reshape(e, t)
         w_bar = anfis.firing_weights(flat).reshape(e, t, -1)
     return {
-        "obs_next": stacked["obs_next"],
-        "sensors": stacked["sensors"],
+        "obs_next": episode.next_observations.astype(np.float32),
+        "sensors": sensors,
         "w_bar": w_bar.cpu().numpy(),
         "r_hat": r_hat.cpu().numpy(),
-        "r_true": stacked["r_true"],
-        "action": stacked["action"],
+        "r_true": episode.rewards,
+        "action": episode.actions.astype(np.float32),
         "env_seeds": np.asarray(seeds, dtype=np.int64),
     }
 

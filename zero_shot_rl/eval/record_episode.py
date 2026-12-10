@@ -19,7 +19,8 @@ from pathlib import Path
 
 import numpy as np
 
-from zero_shot_rl.envs.walker import make_env, run_episodes, write_video
+from zero_shot_rl.inference.rollout import make_envs, rollout
+from zero_shot_rl.inference.video import write_video
 from zero_shot_rl.latent import task_z
 from zero_shot_rl.latent.task_z import TASKS
 
@@ -42,18 +43,19 @@ def main():
     arrays = {}
     for label, index, agent, zs in task_z.load_checkpoints(args, observations_z, rewards_z, device):
         for task in TASKS:
-            env = make_env(args.env_seed)
+            envs = make_envs("walker", [args.env_seed])
             try:
-                run = run_episodes(agent, zs[task], [env], reward_fns[task],
-                                   frame_stride=args.frame_stride if args.video_dir else None)
+                episode = rollout(agent, envs, zs[task], reward_fn=reward_fns[task],
+                                  record=("frames",) if args.video_dir else (), frame_stride=args.frame_stride)
             finally:
-                env.close()
+                envs[0].close()
             key = f"{label}/seed{index}/{task}"
-            arrays[key] = run["actions"][0]
-            arrays[f"{key}/reward"] = run["rewards"][0]
+            arrays[key] = episode.actions[0]
+            arrays[f"{key}/reward"] = episode.rewards[0]
             if args.video_dir:
-                write_video(run["frames"][0], Path(args.video_dir) / f"{label}_seed{index}_{task}.mp4")
-            print(f"{key}: return {run['return'][0]:.0f}", flush=True)
+                write_video(episode.frames[0], Path(args.video_dir) / f"{label}_seed{index}_{task}.mp4",
+                            overwrite=True)
+            print(f"{key}: return {episode.returns[0]:.0f}", flush=True)
     np.savez(args.out, **arrays)
 
 

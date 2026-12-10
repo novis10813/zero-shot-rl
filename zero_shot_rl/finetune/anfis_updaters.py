@@ -35,7 +35,7 @@ import torch.nn.functional as F
 
 from zero_shot_rl.agents.fb.agent import FB
 from zero_shot_rl.envs.sensors import make_domain_env
-from zero_shot_rl.envs.walker import policy
+from zero_shot_rl.inference.rollout import make_envs, policy, rollout
 from zero_shot_rl.latent.anfis import (
     ANFIS,
     compute_z_dict_svd,
@@ -512,37 +512,13 @@ def evaluate_zs_with_steps(
 ) -> Tuple[np.ndarray, int]:
     """Evaluate M latents across ``env_seeds`` in lockstep; return ``(returns [M, E], total_env_steps)``."""
     m, e = zs.shape[0], len(env_seeds)
-    total = m * e
-    z_batch = zs.repeat_interleave(e, dim=0)
-    envs = [make_domain_env(domain, int(seed), dynamics=dynamics) for _ in range(m) for seed in env_seeds]
+    envs = make_envs(domain, [seed for _ in range(m) for seed in env_seeds], dynamics=dynamics)
     try:
-        timesteps = [env.reset() for env in envs]
-        obs = np.stack([ts.observation["observations"] for ts in timesteps])
-        done = np.zeros(total, dtype=bool)
-        returns = np.zeros(total, dtype=np.float64)
-        step = 0
-        total_env_steps = 0
-        while not done.all():
-            if steps is not None and step >= steps:
-                break
-            s = torch.as_tensor(obs, dtype=torch.float32, device=z_batch.device)
-            with torch.no_grad():
-                actions = policy(agent, s, z_batch).cpu().numpy()
-            for i, env in enumerate(envs):
-                if done[i]:
-                    continue
-                ts = env.step(actions[i])
-                total_env_steps += 1
-                obs[i] = ts.observation["observations"]
-                returns[i] += float(reward_fn(env.physics))
-                if ts.last():
-                    done[i] = True
-            step += 1
-        return returns.reshape(m, e), total_env_steps
+        episode = rollout(agent, envs, zs.repeat_interleave(e, dim=0), reward_fn=reward_fn, max_steps=steps)
     finally:
         for env in envs:
             env.close()
-
+    return episode.returns.reshape(m, e), episode.steps
 
 def evaluate_zs(
     agent: FB,
