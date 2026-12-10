@@ -68,7 +68,7 @@ def main() -> None:
                 "latent_kind": kind,
                 "anfis_seed_logged": anfis_seed,
                 "anfis_ckpt": str(anfis_ckpt(task, anfis_seed)),
-                "fb_ckpt": "T4.1.3.1-residual-soft-q/zero-shot-rl-297/660000.pt",
+                "fb_ckpt": "runs/fb/walker-T4.1.3.1-zsrl-297/checkpoints/660000.pt",
                 "env_seeds": list(args.env_seeds),
             }
             save_episode(path, arrays, manifest)
