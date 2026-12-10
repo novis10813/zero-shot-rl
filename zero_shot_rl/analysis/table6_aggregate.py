@@ -1,23 +1,26 @@
 """
 Aggregates per-seed eval CSVs the way appendix A.5 and Table 6 of Jeen et al. (2024) describe.
 
-1. Each CSV row is one checkpoint of one seed; each task value is already the IQM of that
-   checkpoint's rollouts (e.g. the table6.csv of zero_shot_rl.finetune.anfis_z).
+1. Each input is one seed: a training run directory (its metrics.jsonl, written by
+   zero_shot_rl.train) or a CSV with a step column and one column per task. Each row is one
+   checkpoint; each task value is already the IQM of that checkpoint's rollouts.
 2. At each checkpoint, a task's score is the mean of that value over seeds.
 3. The all-task IQM of a checkpoint is the IQM (25% trimmed mean) of the task scores.
 4. The reported checkpoint is the one with the highest all-task IQM. Its per-task scores are
    reported, with a 95% bootstrap interval over seeds (selected checkpoint held fixed).
 
 Run from the repo root:
-    uv run python -m zero_shot_rl.analysis.table6_aggregate <seed0.csv> <seed1.csv> ...
+    uv run python -m zero_shot_rl.analysis.table6_aggregate <run dir or csv of seed 0> <seed 1> ...
 """
 
 from argparse import ArgumentParser
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
 from zero_shot_rl.inference.metrics import iqm
+from zero_shot_rl.runs import RunDir
 
 TASKS = ["stand", "walk", "run", "flip"]
 
@@ -28,14 +31,25 @@ def aggregate(scores: np.ndarray) -> np.ndarray:
     return np.array([iqm(row) for row in task_scores])
 
 
+def load_scores(path) -> pd.DataFrame:
+    """Per-checkpoint task scores of one seed, indexed by step, from a run directory or a CSV."""
+    path = Path(path)
+    if path.is_dir():
+        rows = [r for r in RunDir.open(path).metrics() if f"eval/{TASKS[0]}/episode_reward_iqm" in r]
+        frame = pd.DataFrame([{"step": r["step"], **{t: r[f"eval/{t}/episode_reward_iqm"] for t in TASKS}} for r in rows])
+    else:
+        frame = pd.read_csv(path)
+    return frame.set_index("step")
+
+
 def main() -> None:
     parser = ArgumentParser()
-    parser.add_argument("csvs", nargs="+")
+    parser.add_argument("runs", nargs="+", help="one run directory or CSV per seed")
     parser.add_argument("--reps", type=int, default=10000)
     parser.add_argument("--seed", type=int, default=0)
     args = parser.parse_args()
 
-    runs = [pd.read_csv(path).set_index("step") for path in args.csvs]
+    runs = [load_scores(path) for path in args.runs]
     steps = runs[0].index
     assert all(run.index.equals(steps) for run in runs), "runs must share eval steps"
     scores = np.stack([run[TASKS].to_numpy() for run in runs])  # [seeds, steps, tasks]

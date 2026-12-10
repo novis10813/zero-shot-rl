@@ -24,7 +24,7 @@ Run before every commit:
 ## Data Rules
 
 - Save checkpoints with `AbstractAgent.save` (class, constructor arguments, and `state_dict`) and load with `load_agent`; never pickle whole objects (enforced by `tests/test_no_pickle.py`).
-- `.gitignore` covers `artifacts/` (training checkpoints go to `artifacts/saved_models/<algo>/`) and `datasets/`.
+- `.gitignore` covers `artifacts/` (training runs go to `artifacts/runs/<algo>/<run_name>/`: `run.json`, `metrics.jsonl`, `checkpoints/<step>.pt`; see `zero_shot_rl/runs.py`) and `datasets/`.
 
 ## Docs Convention
 

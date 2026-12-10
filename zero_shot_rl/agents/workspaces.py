@@ -2,11 +2,8 @@
 
 import wandb
 import torch
-from os import makedirs
 from loguru import logger
 from tqdm import tqdm
-from datetime import datetime
-from pathlib import Path
 from typing import Dict, List, Optional
 
 from zero_shot_rl.envs.rewards import RewardFunctionConstructor
@@ -16,6 +13,7 @@ from zero_shot_rl.agents.fb.agent import FB
 from zero_shot_rl.agents.fb.replay_buffer import FBReplayBuffer
 from zero_shot_rl.inference.metrics import iqm
 from zero_shot_rl.inference.rollout import make_envs, rollout
+from zero_shot_rl.runs import RunDir
 
 
 class OfflineRLWorkspace:
@@ -25,7 +23,6 @@ class OfflineRLWorkspace:
         self,
         reward_constructor: RewardFunctionConstructor,
         learning_steps: int,
-        model_dir: Path,
         eval_frequency: int,
         eval_rollouts: int,
         wandb_logging: bool,
@@ -41,7 +38,6 @@ class OfflineRLWorkspace:
         self.dynamics = dynamics
         self.eval_frequency = eval_frequency  # how frequently to eval
         self.eval_rollouts = eval_rollouts  # how many rollouts per eval step
-        self.model_dir = model_dir
         self.learning_steps = learning_steps
         self.z_inference_steps = z_inference_steps
         self.observations_z = None
@@ -56,23 +52,18 @@ class OfflineRLWorkspace:
         tasks: List[str],
         agent_config: Dict,
         replay_buffer: FBReplayBuffer,
+        run_dir: RunDir,
     ) -> None:
-        """
-        Trains an offline RL algorithm on one task.
-        """
+        """Trains ``agent``. Every eval_frequency steps it evaluates, saves
+        ``run_dir.checkpoint(step)`` and appends the training and eval metrics of that step
+        to ``run_dir``'s metrics.jsonl."""
         if self.wandb_logging:
             run = wandb.init(
                 config=agent_config,
                 tags=[agent.name],
+                name=run_dir.path.name,
                 reinit=True,
             )
-            model_path = self.model_dir / run.name
-            makedirs(str(model_path))
-
-        else:
-            date = datetime.today().strftime("%Y-%m-%d-%H-%M-%S")
-            model_path = self.model_dir / f"local-run-{date}"
-            makedirs(str(model_path))
 
         logger.info(f"Training {agent.name}.")
         # sample set transitions for z inference
@@ -108,8 +99,8 @@ class OfflineRLWorkspace:
                 # keep the model of every evaluation: reports pick one training step
                 # for all seeds (analysis.table6_aggregate), which is not the best step
                 # of each seed
-                agent._name = i  # pylint: disable=protected-access
-                saved_path = agent.save(model_path)
+                saved_path = agent.save(run_dir.checkpoint(i))
+                run_dir.log(i, {**train_metrics, **eval_metrics})
                 logger.info(f"Model of step {i} saved at {saved_path}.")
 
                 agent.train()

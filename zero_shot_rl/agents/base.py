@@ -92,13 +92,13 @@ class AbstractAgent(torch.nn.Module, metaclass=abc.ABCMeta):
         """
         raise NotImplementedError
 
-    def save(self, dir_path: Path) -> Path:
+    def save(self, save_path: Path) -> Path:
         """
         Saves the agent's class, constructor arguments and state_dict (no optimiser
-        state) to <name>.pt. Load it with load_agent().
+        state) to ``save_path``. Load it with load_agent().
         """
-        dir_path.mkdir(exist_ok=True)
-        save_path = dir_path / Path(str(self._name) + ".pt")
+        save_path = Path(save_path)
+        save_path.parent.mkdir(parents=True, exist_ok=True)
         torch.save(
             {
                 "class": f"{type(self).__module__}.{type(self).__qualname__}",

@@ -72,7 +72,6 @@ agent = load_agent(Path(args.checkpoint), device)
 workspace = OfflineRLWorkspace(
     reward_constructor=reward_constructor,
     learning_steps=0,
-    model_dir=Path(args.checkpoint).parent,
     eval_frequency=1,
     eval_rollouts=args.eval_rollouts,
     z_inference_steps=args.z_inference_steps,

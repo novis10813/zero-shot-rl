@@ -25,15 +25,3 @@ def no_clobber(path):
         os.link(temporary, path)
     finally:
         temporary.unlink(missing_ok=True)
-
-
-def snapshot(files, repo, directory):
-    """Hash and copy source files (paths under `repo`) into `directory`."""
-    hashes = {}
-    for file in files:
-        relative = file.relative_to(repo)
-        hashes[str(relative)] = sha256(file)
-        target = directory / relative
-        target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_bytes(file.read_bytes())
-    return hashes

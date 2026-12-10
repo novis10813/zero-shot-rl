@@ -8,6 +8,7 @@ evaluates their performance periodically.
 import yaml
 import torch
 from argparse import ArgumentParser
+from datetime import datetime, timezone
 from pathlib import Path
 
 from zero_shot_rl.agents.workspaces import OfflineRLWorkspace
@@ -15,6 +16,7 @@ from zero_shot_rl.agents.fb.agent import FB
 from zero_shot_rl.agents.soft_fb.agent import SoftFB
 from zero_shot_rl.agents.fb.replay_buffer import FBReplayBuffer
 from zero_shot_rl.envs.rewards import RewardFunctionConstructor
+from zero_shot_rl.runs import RunDir
 from zero_shot_rl.utils import set_seed_everywhere, BASE_DIR
 
 parser = ArgumentParser()
@@ -32,7 +34,10 @@ parser.add_argument("--dataset_transitions", type=int, default=100000)
 parser.add_argument("--eval_tasks", nargs="+", required=True)
 parser.add_argument("--learning_steps", type=int, default=1000000)
 parser.add_argument("--z_inference_steps", type=int, default=10000)
-parser.add_argument("--run_name", type=str, default=None)
+parser.add_argument("--run_name", type=str, default=None,
+                    help="run directory name (default: <domain>-<dataset>-seed<seed>-<UTC time>)")
+parser.add_argument("--runs_dir", type=str, default=str(BASE_DIR / "artifacts" / "runs"),
+                    help="runs go to <runs_dir>/<algorithm>/<run_name>")
 parser.add_argument("--action_condition_index", type=int)
 parser.add_argument("--action_condition_value", type=float)
 parser.add_argument("--dataset_path", type=str, default=None)
@@ -52,7 +57,6 @@ else:
     args.action_condition = None
 
 config_path = BASE_DIR / "zero_shot_rl" / "agents" / args.algorithm / "config.yaml"
-model_dir = BASE_DIR / "artifacts" / "saved_models" / args.algorithm
 
 with open(config_path, "rb") as f:
     config = yaml.safe_load(f)
@@ -204,7 +208,6 @@ else:
 workspace = OfflineRLWorkspace(
     reward_constructor=reward_constructor,
     learning_steps=config["learning_steps"],
-    model_dir=model_dir,
     eval_frequency=config["eval_frequency"],
     eval_rollouts=config["eval_rollouts"],
     z_inference_steps=z_inference_steps,
@@ -214,10 +217,19 @@ workspace = OfflineRLWorkspace(
 )
 
 if __name__ == "__main__":
-
+    run_name = config["run_name"] or (
+        f"{config['domain_name']}-{config['exploration_algorithm']}-seed{config['seed']}-"
+        f"{datetime.now(timezone.utc):%Y%m%d-%H%M%S}"
+    )
+    run_dir = RunDir.create(
+        Path(config["runs_dir"]) / config["algorithm"] / run_name,
+        kind=f"train/{config['algorithm']}",
+        config={**config, "dataset_path": str(dataset_path)},
+    )
     workspace.train(
         agent=agent,
         tasks=config["eval_tasks"],
         agent_config=config,
         replay_buffer=replay_buffer,
+        run_dir=run_dir,
     )

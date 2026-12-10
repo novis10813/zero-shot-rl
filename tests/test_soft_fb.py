@@ -304,7 +304,7 @@ class TestSoftFB(unittest.TestCase):
         q_before = agent.predict_q(obs_t, z_t, torch.from_numpy(act_before).unsqueeze(0))
 
         with tempfile.TemporaryDirectory() as tmpdir:
-            save_path = agent.save(Path(tmpdir))
+            save_path = agent.save(Path(tmpdir) / "agent.pt")
             loaded = load_agent(save_path, torch.device("cpu"))
             loaded.eval()
 
