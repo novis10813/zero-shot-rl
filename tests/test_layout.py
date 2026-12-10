@@ -35,8 +35,8 @@ ENV_METHODS = {"step", "reset", "render"}
 
 # Only one module may contain these.
 SINGLE_HOME = {
-    "trim_mean": ("zero_shot_rl/inference/metrics.py", "use zero_shot_rl.inference.metrics.iqm"),
-    "ffmpeg": ("zero_shot_rl/inference/video.py", "use zero_shot_rl.inference.video.write_video"),
+    "trim_mean": ("zero_shot_rl/inference/metrics.py", "use zero_shot_rl.inference.iqm"),
+    "ffmpeg": ("zero_shot_rl/inference/video.py", "use zero_shot_rl.inference.write_video"),
 }
 
 

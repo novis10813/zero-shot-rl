@@ -14,8 +14,7 @@ PY="${UV_PROJECT_ENVIRONMENT:-.venv}/bin/python"
 
 MUJOCO_GL=egl "$PY" - <<'PY' 2>/dev/null && ok "package imports, egl renders a walker frame" || bad "import or egl render failed: rerun without 2>/dev/null to see why"
 import warnings; warnings.filterwarnings("ignore")
-from zero_shot_rl.inference.rollout import rollout, make_envs  # noqa: F401
-from zero_shot_rl.inference.video import render  # noqa: F401
+from zero_shot_rl.inference import rollout, make_envs, render, iqm  # noqa: F401
 from zero_shot_rl.agents.base import load_agent  # noqa: F401
 from zero_shot_rl.envs import dmc  # noqa: F401
 from dm_control import suite

@@ -2,6 +2,7 @@
 
 import csv
 import math
+import sys
 from pathlib import Path
 import tempfile
 import unittest
@@ -12,10 +13,15 @@ import torch
 import torch.nn.functional as F
 
 from zero_shot_rl.agents.fb.agent import FB
+import zero_shot_rl.inference.rollout  # noqa: F401
 from zero_shot_rl.eval import bls_z
 from zero_shot_rl.latent import bls as bls_mod
 from zero_shot_rl.latent.anfis import weighted_z
 from zero_shot_rl.latent.bls import _partition_rewards, bls_infer_z
+
+# The package exports the function `rollout`, which hides the submodule of the same name from
+# attribute lookup (and so from string targets of `patch`); take the module itself.
+rollout_module = sys.modules["zero_shot_rl.inference.rollout"]
 
 
 def _rank_auc(scores: torch.Tensor, g_mask: torch.Tensor) -> float:
@@ -656,9 +662,10 @@ class TestBLSDynamicsFlag(unittest.TestCase):
         with (
             patch.object(bls_z, "load_agent", return_value=_FakeFBAgent(d_z=8)),
             patch.object(bls_z, "collect_reference_set", return_value=(obs, None, rewards, reward_fns)),
-            patch("zero_shot_rl.inference.rollout.make_domain_env", side_effect=_fake_make_env),
-            patch(
-                "zero_shot_rl.inference.rollout.policy",
+            patch.object(rollout_module, "make_domain_env", side_effect=_fake_make_env),
+            patch.object(
+                rollout_module,
+                "policy",
                 side_effect=lambda agent, s, z: torch.zeros(s.shape[0], 6),
             ),
         ):
