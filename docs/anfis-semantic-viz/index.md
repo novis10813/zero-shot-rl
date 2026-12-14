@@ -1,9 +1,10 @@
-# 4-Sensor ANFIS Semantic Visualization
+# ANFIS Semantic-Dynamical Dictionary and Free Fuzzy Successor Features
 
-**Question:** Why do existing 1D marginal plots of the 4-sensor ANFIS look nearly identical across clean tasks, and do change-from-warm-start views, ALE/ICE and H-statistic plots, structured `IF...THEN...` rule tables and rollout rule-activation timelines show distinct meaning for `stand`, `walk`, `run` and `flip`? Post-hoc analysis of existing T6.5 checkpoints only: no training, no return comparison, no ablation.
+**Question:** Can the 4-sensor ANFIS on a frozen FB model be split exactly into per-sensor channels so that (1) behavior switches instantly with $z_w \propto \mathbf{Z}_{\text{dict}}\mathbf{w}$ (suppress one sensor's drive mid-episode), and (2) the total Q and a per-sensor Q (sensor-sum Q) come for free from $F(s,a,z)^\top u^{(d)}$? No training or finetuning; one best T6.5 seed per task.
 
 ## Experiments
 
 | Experiment | Status | Document | Notes |
 |---|---|---|---|
-| Clean 4-sensor ANFIS rule visualization (seed 1000) | Complete (Walker, Stage A); Stage B not started | [report.md](report.md), [viz-plan.md](viz-plan.md), [plan-review.md](plan-review.md) | Rollout-only data (no RND), per-task `IF…THEN` tables, ALE/ICE/H views and rule timelines for one ANFIS seed per task; descriptive, judged by eye |
+| v2: 4-task behavior suppression (1A), switching latency (1C), Q and sensor-sum Q prediction (2A, 2B); 1B optional | Plan only (v2, nothing launched) | [viz-plan.md](viz-plan.md) | Stage A `walker / clean` (`stand, walk, run, flip`) on `idlab1`. Gate: 2A $\rho\ge0.60$, clear 1A suppression, 2B decomposition error $<10^{-5}$. 1B (safety-constraint sweep) is exploratory and does not gate Stage B. Outputs go to `artifacts/anfis-semantic-viz/v2/`. |
+| v1: Rule visualization (seed 1000) | Superseded by the v2 plan | [report.md](report.md), [plan-review.md](plan-review.md) | Descriptive `IF…THEN` tables, ALE/ICE/H views, rule timelines. Kept for reference; v1 artifacts and ablation videos stay untouched until v2 outputs replace them. |

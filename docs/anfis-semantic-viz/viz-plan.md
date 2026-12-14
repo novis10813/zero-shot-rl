@@ -1,86 +1,154 @@
-# Pre-Registration: Semantic Visualization of the 36 Rules of the 4-Sensor ANFIS
+# Pre-Registration: Semantic-Dynamical Dictionary and Free Fuzzy Successor Features (v2)
 
-Status: Phases 0–3 done, Phase 4 next. 2026-12-09 · `main` @ `abf7a8e`. Scope narrowed on 2026-12-09: one ANFIS seed per task (seed 1000). Review, interrogation and decisions: [plan-review.md](plan-review.md). Open item: approval of the 160-episode rollout set (§3).
+Status: Plan only (nothing launched). 2026-12-14 · main @ 9c1e098. This plan supersedes the v1 plan and [report.md](report.md) (descriptive rule tables). v1 files and videos under `artifacts/anfis-semantic-viz/` stay untouched; all v2 outputs go to `artifacts/anfis-semantic-viz/v2/`.
 
 ## 1. Scope & Objective
 
-**Contribution:** Read the trained 4-sensor Cartesian ANFIS (36 rules, `walker / clean`, `stand, walk, run, flip`) as `IF…THEN` rules, and show per task which rules the latent $z$ depends on and whether they make sense. Post-hoc analysis of existing T6.5 checkpoints and of model-generated rollouts. No training, no return comparison, no ablation.
+**Contribution.** Show that the 4-sensor Cartesian ANFIS, built on a frozen FB model, gives two things useful for Safety / Constrained RL:
 
-**Gap:**
+1. **Semantic-Dynamical Dictionary & Instant Switching.** The ANFIS output splits exactly into per-sensor channels plus a bias channel. Each channel maps to a latent direction $u^{(d)}$, so changing behavior (for example, suppressing one sensor's drive) is one matrix-vector product $\mathbf{Z}_{\text{dict}}\mathbf{w}$, not a new reward-inference pass.
+2. **Free Fuzzy Successor Features / Exact Per-Sensor Q Decomposition.** The FB forward head gives the total Q and, with no extra training, an exact per-sensor split of it, so one can plot which sensor drives the predicted return over an episode.
 
-- The existing 1D marginal plots of the ANFIS look nearly identical across clean tasks:
-  - T6.2 `ref_binned_slices.png` averages the raw output $\hat r_\phi(s)$ in 25 equal-width bins of one sensor; T6.3 `figures/z_reward/*.png` does the same for the implied reward $B(s)^\top\Sigma_B^{-1}z$. Both are **M plots**: each bin also mixes in the effect of the other sensors, which move together.
-  - Both come from T6.2 runs under shifted dynamics with 800k-step `final` checkpoints, not from the clean T6.5 `best` checkpoints.
-  - Neither shows what a rule says, and neither shows which rules fire while the robot moves.
-- It is unknown whether the tasks really look alike or the plots hide the differences.
-- Learned Gaussian terms carry no guaranteed meaning: in the 40 T6.5 Walker checkpoints (`<task>_best.pt`, 10 seeds × 4 tasks), terms with adjacent-center gap below half a σ occur in several seeds (smallest gap/σ 0.03), the stored term index is not in center order in many seeds (e.g. `walk` `horizontal_velocity`: ascending in 4/10), and σ is often 1–3 standardized units. Labels must come from physical centers and widths, not from the words low/mid/high.
+**Gap.** v1 only described the rules (IF-THEN tables, ALE/ICE views). It did not use them to change behavior or to predict return. The existing `walk` ablation video suggests that removing the speed rule slows the robot, but it has no timeline, no noise band and no numbers.
 
-**Hard constraints:**
+**Not-Doing.**
 
-1. Every number comes from **model-generated rollouts**. No RND dataset sampling and no automatic fallback (`collect_reference_set`, `FBReplayBuffer`, `dataset_path` are forbidden in new code; a test enforces it). A failed precondition stops the run.
-2. Primary deliverable: a per-task `IF…THEN` table.
-3. **One ANFIS seed per task: seed 1000** for `stand, walk, run, flip`. The goal is to read one model's rules, not to measure how stable they are across training runs. Seed 1000 was named in the plan from the start and is a rollout seed for `z_ft`; it is not chosen by how readable its table looks. Consequence: a finding about one seed does not show it holds for the others, and the report must say so.
-4. Core definitions unchanged: $z=\text{weighted\_z}(\hat r_\phi,B)$ (mean of $\hat r_\phi(s_i)B(s_i)$, rescaled to length $\sqrt{d_z}$), ALE, ICE, H-statistic. No warm-start model, no $\Delta r_\phi$, no visible-fraction metric.
+- No retraining or finetuning of FB or ANFIS.
+- No multi-seed pooling: exactly one best seed per task.
+- No v1-style three-layer duplicated IF-THEN tables.
+- No deletion or edit of v1 files in `artifacts/anfis-semantic-viz/`.
+- No jobs on `local`; no GPU job beyond assigned `idlab1` GPU0.
 
 ## 2. Primary Comparison
 
-Old: 1D M plots of raw $\hat r_\phi$ from shifted-dynamics runs. New: the rules themselves, conditional views of $\hat r_\phi$, and rules in action, all on clean T6.5 `best` checkpoints and clean rollouts.
+| Group | Arm | Compared against | Held fixed |
+|---|---|---|---|
+| Contribution 1 (1A) | Suppressed arm: $z_w=\sqrt{d_z}\,\mathbf{Z}_{\text{dict}}\mathbf{w}/\lVert\mathbf{Z}_{\text{dict}}\mathbf{w}\rVert_2$ with target channel weights set to 0 at $t=250$ | Same episode with unedited $\mathbf{w}=\mathbf{1}$ | FB checkpoint, ANFIS checkpoint, env seeds |
+| Contribution 1 (1C) | $\mathbf{Z}_{\text{dict}}\mathbf{w}$ multiply + L2 normalize | Full 100k RND scan + $B(s)$ pass | Hardware, warm-up |
+| Contribution 2 (2A, 2B) | $\hat Q_{\text{total}}$ and $\hat Q^{(d)}$ | Realized discounted $G_{\text{total}}$, $G_{\text{true}}$, $G^{(d)}$ | FB checkpoint, ANFIS checkpoint, $z$, policy |
 
-| Group | Arm | What it shows | Held Fixed | What Changes |
-|---|---|---|---|---|
-| **Primary** | `IF…THEN` table | 36 rules per (task, latent), seed 1000: term center ± σ in physical units, THEN coefficients in physical units, importance $c_k$, support | checkpoint, latent, state set | task, latent |
-| **Primary** | Reward-space views | ALE + ICE of $\hat r_\phi$ per sensor (true reward as reference curve), H-statistic for the 6 sensor pairs, 2-D plots for the two largest-H pairs | same | view, replacing 1D M plots |
-| **Primary** | Rule-activation timeline | top-3 firing rules vs $\hat r_\phi$ and true reward over an episode | same | adds the dynamic view |
+## 3. Definitions
 
-**Latents.** Only two are rolled out: `z_r` (the task's original latent, `meta["z_r"]`) and `z_ft` (finetuned, `meta["z"]`). One table per (task, latent); the two are never pooled.
+- $B(s)$: backward embedding of the frozen FB model. $\tilde x$: normalized sensor input; $D$ sensors; $R$ rules; $\bar w_k$ normalized firing strength.
+- **Exact channel decomposition.** First-order ANFIS is $r_\phi(x)=\sum_{k=1}^R\bar w_k(\tilde x)\big(\sum_{d=1}^D W_{k,d}\tilde x_d+b_k\big)$. It splits identically into per-sensor channels plus bias:
 
-**State sets.** $\mathcal S(\tau,\ell)$: task $\tau$'s rollouts under latent $\ell$, used for that task's table, timelines and figures. $\mathcal S_{\text{pool}}(\ell)$: all four tasks' rollouts under $\ell$, built in Phase 2 but not needed now that cross-task and cross-seed numbers are dropped. $B(s)$ is computed from the frozen FB checkpoint on logged observations.
+$$r^{(d)}(x)=\sum_{k=1}^R\bar w_k(\tilde x)W_{k,d}\tilde x_d,\qquad r^{(\text{bias})}(x)=\sum_{k=1}^R\bar w_k(\tilde x)b_k,\qquad r_\phi(x)=\sum_{d=1}^D r^{(d)}(x)+r^{(\text{bias})}(x)$$
 
-**Importance (in plain words).** $z$ is the sum of the 36 rules' contributions. Take rule $k$'s contribution out, leave the other 35 untouched (no re-weighting, no retraining), and compute $z_{-k}$. $c_k$ is the angle between $z$ and $z_{-k}$ on $\mathcal S(\tau,\ell)$: small means $z$ barely needs the rule, large means $z$ depends on it. Formally $c_k=\angle(z_{\text{full}},z_{-k})$, $z_{-k}$ from $\sum_{j\ne k}u_j$, $u_k=\frac1N\sum_i\bar w_kf_kB_i$. It does not say how much a retrained 35-rule model would lose, and two similar rules each look less important because the other covers for it. It is a number computed from stored values; no policy is run with $z_{-k}$.
+- **Dictionary columns (unnormalized).** Projecting onto frozen $B(s)$ over $N=10{,}000$ RND transitions (seed 42, as in T6.5):
 
-**Table content.**
-- IF: per sensor, term center ± σ in physical units (`x_std`·standardized + `x_mean`). Terms are numbered by center rank within each sensor. Rule strength is $\text{softmax}(\sum_i\log\mu_i/T)$ with $T=\sqrt D=2$, so every IF is soft and relative to the other rules.
-- Quality flags: adjacent-center gap / mean σ (flag below 0.5; the cutoff is a working choice, not derived from data), and "always true" when σ exceeds the sensor range on the state set.
-- THEN: $f_k(x)=\sum_j(W_{kj}/\sigma_j)x_j+(b_k-\sum_jW_{kj}\mu_j/\sigma_j)$.
-- Rows sorted by importance; the top-m with their share of $\sum c_k$ first, the rest in an appendix.
-- Rules are identified by their center-rank tuple, not by the stored index (this keeps a table the same if the term order in a checkpoint changes).
+$$u^{(d)}=\frac1N\sum_{i=1}^N r^{(d)}(x_i)B(s_i),\qquad u^{(\text{bias})}=\frac1N\sum_{i=1}^N r^{(\text{bias})}(x_i)B(s_i),\qquad u_{\text{task}}=\sum_{d=1}^D u^{(d)}+u^{(\text{bias})}$$
 
-## 3. Frozen Protocol
+- **Instant switching (Contribution 1).** $\mathbf{Z}_{\text{dict}}=[u^{(1)},\dots,u^{(D)},u^{(\text{bias})}]$, $\;z_w=\sqrt{d_z}\,\dfrac{\mathbf{Z}_{\text{dict}}\mathbf{w}}{\lVert\mathbf{Z}_{\text{dict}}\mathbf{w}\rVert_2}$.
+- **Free Fuzzy Successor Features / Exact Per-Sensor Q Decomposition (Contribution 2).** With $\bar F(s_t,a_t,z)=\tfrac12(F_1+F_2)$ (twin forward heads):
+
+$$\hat Q_{\text{total}}(s_t,a_t)=\bar F(s_t,a_t,z)^\top u_{\text{task}}=\sum_{d=1}^D\underbrace{\bar F(s_t,a_t,z)^\top u^{(d)}}_{\hat Q^{(d)}(s_t,a_t)}+\hat Q^{(\text{bias})}(s_t,a_t)$$
+
+  This holds identically to floating-point precision ($<10^{-5}$).
+- **Ground-truth discounted targets** ($\gamma=0.98$, $H$ = episode length):
+
+$$G_{\text{total}}(t)=\sum_{m=0}^{H-1-t}\gamma^m r_\phi(s_{t+1+m}),\quad G^{(d)}(t)=\sum_{m=0}^{H-1-t}\gamma^m r^{(d)}(s_{t+1+m}),\quad G_{\text{true}}(t)=\sum_{m=0}^{H-1-t}\gamma^m r_{\text{true}}(s_{t+1+m})$$
+
+## 4. Experiments
+
+### Contribution 1: Dictionary & Instant Switching
+
+**1A. Mid-episode zero-shot behavior suppression (Primary, all 4 Walker tasks).**
+- Tasks and best seeds: `stand` (1060), `walk` (1090), `run` (1010), `flip` (1000).
+- Protocol: 500-step episodes, `env_seeds = 25..34` (10 episodes plus a 5-jitter noise band with $10^{-6}$ relative jitter on $u$). The baseline runs unedited $\mathbf{w}=\mathbf{1}$ for $t\in[0,500]$. The suppressed arm switches at $t=250$ by setting the target channel weights to 0 in $\mathbf{Z}_{\text{dict}}\mathbf{w}$:
+    - `walk`, `run`: suppress `horizontal_velocity` ($w_{\text{vel}}=0$): stop moving forward while staying upright.
+    - `stand`: suppress `torso_height` ($w_{\text{height}}=0$): stop standing tall.
+    - `flip`: suppress `torso_upright` and `angmomentum` ($w_{\text{upright}}=w_{\text{angmom}}=0$): stop flipping.
+- Paper table: 4 rows (`stand`, `walk`, `run`, `flip`) comparing `Full ANFIS` return vs `Suppressed ANFIS` return (50-episode mean and jitter range), plus the target sensor mean before $[200,250)$ vs after $[300,500]$ (and post-switch `torso_height` / `torso_upright` for `walk` and `run`).
+- Figures and videos: 4 task timelines, a 2×2 grid figure, and 4 mid-episode videos ($t=0..250$ full, then $t=250..500$ suppressed).
+
+**1C. Switching latency benchmark (Primary).**
+- Warmed-up CUDA and CPU wall-clock latency (median and p95 ms, speedup) of the full 100k RND scan + $B(s)$ pass vs one $\mathbf{Z}_{\text{dict}}\mathbf{w}$ multiply + L2 normalize. Latency only, not behavior quality.
+
+**1B. Continuous safety-constraint sweep (Optional / Exploratory, NOT a Stage A gate).**
+- Run only if 1A succeeds cleanly. Test $u(\lambda)=u_{\text{task}}-\lambda\,u_{\text{unsafe}}$ with a pure non-negative fuzzy safety basis $\psi_{\text{unsafe}}\in[0,1]$, which avoids first-order consequent leakage onto other sensors. Any result is tagged `(post-hoc / descriptive)`.
+
+### Contribution 2: Free Fuzzy Successor Features
+
+**2A. Free Q & per-sensor Q calibration (Primary, Stage A gate).**
+- 20 held-out episodes (`env_seeds = 25..44`, 1000 steps) per Walker task (`stand, walk, run, flip`).
+- Measure Spearman $\rho$ and Pearson $r$ between $(\hat Q_{\text{total}},G_{\text{total}})$, $(\hat Q_{\text{total}},G_{\text{true}})$, and each $(\hat Q^{(d)},G^{(d)})$.
+
+**2B. Episode Q prediction & sensor-sum Q timeline / predictive monitor (Primary).**
+- Within-episode timeline plots: (top) $\hat Q_{\text{total}}(s_t,a_t)$ vs realized $G_{\text{total}}(t)$ (and $G_{\text{true}}(t)$); (bottom) per-sensor curves $\hat Q^{(d)}(s_t,a_t)$ (`height`, `upright`, `vel`, `angmom`, `bias`) and their exact sum $\sum_d\hat Q^{(d)}+\hat Q^{(\text{bias})}=\hat Q_{\text{total}}$.
+- Evaluated on (i) the 1A mid-episode switch episodes ($t=250$) and (ii) failure/fall trajectories from 2A. Fall threshold locked as `torso_height < 0.5` or `torso_upright < 0.3`; report lead time in steps before the breach.
+
+## 5. Frozen Protocol
 
 | Factor | Value |
 |---|---|
-| Host & GPU | `idlab1` GPU0 for rollouts only; everything else CPU |
-| Domain, Tasks | `walker / clean`; `stand, walk, run, flip`; sensors `torso_height, torso_upright, horizontal_velocity, angmomentum`; terms 3, 2, 3, 2 |
-| Checkpoints | T6.5 `cmaes_anfis` (10 seeds `1000..1090`, `sep-CMA-ES`; **only seed 1000 is analyzed**): `artifacts/T6.5-more-env/dicos-zsrl-t65/runs/cmaes_anfis_walker_clean_ft<seed>/out/<same>/models/<task>_best.pt` (40 present) |
-| FB model | `T4.1.3.1-residual-soft-q/zero-shot-rl-297/660000.pt`, sha256 `9b194f35…c31a8` |
-| Rollout set (needs approval) | `z_r`: 4 tasks × 10 episodes; `z_ft` of seeds `1000, 1030, 1060`: 4 tasks × 3 seeds × 10 episodes; 160 episodes, env seeds `25..34` (selection used `5..24`); inference only; time measured on the smoke episode first |
-| Timestep convention | The policy acts on $o_t$ with action $a_t$. After `env.step`, log $o_{t+1}$, the 4 sensors of $s_{t+1}$, $\bar w_k(s_{t+1})$, $\hat r_\phi(s_{t+1})$, true reward of $s_{t+1}$, $a_t$. $B$ is applied to $o_{t+1}$ and the ANFIS to the sensors of $s_{t+1}$, the pairing used in training |
-| Stored | `artifacts/anfis-semantic-viz/rollouts/*.npz` with a manifest (checkpoint sha256, executed latent and its hash, seeds) |
-| Compute Budget | Zero training; 160 inference episodes; the rest on CPU |
-| Stage A → Stage B Gate | Stage B (`quadruped`, `point_mass_maze`, 4-sensor 36 rules from T6.5) only if you judge the Walker result clear |
+| Host & GPU | `idlab1`, GPU0 (inference only; analysis on CPU) |
+| Repo | `/mnt/train-data-1-hdd/sam/zero-shot-rl`, `main` @ `9c1e098` |
+| Output | `artifacts/anfis-semantic-viz/v2/` (isolated from v1) |
+| Seed rule | 1 best T6.5 `cmaes_anfis` checkpoint per task, chosen by `meta["best_iqm"]` over seeds `1000..1090`; never pooled |
+| Held-out env seeds | 1A, 1B: `25..34`; 2A: `25..44` |
+| Noise band | 5 jitters, $10^{-6}$ relative jitter on $u$ |
+| $\gamma$ | 0.98 |
+| Training / finetuning | None |
+| Stage gate | A passes → run Stage B (see §7) |
 
-**Implementation phases** (each ends in a checkable state; commit per phase; `./scripts/verify.sh` before each commit).
+**Stage A: `walker / clean` (local on `idlab1`)**
 
-| Phase | Deliverable | Proof |
+| Item | Value |
+|---|---|
+| FB checkpoint | `artifacts/runs/fb/walker-T4.1.3.1-zsrl-297/checkpoints/660000.pt`, sha256 `9b194f35…` |
+| RND dataset | `datasets/walker/rnd/dataset.npz` (100k transitions; 10k sampled, seed 42, as in T6.5) |
+| ANFIS path | `artifacts/T6.5-more-env/dicos-zsrl-t65/runs/cmaes_anfis_walker_clean_ft<seed>/out/cmaes_anfis_walker_clean_ft<seed>/models/<task>_best.pt` |
+
+| Task | Seed | `best_iqm` |
 |---|---|---|
-| 0 Preflight | artifact root, checkpoint resolver, FB loader with sha check, RND-free guard | all 40 checkpoints load via `load_anfis` (rule_indices (36,4), consequent (36,1,4)); FB sha matches; the guard test fails when `collect_reference_set`, `FBReplayBuffer` or `dataset_path` is planted |
-| 1 Rollout logger | `RolloutRecord`, logger, smoke episode, then the 160 after approval | the manifest latent equals `meta["z_r"]` / `meta["z"]` exactly; $\sum_k\bar w_k=1$; logged $\hat r_\phi$ equals `model(sensors)` to 1e-5; one step checked by hand against `extract_sensors` with $B$ fed the same step's observation; 16 files holding 160 episodes, no NaN. No comparison with `evaluate_zs` returns (they change with batch size) |
-| 2 State sets, $B$ | $\mathcal S(\tau,\ell)$, $\mathcal S_{\text{pool}}(\ell)$, $B$ cache, $z_{\mathcal S}$ | $\text{weighted\_z}(\sum_ku_k)=\text{weighted\_z}(\text{model}(x),B)$ to 1e-5 (algebra only); a test that fails on a planted observation/sensor misalignment; angle between $z_{\mathcal S}$ and the executed latent printed for 40 × 2 |
-| 3 Table | tables per (task, latent) for seed 1000 (8 tables; the other 72 built earlier are not used), importance, support, checks | max $|\sum_k\bar w_kf_k^{\text{table}}-\hat r_\phi|<10^{-5}$ on all; unit conversion verified by hand on one rule; permuting term order in one checkpoint leaves the table unchanged; `stand` `z_ft` seed 1000 read by you |
-| 4 Reward-space views | ALE, ICE, H-stat, 2-D | synthetic: ALE of $x_1+x_2^2$ recovers both parts; H of $x_1x_2$ large and of $x_1+x_2$ near 0; mean ICE equals partial dependence; `stand` seed 1000 figures for your eye |
-| 5 Timelines | rule-activation timelines | strengths equal $\bar w_k$ recomputed from logged sensors; one figure per (task, latent) |
-| 6 Report | `report.md`, figures, index/log rows | `./scripts/docs.sh build` passes; `./scripts/verify.sh` green; one script regenerates every number identically |
+| `stand` | 1060 | 842.51 |
+| `walk` | 1090 | 726.21 |
+| `run` | 1010 | 259.13 |
+| `flip` | 1000 | 503.57 |
 
-## 4. Decision Criteria
+**Stage B: `point_mass_maze / clean` (gated on Stage A; optional; first sync `point_mass_maze/rnd/dataset.npz` from DiCOS to `idlab1`)**
 
-All numbers are descriptive. There is no significance test and no pre-registered separation cutoff; you judge by eye.
+| Item | Value |
+|---|---|
+| FB checkpoint | `artifacts/runs/fb/point_mass_maze-T6.5-zsrl-159/checkpoints/840000.pt`, sha256 `e008cbd9…` |
 
-- **Table is readable and reasonable (per task and latent):** the table reproduces the model (max error below $10^{-5}$); the top-m rules cover most of $\sum c_k$; and the sign of the table's average slope of $\hat r_\phi$ on the sensors the true reward depends on agrees with the reward code. The sensors and expected directions are written down from the reward code in Phase 3, before any figure is seen. Disagreements are reported per sensor, not hidden.
-- **Terms are usable:** per sensor, the term-quality flags are reported. A rule built on a flagged term is marked in the table instead of being read as a clean "low" or "high".
-- **Tasks look different:** you compare the four tasks' seed-1000 tables and figures by eye: do the top rules, term positions and THEN slopes differ between tasks in ways that match what each task rewards? No cutoff and no cross-seed number. A finding for one seed is not shown to hold for the other nine.
-- This plan does not test whether the rules cause performance. That was done in earlier experiments and is out of scope.
-- Stage B runs only if you judge the Walker result clear.
+| Task | Seed | `best_iqm` |
+|---|---|---|
+| `reach_top_left` | 1020 | 948.77 |
+| `reach_top_right` | 1000 | 787.94 |
+| `reach_bottom_right` | 1070 | 654.89 |
 
-**Needs your approval:** the rollout set (160 episodes: `z_r` 4 × 10; `z_ft` seeds `1000, 1030, 1060` 4 × 3 × 10; env seeds `25..34`).
+`reach_bottom_left` (`best_iqm = 21.20`) is excluded.
 
-**Not doing:** training or finetuning, return comparison, ablation or switch-back, significance tests, warm-start rebuilds, $\Delta r_\phi$, visible fraction, new tasks in Stage A, any RND sampling.
+## 6. Planned Outputs
+
+All paths are under `artifacts/anfis-semantic-viz/v2/`.
+
+| Path | Schema / content |
+|---|---|
+| `manifest.json` | git SHA, FB sha256, ANFIS paths and sha256, env seeds, exact command |
+| `1a/suppression_table.csv`, `1a/suppression_table.md` | `task, seed, suppressed_channels, full_return_mean, full_return_min, full_return_max, suppressed_return_mean, suppressed_return_min, suppressed_return_max, target_sensor, target_before_200_250, target_after_300_500, height_after_300_500, upright_after_300_500` |
+| `1a/figures/1a_suppression_<task>.png` (4 files), `1a/figures/1a_suppression_grid.png` | per-task timeline; 2×2 grid |
+| `1a/videos/1a_<task>_mid_episode.mp4` (4 files) | full → suppressed at $t=250$ |
+| `1c/latency.csv`, `1c/latency.md` | `device, method, n_repeats, median_ms, p95_ms, speedup_x` |
+| `2a/calibration.csv` | `task, seed, channel, target, spearman_rho, pearson_r, n_steps` |
+| `2a/figures/2a_scatter_<task>.png` (4 files), `2a/figures/2a_scatter_summary.png` | scatter with $\rho$, $r$ |
+| `2b/lead_time.csv` | `task, env_seed, event_type, breach_step, predicted_drop_step, lead_time_steps, max_decomp_err` |
+| `2b/figures/2b_q_decomp_<task>.png` (4 files), `2b/figures/2b_early_warning.png` | total vs sensor-sum Q timelines; early warning |
+
+Selected paper figures are mirrored to `docs/anfis-semantic-viz/figures/` when the v2 report is written. 1B outputs (optional) go under `1b/` only if run. Every figure gets a reproducible command recorded in `manifest.json`.
+
+## 7. Decision Criteria
+
+**Stage A passes if all three hold:**
+
+1. **2A:** Spearman $\rho\ge0.60$ on $\hat Q_{\text{total}}$ vs $G_{\text{total}}$ and on each task's primary sensor channel.
+2. **1A:** clear return and target-sensor suppression after $t=250$ across the 4 tasks (with `walk` and `run` preserving upright posture while slowing down).
+3. **2B:** the exact sensor-sum Q decomposition holds with max absolute error $<10^{-5}$ across all logged steps.
+
+1B is optional and does not gate Stage B.
+
+**Pass:** optionally sync `point_mass_maze/rnd/dataset.npz` and run Stage B.
+**Fail:** report which criterion failed with its numbers; do not run Stage B and do not tune thresholds after seeing results. Any added analysis is tagged `(post-hoc / descriptive)`.
+
+Caveats fixed in advance: results come from one seed per task, so they do not show the effect holds for other ANFIS seeds. 1C measures latency only, not behavior quality.
