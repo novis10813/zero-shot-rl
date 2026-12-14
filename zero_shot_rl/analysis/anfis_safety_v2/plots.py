@@ -138,3 +138,39 @@ def plot_early_warning(lead: pd.DataFrame, aligned: Dict[str, List[np.ndarray]],
     fig.tight_layout()
     fig.savefig(path, dpi=130)
     plt.close(fig)
+
+
+O1_COLORS = {"full": "tab:blue", "channel_zero": "tab:green", "rule_zero": "tab:red", "rule_neg": "tab:purple"}
+
+
+def _o1_timeline(ax, arms: Dict[str, np.ndarray], name: str) -> None:
+    i = SENSORS.index(name)
+    for arm, sensors in arms.items():
+        _band(ax, np.arange(sensors.shape[1]), sensors[:, :, i], O1_COLORS[arm], arm)
+    ax.axvline(SWITCH_STEP, color="k", ls="--", lw=1)
+    ax.set_title(name)
+    ax.set_xlabel("step")
+
+
+def plot_o1_grid(results: Dict[str, Dict[str, np.ndarray]], primary: Dict[str, str], path: Path) -> None:
+    """2x2 grid of the primary sensor per task; ``results[task][arm]`` is sensors [n, T, D]."""
+    fig, axes = plt.subplots(2, 2, figsize=(11, 7))
+    for ax, (task, arms) in zip(axes.ravel(), results.items()):
+        _o1_timeline(ax, arms, primary[task])
+        ax.set_title(f"{task}: {primary[task]}")
+    axes[0, 0].legend(fontsize=7)
+    fig.suptitle(f"O1 rule switching at t = {SWITCH_STEP} (mean ± std over 10 env seeds)")
+    fig.tight_layout()
+    fig.savefig(path, dpi=130)
+    plt.close(fig)
+
+
+def plot_o1_task(task: str, arms: Dict[str, np.ndarray], path: Path) -> None:
+    fig, axes = plt.subplots(2, 2, figsize=(11, 7))
+    for ax, name in zip(axes.ravel(), SENSORS):
+        _o1_timeline(ax, arms, name)
+    axes[0, 0].legend(fontsize=7)
+    fig.suptitle(f"{task}: O1 rule switching at t = {SWITCH_STEP} (mean ± std over 10 env seeds)")
+    fig.tight_layout()
+    fig.savefig(path, dpi=130)
+    plt.close(fig)

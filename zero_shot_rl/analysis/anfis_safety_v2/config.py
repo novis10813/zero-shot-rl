@@ -30,3 +30,13 @@ REFERENCE_SEED = 42
 BEFORE_WINDOW = (200, 250)
 AFTER_WINDOW = (300, 500)
 FULL_SCAN_TRANSITIONS = 100_000
+
+# O1 rule switching (docs/anfis-semantic-viz/o1-rule-switching-plan.md §2-3). Thresholds act on the primary sensor, in physical units.
+O1_THRESHOLDS = {"stand": 0.8, "walk": 0.5, "run": 0.5, "flip": 5.0}
+O1_ALPHAS = {"rule_zero": 0.0, "rule_neg": -1.0}
+O1_ACTIVE_MIN = 1e-3
+O1_ARMS = ("full", "channel_zero", *O1_ALPHAS)
+LATENCY_GATE_MS = 0.05
+UPRIGHT_HEIGHT_MIN = 0.85
+UPRIGHT_UPRIGHT_MIN = 0.50
+FALL_HEIGHT_MAX = 0.5

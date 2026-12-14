@@ -101,3 +101,54 @@ def discounted_returns(rewards: np.ndarray, gamma: float = 0.98) -> np.ndarray:
         running = rewards[..., t] + gamma * running
         out[..., t] = running
     return out
+
+
+def rule_rewards(model: ANFIS, sensors: torch.Tensor) -> torch.Tensor:
+    """Per-rule rewards ``r_rules [N, K]``: r^(k)(x) = wbar_k(x~) (sum_d W[k, d] x~_d + b_k).
+
+    ``r_rules.sum(-1) == model(sensors).squeeze(-1)``.
+    """
+    if not isinstance(model.consequent, FirstOrderConsequent) or model.out_dim != 1:
+        raise ValueError("rule decomposition needs a first-order consequent with out_dim == 1")
+    if model.output_activation != "identity":
+        raise ValueError(f"output_activation must be identity, got {model.output_activation!r}")
+    with torch.no_grad():
+        x_norm = model.normalize(sensors)
+        w_bar = model.firing_weights(sensors)
+        weight = model.consequent.weight[:, 0, :]
+        bias = model.consequent.bias[:, 0]
+        return w_bar * (x_norm @ weight.T + bias)
+
+
+def rule_dictionary(
+    model: ANFIS, sensors: torch.Tensor, backward_repr: torch.Tensor
+) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
+    """Rule dictionary ``u_rules [K, d_z]``, ``u_task [d_z]``, firing centers ``x_bar [K, D]`` and ``w_sum [K]``.
+
+    u^(k) = mean_n r^(k)(x_n) B(s_n), ``u_task = sum_k u^(k)``, ``w_sum[k] = sum_n wbar_k(x~_n)`` and
+    ``x_bar[k] = sum_n wbar_k(x~_n) x_n / (w_sum[k] + 1e-8)`` in physical (raw sensor) units.
+    """
+    n = sensors.shape[0]
+    if backward_repr.shape[0] != n:
+        raise ValueError(f"{n} sensor rows but {backward_repr.shape[0]} backward embeddings")
+    r_rules = rule_rewards(model, sensors)
+    with torch.no_grad():
+        w_bar = model.firing_weights(sensors)
+    u_rules = (r_rules.T @ backward_repr) / n
+    w_sum = w_bar.sum(0)
+    x_bar = (w_bar.T @ sensors) / (w_sum.unsqueeze(-1) + 1e-8)
+    return u_rules, u_rules.sum(0), x_bar, w_sum
+
+
+def select_rules_by_threshold(
+    x_bar: torch.Tensor, w_sum: torch.Tensor, sensor_idx: int, threshold: float, active_min: float = 1e-3
+) -> torch.Tensor:
+    """Bool mask [K] of active rules (``w_sum > active_min``) whose firing center on ``sensor_idx`` exceeds ``threshold``."""
+    return (w_sum > active_min) & (x_bar[:, sensor_idx] > threshold)
+
+
+def switch_rule_latent(u_rules: torch.Tensor, selected_mask: torch.Tensor, alpha: float) -> Tuple[torch.Tensor, torch.Tensor]:
+    """``u_new = m @ u_rules`` with ``m_k = alpha`` on selected rules and 1 elsewhere, and its normalized latent."""
+    m = torch.where(selected_mask, float(alpha), 1.0).to(u_rules.dtype)
+    u_new = m @ u_rules
+    return u_new, normalize_latent(u_new)

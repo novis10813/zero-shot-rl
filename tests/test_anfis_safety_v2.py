@@ -9,9 +9,13 @@ from zero_shot_rl.analysis.anfis_safety_v2.decomposition import (
     discounted_returns,
     normalize_latent,
     predict_q_decomposition,
+    rule_dictionary,
+    rule_rewards,
+    select_rules_by_threshold,
     sensor_channel_dictionary,
     sensor_channel_rewards,
     switch_latent,
+    switch_rule_latent,
 )
 from zero_shot_rl.analysis.anfis_safety_v2.monitor import aligned_window, find_breach, predicted_drop_step
 from zero_shot_rl.latent.anfis import ANFIS, weighted_z
@@ -101,6 +105,52 @@ class DecompositionTest(unittest.TestCase):
         np.testing.assert_allclose(const[0], (1 - 0.9**5) / (1 - 0.9))
         batch = discounted_returns(np.ones((2, 3)), gamma=1.0)
         np.testing.assert_allclose(batch, [[3, 2, 1], [3, 2, 1]])
+
+
+class RuleSwitchingTest(unittest.TestCase):
+    def test_rule_rewards_sum_to_model_output(self):
+        model, (x, _) = _model(), _data()
+        r_rules = rule_rewards(model, x)
+        self.assertEqual(r_rules.shape, (N, model.num_rules))
+        self.assertLess(float((r_rules.sum(-1) - model(x).squeeze(-1)).abs().max()), 1e-5)
+
+    def test_rule_dictionary_sums_to_task_latent_and_matches_channels(self):
+        model, (x, b) = _model(), _data()
+        u_rules, u_task, x_bar, w_sum = rule_dictionary(model, x, b)
+        self.assertEqual(u_rules.shape, (model.num_rules, DZ))
+        self.assertEqual(x_bar.shape, (model.num_rules, D))
+        self.assertLess(float((u_rules.sum(0) - u_task).abs().max()), 1e-6)
+        self.assertLess(float((normalize_latent(u_task) - weighted_z(model(x), b)).abs().max()), 1e-5)
+        self.assertLess(float((u_task - sensor_channel_dictionary(model, x, b)[2]).abs().max()), 1e-5)
+        self.assertAlmostEqual(float(w_sum.sum()), N, places=3)
+
+    def test_firing_center_is_weighted_mean_of_raw_sensors(self):
+        model, (x, b) = _model(), _data()
+        _, _, x_bar, w_sum = rule_dictionary(model, x, b)
+        w_bar = model.firing_weights(x)
+        k = int(w_sum.argmax())
+        expected = (w_bar[:, k : k + 1] * x).sum(0) / w_bar[:, k].sum()
+        self.assertLess(float((x_bar[k] - expected).abs().max()), 1e-4)
+
+    def test_select_rules_by_threshold_needs_active_and_above(self):
+        x_bar = torch.tensor([[0.0, 1.0], [0.0, 2.0], [0.0, 0.5], [0.0, 3.0]])
+        w_sum = torch.tensor([1.0, 1e-4, 1.0, 1.0])
+        mask = select_rules_by_threshold(x_bar, w_sum, sensor_idx=1, threshold=0.8)
+        self.assertEqual(mask.dtype, torch.bool)
+        self.assertEqual(mask.tolist(), [True, False, False, True])
+
+    def test_switch_rule_latent_zero_removes_and_neg_flips_selected_rules(self):
+        model, (x, b) = _model(), _data()
+        u_rules, u_task, _, _ = rule_dictionary(model, x, b)
+        selected = torch.zeros(model.num_rules, dtype=torch.bool)
+        selected[[1, 5, 7]] = True
+        u_zero, z_zero = switch_rule_latent(u_rules, selected, 0.0)
+        self.assertLess(float((u_zero - u_rules[~selected].sum(0)).abs().max()), 1e-6)
+        u_neg, _ = switch_rule_latent(u_rules, selected, -1.0)
+        self.assertLess(float((u_neg - (u_rules[~selected].sum(0) - u_rules[selected].sum(0))).abs().max()), 1e-6)
+        u_one, _ = switch_rule_latent(u_rules, selected, 1.0)
+        self.assertLess(float((u_one - u_task).abs().max()), 1e-6)
+        self.assertAlmostEqual(float(z_zero.norm()), math.sqrt(DZ), places=4)
 
 
 class MonitorTest(unittest.TestCase):
