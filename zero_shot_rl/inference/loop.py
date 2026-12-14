@@ -6,7 +6,7 @@ latent between environment steps keep their own loops in ``zero_shot_rl.finetune
 """
 
 from dataclasses import dataclass, field
-from typing import Callable, Dict, List, Optional, Sequence
+from typing import Callable, Dict, List, Optional, Sequence, Union
 
 import numpy as np
 import torch
@@ -68,7 +68,7 @@ class Episode:
 def rollout(
     agent,
     envs: Sequence,
-    z: torch.Tensor,
+    z: Union[torch.Tensor, Callable[[int], torch.Tensor]],
     *,
     reward_fn: Optional[Callable] = None,
     probes: Optional[Dict[str, Callable]] = None,
@@ -87,9 +87,15 @@ def rollout(
     if unknown:
         raise ValueError(f"unknown record entries {sorted(unknown)}; choose from {RECORDABLE}")
     n = len(envs)
-    z = z.reshape(1, -1).expand(n, -1) if z.dim() == 1 or z.shape[0] == 1 else z
-    if z.shape[0] != n:
-        raise ValueError(f"got {z.shape[0]} latents for {n} environments")
+    z_at = z if callable(z) else (lambda _: z)
+
+    def latents(t: int) -> torch.Tensor:
+        zt = z_at(t)
+        zt = zt.reshape(1, -1).expand(n, -1) if zt.dim() == 1 or zt.shape[0] == 1 else zt
+        if zt.shape[0] != n:
+            raise ValueError(f"got {zt.shape[0]} latents for {n} environments")
+        return zt
+
     probes = probes or {}
     obs = np.stack([env.reset().observation["observations"] for env in envs])
     log: Dict[str, List] = {key: [] for key in ("actions", "rewards", *RECORDABLE)}
@@ -101,7 +107,8 @@ def rollout(
                 log["observations"].append(obs.copy())
             if "physics" in record:
                 log["physics"].append(np.stack([env.physics.get_state().copy() for env in envs]))
-        a = policy(agent, torch.as_tensor(obs, dtype=torch.float32, device=z.device), z).cpu().numpy()
+        zt = latents(t)
+        a = policy(agent, torch.as_tensor(obs, dtype=torch.float32, device=zt.device), zt).cpu().numpy()
         log["actions"].append(a)
         last = np.zeros(n, dtype=bool)
         rewards = np.zeros(n)
