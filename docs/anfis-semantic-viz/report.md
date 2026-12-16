@@ -15,7 +15,7 @@
 **Verdict.** Switching works, and the two levers complement each other. The free Q is exact but not accurate enough, so Stage B (`point_mass_maze`) stays on hold.
 
 - **RQ1, instant switching: conditional yes.** Rule-level zeroing (`rule_zero`) fixes the two tasks where channel zeroing failed (`flip`, `stand`) and strengthens `walk`. Channel zeroing (`channel_zero`) still wins on `run`. Flipping the sign of the rules (`rule_neg`) makes the robot fall on 3 of 4 tasks. The pre-registered O1 flag `direction_confirmed` is false, because `run` under `rule_zero` ends at height 0.78 m, below the 0.85 m gate.
-- **RQ2, free Q: no on calibration, yes on exactness.** The per-sensor Q sums to the total Q with error 8.53e-14, far below the 1e-5 gate. The calibration gate 2A fails, since only `run` reaches Spearman ρ ≥ 0.60 on the total Q.
+- **RQ2, free Q: no on calibration, yes on exactness.** The per-sensor Q sums to the total Q with error 8.53e-14, far below the 1e-5 gate. The calibration gate 2A fails, since only `run` reaches Spearman $\rho \ge 0.60$ on the total Q.
 
 | Arm | Granularity | CUDA latency | stand (height) | walk (velocity m/s) | run (velocity m/s) | flip (angular momentum) | Safety and posture | Bottom line |
 |---|---|---|---|---|---|---|---|---|
@@ -40,7 +40,7 @@ Each cell shows the target sensor before the switch (steps 200 to 250) and after
 - `rule_neg` (sign inversion) is the safety boundary. It crouches stably on `stand` but the robot falls on `walk` (height 0.30 m), `run` (0.46 m), and `flip` (0.26 m). Binary disabling is safe, sign inversion is not.
 - Both levers are one matrix-vector product. The v2 channel switch takes 0.0249 ms on CUDA and the O1 rule switch takes 0.0256 ms, so both run in under 0.03 ms. The v2 channel switch is about 145× faster than rescanning 100k RND transitions (3.624 ms). The O1 gate of 0.05 ms passed. `[pre-registered]`
 
-**Why / catch.** Rule masking breaks the coupling between a rule's firing weight and several sensors, which is what leaves residual behavior on `flip` and `stand` under channel zeroing. `run` goes the other way. The `horizontal_velocity` term t1 (μ = −0.17, σ = 1.38) covers 81.1% of states, so the linear velocity slope sits inside many broad rules whose mean velocity is below 0.5. The rule mask misses those rules, and zeroing the whole channel is the only handle that removes the slope. This mechanism is read from the membership-function audit and is not an ablation. `(post-hoc / descriptive)`
+**Why / catch.** Rule masking breaks the coupling between a rule's firing weight and several sensors, which is what leaves residual behavior on `flip` and `stand` under channel zeroing. `run` goes the other way. The `horizontal_velocity` term t1 ($\mu = -0.17$, $\sigma = 1.38$) covers 81.1% of states, so the linear velocity slope sits inside many broad rules whose mean velocity is below 0.5. The rule mask misses those rules, and zeroing the whole channel is the only handle that removes the slope. This mechanism is read from the membership-function audit and is not an ablation. `(post-hoc / descriptive)`
 
 ![O1 comparison grid: target sensor over 500 steps for all four arms](figures/v2-o1/o1_comparison_grid.png)
 
@@ -48,19 +48,19 @@ Each cell shows the target sensor before the switch (steps 200 to 250) and after
 
 ### RQ2: Free Q and per-sensor Q (v2 2A and 2B)
 
-**Idea.** The FB forward head gives the total Q as F(s, a, z)ᵀ u. Because u is a sum of per-sensor columns, the same product also gives one Q per sensor, with no extra training. `[pre-registered]`
+**Idea.** The FB forward head gives the total Q as $F(s, a, z)^\top u$. Because $u$ is a sum of per-sensor columns, the same product also gives one Q per sensor, with no extra training. `[pre-registered]`
 
 **What happened.**
 
 - 2B, exact decomposition: the per-sensor Q plus the bias Q equals the total Q to 8.53e-14 over all logged steps. The gate was below 1e-5, so it passes.
-- 2A, calibration: Spearman ρ between the predicted total Q and the realized discounted return is 0.622 on `run`, 0.543 on `flip`, 0.433 on `walk`, and 0.297 on `stand`. Only `run` clears ρ ≥ 0.60, and even `run` fails on its primary sensor channel (ρ = 0.556). The 2A gate fails.
+- 2A, calibration: Spearman $\rho$ between the predicted total Q and the realized discounted return is 0.622 on `run`, 0.543 on `flip`, 0.433 on `walk`, and 0.297 on `stand`. Only `run` clears $\rho \ge 0.60$, and even `run` fails on its primary sensor channel ($\rho = 0.556$). The 2A gate fails.
 - 2B, early warning: of 31 fall events across the 4 tasks, only 6 show a predicted Q drop before the breach. That is too thin to claim a monitor.
 
-**Why / catch.** The decomposition is algebra, so it is exact. The calibration is limited by how well the learned critic tracks returns, and `flip` is the clearest case. Its primary channel (`angmomentum`) has ρ = −0.103, so that channel is not a usable handle for the task. A check that drops the last steps of each episode (keeping steps 0 to 750) did not rescue `stand` (ρ 0.297 → 0.261) or `walk` (0.433 → 0.473). That points to critic noise on steady plateaus more than to episode-end truncation. `(post-hoc / descriptive)` This check was run ad hoc and is not saved in the calibration CSV.
+**Why / catch.** The decomposition is algebra, so it is exact. The calibration is limited by how well the learned critic tracks returns, and `flip` is the clearest case. Its primary channel (`angmomentum`) has $\rho = -0.103$, so that channel is not a usable handle for the task. A check that drops the last steps of each episode (keeping steps 0 to 750) did not rescue `stand` ($\rho$ 0.297 → 0.261) or `walk` (0.433 → 0.473). That points to critic noise on steady plateaus more than to episode-end truncation. `(post-hoc / descriptive)` This check was run ad hoc and is not saved in the calibration CSV.
 
 ![2A scatter summary: predicted Q vs realized return for each task](figures/v2/2a_scatter_summary.png)
 
-*Each panel is one task. The x-axis is the realized discounted return G_total and the y-axis is the predicted total Q. Each dot is one step from the 20 held-out episodes (20,000 steps per task). The panel title gives Spearman ρ and Pearson r.*
+*Each panel is one task. The x-axis is the realized discounted return $G_\text{total}$ and the y-axis is the predicted total Q. Each dot is one step from the 20 held-out episodes (20,000 steps per task). The panel title gives Spearman $\rho$ and Pearson $r$.*
 
 ![2B early warning: lead time of predicted Q drops before falls](figures/v2/2b_early_warning.png)
 
@@ -98,17 +98,17 @@ Each cell shows the target sensor before the switch (steps 200 to 250) and after
 | Seeds and best_iqm | stand 1060 (842.51), walk 1090 (726.21), run 1010 (259.13), flip 1000 (503.57) |
 | Episodes | 1A and O1: 10 env seeds (25 to 34), 500 steps, switch at step 250. 2A: 20 env seeds (25 to 44), 1000 steps |
 | Jitter protocol | 5 draws, relative jitter 1e-6 on u, seed base 1000. Ranges are min to max of the jitter-draw means |
-| Discount | γ = 0.98 |
+| Discount | $\gamma = 0.98$ |
 | Training or finetuning | None |
 
 ### Definitions
 
-- **Channel decomposition (v2).** The first-order ANFIS reward is r(x) = Σ_k w̄_k (Σ_d W_kd x_d + b_k). It splits into per-sensor channels r_d(x) = Σ_k w̄_k W_kd x_d plus a bias channel. Each channel projects onto the frozen backward embedding B(s) over the 10k reference transitions to give a column u_d. The dictionary is Z_dict = [u_1, …, u_D, u_bias].
-- **Switching (v2).** z_w = √d_z · Z_dict w / ‖Z_dict w‖₂, with the target channel weights in w set to 0 at step 250. 1A suppresses torso_height for `stand`, horizontal_velocity for `walk` and `run`, and torso_upright plus angmomentum for `flip`.
-- **Rule decomposition (O1).** r(x) = Σ_{k=0}^{35} r_k(x) with r_k(x) = w̄_k (Σ_d W_kd x_d + b_k). The rule dictionary Z_rule has one column u_k per rule. The reconstruction error is below 1e-6 on the reference set.
-- **Physical firing center.** x̄_k = Σ_n w̄_k(x_n) x_n / Σ_n w̄_k(x_n), computed for each active rule (Σ_n w̄_k > 1e-3). Rules are selected by the firing center, never by term index, because CMA-ES left collapsed and non-monotonic terms.
-- **Rule mask.** m_k = α for every selected rule and 1 otherwise. rule_zero uses α = 0 and rule_neg uses α = −1. The latent is z = √d_z · Z_rule m / ‖Z_rule m‖₂.
-- **Free Q (2A and 2B).** Q_total(s, a) = F̄(s, a, z)ᵀ u_task, with F̄ the mean of the twin forward heads. It splits as Σ_d F̄ᵀ u_d plus a bias term. Targets are discounted returns G_total, G_true, and G_d.
+- **Channel decomposition (v2).** The first-order ANFIS reward is $r(x) = \sum_k \bar{w}_k \left(\sum_d W_{kd} x_d + b_k\right)$. It splits into per-sensor channels $r_d(x) = \sum_k \bar{w}_k W_{kd} x_d$ plus a bias channel. Each channel projects onto the frozen backward embedding $B(s)$ over the 10k reference transitions to give a column $u_d$. The dictionary is $Z_\text{dict} = [u_1, \ldots, u_D, u_\text{bias}]$.
+- **Switching (v2).** $z_w = \sqrt{d_z}\, Z_\text{dict} w / \lVert Z_\text{dict} w \rVert_2$, with the target channel weights in $w$ set to 0 at step 250. 1A suppresses torso_height for `stand`, horizontal_velocity for `walk` and `run`, and torso_upright plus angmomentum for `flip`.
+- **Rule decomposition (O1).** $r(x) = \sum_{k=0}^{35} r_k(x)$ with $r_k(x) = \bar{w}_k \left(\sum_d W_{kd} x_d + b_k\right)$. The rule dictionary $Z_\text{rule}$ has one column $u_k$ per rule. The reconstruction error is below 1e-6 on the reference set.
+- **Physical firing center.** $\bar{x}_k = \sum_n \bar{w}_k(x_n)\, x_n / \sum_n \bar{w}_k(x_n)$, computed for each active rule ($\sum_n \bar{w}_k > 10^{-3}$). Rules are selected by the firing center, never by term index, because CMA-ES left collapsed and non-monotonic terms.
+- **Rule mask.** $m_k = \alpha$ for every selected rule and 1 otherwise. rule_zero uses $\alpha = 0$ and rule_neg uses $\alpha = -1$. The latent is $z = \sqrt{d_z}\, Z_\text{rule} m / \lVert Z_\text{rule} m \rVert_2$.
+- **Free Q (2A and 2B).** $Q_\text{total}(s, a) = \bar{F}(s, a, z)^\top u_\text{task}$, with $\bar{F}$ the mean of the twin forward heads. It splits as $\sum_d \bar{F}^\top u_d$ plus a bias term. Targets are discounted returns $G_\text{total}$, $G_\text{true}$, and $G_d$.
 
 ### Frozen O1 predicates
 
@@ -125,12 +125,12 @@ These were computed on the reference set before any rollout and were not tuned a
 
 | Experiment | Gate |
 |---|---|
-| v2 2A | Spearman ρ ≥ 0.60 on total Q vs G_total and on each task's primary sensor channel |
+| v2 2A | Spearman $\rho \ge 0.60$ on total Q vs $G_\text{total}$ and on each task's primary sensor channel |
 | v2 1A | Clear return and target-sensor suppression after step 250, with `walk` and `run` staying upright. "Clear" is not frozen numerically |
 | v2 2B | Max absolute decomposition error below 1e-5 over all logged steps |
 | v2 Stage B | Runs only if all three Stage A gates pass. No threshold tuning after seeing results |
 | O1 direction | rule_zero strictly beats channel_zero on target reduction for `walk` and `flip`, while `walk` and `run` keep height ≥ 0.85 m and upright ≥ 0.50 |
-| O1 safety | Report whether α = −1 brakes or falls (height below 0.5 m). α is not tuned post hoc |
+| O1 safety | Report whether $\alpha = -1$ brakes or falls (height below 0.5 m). $\alpha$ is not tuned post hoc |
 | O1 latency | Rule matvec and normalize below 0.05 ms |
 
 Fall threshold for 2B: torso_height below 0.5 or torso_upright below 0.3.
@@ -169,9 +169,9 @@ Return changes of channel_zero relative to full (v2 1A): stand −7.8%, walk −
 | Experiment | Device | Method | Repeats | Median (ms) | p95 (ms) | Speedup or gate |
 |---|---|---|---|---|---|---|
 | v2 1C | CUDA | Full RND scan plus B(s) | 50 | 3.624 | 3.648 | 1× |
-| v2 1C | CUDA | Z_dict w plus normalize | 1000 | 0.0249 | 0.0261 | 145.8× |
+| v2 1C | CUDA | $Z_\text{dict} w$ plus normalize | 1000 | 0.0249 | 0.0261 | 145.8× |
 | v2 1C | CPU | Full RND scan plus B(s) | 5 | 78.46 | 82.50 | 1× |
-| v2 1C | CPU | Z_dict w plus normalize | 1000 | 0.00864 | 0.00932 | 9,081× |
+| v2 1C | CPU | $Z_\text{dict} w$ plus normalize | 1000 | 0.00864 | 0.00932 | 9,081× |
 | O1 | CUDA | `u_rules_matvec_normalize` | 1000 | 0.0256 | 0.0322 | under 0.05 ms, yes |
 | O1 | CPU | `u_rules_matvec_normalize` | 1000 | 0.0093 | 0.0097 | under 0.05 ms, yes |
 
@@ -181,7 +181,7 @@ This is latency only. The CPU baseline has just 5 repeats. O1 rule reconstructio
 
 20 held-out episodes (env seeds 25 to 44), 20,000 steps per task. Primary channel is the suppressed target sensor of 1A (`angmomentum` for `flip`). `[pre-registered]`
 
-| Task | ρ total vs G_total | r | ρ total vs G_true | Primary channel | ρ primary | Gate |
+| Task | $\rho$ total vs $G_\text{total}$ | $r$ | $\rho$ total vs $G_\text{true}$ | Primary channel | $\rho$ primary | Gate |
 |---|---|---|---|---|---|---|
 | stand | 0.297 | 0.504 | 0.314 | `torso_height` | 0.165 | fail |
 | walk | 0.433 | 0.517 | 0.383 | `horizontal_velocity` | 0.426 | fail |
@@ -207,7 +207,7 @@ Most fall events breach within roughly the first 20 to 75 steps and have no pred
 
 10 episodes (env seeds 25 to 34) times 5 jitter draws. Target mean before is steps 200 to 250 and after is steps 300 to 500. `[pre-registered]`
 
-| Task | Suppressed channel(s) | Full return (range) | Suppressed return (range) | Δ return | Target before → after | Height / upright after |
+| Task | Suppressed channel(s) | Full return (range) | Suppressed return (range) | $\Delta$ return | Target before → after | Height / upright after |
 |---|---|---|---|---|---|---|
 | stand | `torso_height` | 379.2 (357.3 to 392.6) | 349.6 (323.2 to 372.0) | −7.8% | height 1.051 → 0.918 | 0.918 / 0.301 |
 | walk | `horizontal_velocity` | 327.6 (314.2 to 336.7) | 287.2 (257.9 to 304.4) | −12.3% | velocity 1.501 → 0.701 | 1.079 / 0.696 |
@@ -220,7 +220,7 @@ The walk upright of 0.696 is just under 0.70.
 
 | Experiment | Check | Result | Verdict |
 |---|---|---|---|
-| v2 2A | ρ ≥ 0.60 on total and primary channel | only run total passes (0.622), no primary channel passes | **fail** |
+| v2 2A | $\rho \ge 0.60$ on total and primary channel | only run total passes (0.622), no primary channel passes | **fail** |
 | v2 1A | clear return and target suppression, walk and run upright | walk and run yes, stand partial, flip weak | pass (descriptive) |
 | v2 2B | decomposition error below 1e-5 | 8.53e-14 | **pass** |
 | v2 1C | latency only | 145.8× CUDA, 9,081× CPU | descriptive |
@@ -233,24 +233,24 @@ The walk upright of 0.696 is just under 0.70.
 | O1 | latency below 0.05 ms | 0.0256 ms CUDA, 0.0093 ms CPU | pass |
 | O1 | rule_neg safety | no fall on stand, fell on walk (0.30 m), run (0.46 m), flip (0.26 m) | unsafe |
 
-Engineering takeaway: channel-level and rule-level dictionaries are complementary levers, both under 0.03 ms with zero retraining. Rule masking breaks non-linear antecedent coupling (walk, flip, stand). Channel masking removes linear slopes spread across broad rules (run). Binary disable (α = 0) is safe. Sign inversion (α = −1) causes locomotion falls. The mechanism wording is `(post-hoc / descriptive)`.
+Engineering takeaway: channel-level and rule-level dictionaries are complementary levers, both under 0.03 ms with zero retraining. Rule masking breaks non-linear antecedent coupling (walk, flip, stand). Channel masking removes linear slopes spread across broad rules (run). Binary disable ($\alpha = 0$) is safe. Sign inversion ($\alpha = -1$) causes locomotion falls. The mechanism wording is `(post-hoc / descriptive)`.
 
 ## Appendix C: Membership function audit and per-task figures
 
 ### mf_audit.csv key findings
 
-Source: `mf_audit.csv` (z-scored means μ, widths σ, dominance fraction dom_frac, term-order monotonicity per sensor). The full 38-row table is in the CSV. These rows drive the verdict. `[pre-registered]`
+Source: `mf_audit.csv` (z-scored means $\mu$, widths $\sigma$, dominance fraction dom_frac, term-order monotonicity per sensor). The full 38-row table is in the CSV. These rows drive the verdict. `[pre-registered]`
 
 | Task | Sensor | Finding |
 |---|---|---|
-| walk | horizontal_velocity | non-monotonic order, term 0 collapsed (σ = 0.090, dom_frac = 0.006), term 2 dominates (0.673) |
-| walk | angmomentum | non-monotonic, term 1 dominates (0.994, σ = 5.83), term 0 dom_frac = 0.006 |
-| walk | torso_height | term 1 dominates (1.0), terms 0 and 2 collapsed (σ = 0.106 and 0.368, dom_frac = 0) |
+| walk | horizontal_velocity | non-monotonic order, term 0 collapsed ($\sigma = 0.090$, dom_frac = 0.006), term 2 dominates (0.673) |
+| walk | angmomentum | non-monotonic, term 1 dominates (0.994, $\sigma = 5.83$), term 0 dom_frac = 0.006 |
+| walk | torso_height | term 1 dominates (1.0), terms 0 and 2 collapsed ($\sigma = 0.106$ and 0.368, dom_frac = 0) |
 | run | torso_height | non-monotonic order, three terms share coverage (0.36, 0.29, 0.35) |
-| run | horizontal_velocity | monotonic, term 1 (μ = −0.17, σ = 1.38) covers 0.811, term 0 dom_frac = 0.022 |
+| run | horizontal_velocity | monotonic, term 1 ($\mu = -0.17$, $\sigma = 1.38$) covers 0.811, term 0 dom_frac = 0.022 |
 | stand | torso_upright | term 0 dominates (1.0), term 1 unused (0.0) |
 | stand | torso_height | monotonic, coverage 0.50, 0.38, 0.13 |
-| flip | all sensors | monotonic, no collapsed term (angmomentum term 0 σ = 0.178, narrow but dom_frac = 0.249) |
+| flip | all sensors | monotonic, no collapsed term (angmomentum term 0 $\sigma = 0.178$, narrow but dom_frac = 0.249) |
 
 The 81.1% coverage of the run velocity term is the basis for the rule-versus-channel reading in the main body. `(post-hoc / descriptive)`
 
