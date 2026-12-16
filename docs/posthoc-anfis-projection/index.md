@@ -6,4 +6,4 @@
 
 | Experiment | Status | Document | Notes |
 |---|---|---|---|
-| Stage A: Post-hoc ANFIS projection, policy-gap attribution and rule transplant, and 2D return landscapes (Walker, 9 methods, 10 seeds) | Plan only (nothing launched) | [stage-a-plan.md](stage-a-plan.md) | Uses existing 360 Walker latents from `artifacts/latent-z-stability/stage_a_merged/latents.npz` across 8 standard FB methods plus `Soft FB (z_r)`. Inference only on `idlab1` GPU0. |
+| Stage A: Post-hoc ANFIS projection, policy-gap attribution and rule transplant, and 2D return landscapes (Walker, 9 methods, 10 seeds) | Complete (Stage B held: RQ2B 0/4 passing) | [stage-a-report.md](stage-a-report.md) (plan: [stage-a-plan.md](stage-a-plan.md)) | Offline baselines (`Frozen FB`, `Soft FB`, `BLS`) and `ANFIS` project cleanly at $\rho_{\text{task}}$ (retention 0.93 to 2.22), while direct-$z$ methods (`LoLA`, `ReLA`, `CMA-ES`) fail (retention 0.43 to 0.85). RQ2A: 10/10 significant gaps are `basis_norm_limit` even in learned-MF bases. RQ2B: 0/4 tasks pass (falsified). Outputs in `artifacts/posthoc-anfis-projection/stage-a/`. |
