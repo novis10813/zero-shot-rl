@@ -248,7 +248,7 @@ def baseline_pairs(ctx: Context) -> pd.DataFrame:
 
 def stage_linear(ctx: Context, args) -> None:
     probe = RowStore(ctx.out / "linear_probe.csv", ("task", "method"), ctx.resume)
-    null = RowStore(ctx.out / "null_linear.csv", ("task", "backbone"), ctx.resume)
+    null = RowStore(ctx.out / "null_linear.csv", ("task", "method"), ctx.resume)
     views = RowStore(ctx.out / "view_b_gradients.csv", ("task", "method"), ctx.resume)
     publish_csv(pd.DataFrame([r for t in ctx.tasks for r in rho_rows(ctx, t)]), ctx.out / "rho_task.csv", ctx.resume)
     for task in ctx.tasks:
@@ -263,11 +263,11 @@ def stage_linear(ctx: Context, args) -> None:
                 views.add([view_b_row(ctx, task, method, lat.ids[i], i, z, rho) for i, z in enumerate(lat.z)], task, method)
         nulls = S.sphere_samples(C.N_NULL, C.Z_DIM, C.NULL_SEED + C.TASKS.index(task))
         for backbone in ("standard", "soft"):
-            if null.has(task, backbone):
-                continue
             name = f"null:{backbone}"
+            if null.has(task, name):
+                continue
             rows = [r for j, z in enumerate(nulls) for r in ridge_rows(ctx, task, name, f"n{j}", z, rho, sparse=False)]
-            null.add(rows, task, backbone)
+            null.add(rows, task, name)
     pairs = baseline_pairs(ctx)
     publish_csv(pairs, ctx.out / "eligible_pairs_baseline.csv", ctx.resume)
     print_eligible(pairs)

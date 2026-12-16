@@ -467,6 +467,18 @@ class RunnerTest(unittest.TestCase):
             again.add([{"task": "walk", "method": "b", "x": 2}], "walk", "b")
             self.assertEqual(len(pd.read_csv(path)), 2)
 
+    def test_null_linear_rows_resume_by_task_and_null_method(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "null_linear.csv"
+            store = run.RowStore(path, ("task", "method"), resume=False)
+            store.add([{"task": "walk", "method": "null:standard", "x": 1}], "walk", "null:standard")
+            again = run.RowStore(path, ("task", "method"), resume=True)
+            self.assertTrue(again.has("walk", "null:standard"))
+            self.assertFalse(again.has("walk", "null:soft"))
+            again.add([{"task": "walk", "method": "null:soft", "x": 2}], "walk", "null:soft")
+            final = run.RowStore(path, ("task", "method"), resume=True)
+            self.assertTrue(final.has("walk", "null:soft"))
+
     def test_publish_is_write_once_unless_resuming(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "out.json"
