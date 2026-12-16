@@ -76,7 +76,7 @@ def plot_rq2b_recovery(rec: pd.DataFrame, path: Path) -> None:
 
 
 def plot_view_a(task: str, panel: str, grid: Dict[str, np.ndarray], points: pd.DataFrame, centroids: pd.DataFrame, paths: pd.DataFrame, path: Path) -> None:
-    """Return contour on an origin-passing plane of z-space (the unit circle is the great circle of the sphere), its SE heatmap,
+    """Return contour on a geodesic normal chart of the latent sphere (axes in radians from the chart center), its SE heatmap,
     the 10-seed projections and centroids of the 8 standard FB methods with measured J, and the top-k transplant path. Soft FB never appears."""
     for table in (points, centroids):
         if len(table) and C.SOFT_METHOD in set(table["method"]):
@@ -88,12 +88,10 @@ def plot_view_a(task: str, panel: str, grid: Dict[str, np.ndarray], points: pd.D
     fig.colorbar(cs, ax=ax, label="J (mean of 10 env seeds)")
     im = ax_se.imshow(se.T, origin="lower", extent=(axis[0], axis[-1], axis[0], axis[-1]), cmap="magma")
     fig.colorbar(im, ax=ax_se, label="standard error of J")
-    theta = np.linspace(0, 2 * np.pi, 200)
     for a in (ax, ax_se):
-        a.plot(np.cos(theta), np.sin(theta), color="w", lw=1, ls="--")
-        a.set_xlabel("coordinate along first latent (units of sqrt(d_z))")
+        a.set_xlabel("geodesic angle along first axis (rad)")
         a.set_aspect("equal")
-    ax.set_ylabel("orthogonal coordinate")
+    ax.set_ylabel("geodesic angle along second axis (rad)")
     pts = points[(points["task"] == task) & (points["panel"] == panel)] if len(points) else points
     cen = centroids[(centroids["task"] == task) & (centroids["panel"] == panel)] if len(centroids) else centroids
     for method in C.STANDARD_METHODS:
@@ -114,7 +112,7 @@ def plot_view_a(task: str, panel: str, grid: Dict[str, np.ndarray], points: pd.D
             for k, a, b, j in zip(p["k"], p["a"], p["b"], p["J"]):
                 ax.annotate(f"k={k} J={j:.0f}", (a, b), fontsize=6, color="tab:red", xytext=(3, -8), textcoords="offset points")
     ax.legend(fontsize=6, loc="upper right")
-    ax.set_title(f"View A {task} plane {panel}: span({plane}), grid SE mean {se.mean():.0f}", fontsize=9)
+    ax.set_title(f"View A {task} chart {panel}: {plane}, grid SE mean {se.mean():.0f}", fontsize=9)
     ax_se.set_title("standard error", fontsize=9)
     _save(fig, path)
 

@@ -410,7 +410,7 @@ def mean_sensor_wasserstein(a: np.ndarray, b: np.ndarray) -> float:
 
 
 # ---------------------------------------------------------------------------------------------
-# RQ3 geometry: origin-passing planes in z-space
+# RQ3 geometry: geodesic normal charts of the latent sphere
 # ---------------------------------------------------------------------------------------------
 
 
@@ -430,22 +430,56 @@ def principal_angle_deg(b1: np.ndarray, b2: np.ndarray) -> float:
     return math.degrees(math.acos(smin))
 
 
-def plane_grid(basis: np.ndarray, n: int = C.GRID, extent: float = C.GRID_EXTENT, radius: float = C.Z_NORM) -> Tuple[np.ndarray, np.ndarray]:
-    """``(coords [n*n, 2], z [n*n, d_z])``: an ``n x n`` grid ``z = radius (a e1 + b e2)``, ``a, b in [-extent, extent]``.
+@dataclass(frozen=True)
+class GeodesicChart:
+    """Geodesic normal chart of the latent sphere: ``z(a, b) = exp_mu(radius (a e1 + b e2))`` with ``a, b`` in radians."""
 
-    The plane passes through the origin, so the unit circle ``a^2 + b^2 = 1`` is the great circle of the sphere
-    of the given radius; every other point is off the sphere (see :func:`sphere_residual`).
+    mu: np.ndarray
+    basis: np.ndarray
+    r_max: float
+
+    @property
+    def radius(self) -> float:
+        return float(np.linalg.norm(self.mu))
+
+
+def geodesic_chart(hats: np.ndarray, a: int, b: int, prefer: int, radius: float = C.Z_NORM) -> GeodesicChart:
+    """Chart centered at the spherical midpoint of ``hats[a]`` and ``hats[b]`` (rows on the sphere), ``e1`` toward ``hats[b]``.
+
+    ``e2`` is ``log_mu(hats[prefer])`` orthogonalized against ``e1``; if that is degenerate, the first principal
+    direction of the remaining centroid logs. ``r_max = min(1.2 * widest centroid angle, 0.95 pi)``.
     """
-    axis = np.linspace(-extent, extent, n)
+    mid = hats[a] + hats[b]
+    if np.linalg.norm(mid) < 1e-9 * radius:
+        raise ValueError("antipodal centroids have no midpoint")
+    mu = radius * mid / np.linalg.norm(mid)
+    logs = np.stack([sphere_log(mu, h) for h in hats])
+    e1 = logs[b] / np.linalg.norm(logs[b])
+    resid = logs - np.outer(logs @ e1, e1)
+    if np.linalg.norm(resid[prefer]) > 1e-6 * radius:
+        e2 = resid[prefer] / np.linalg.norm(resid[prefer])
+    else:
+        vt = np.linalg.svd(resid, full_matrices=False)[2]
+        if np.linalg.norm(resid) < 1e-6 * radius:
+            raise ValueError("centroids are geodesically collinear; no unique chart")
+        e2 = vt[0]
+    r_max = min(1.2 * float(np.linalg.norm(logs, axis=1).max()) / radius, 0.95 * math.pi)
+    return GeodesicChart(mu, np.stack([e1, e2]), r_max)
+
+
+def chart_grid(chart: GeodesicChart, n: int = C.GRID) -> Tuple[np.ndarray, np.ndarray]:
+    """``(coords [n*n, 2], z [n*n, d_z])``: every grid point lies exactly on the sphere."""
+    axis = np.linspace(-chart.r_max, chart.r_max, n)
     a, b = np.meshgrid(axis, axis, indexing="ij")
     coords = np.stack([a.ravel(), b.ravel()], axis=1)
-    return coords, radius * coords @ basis
+    return coords, np.stack([sphere_exp(chart.mu, chart.radius * c @ chart.basis) for c in coords])
 
 
-def plane_coordinates(z: np.ndarray, basis: np.ndarray, radius: float = C.Z_NORM) -> Tuple[np.ndarray, np.ndarray]:
-    """``(coords [.., 2], off_plane [..])`` of latents in grid units: in-plane coordinates and distance off the plane (z units)."""
-    coords = (z @ basis.T) / radius
-    return coords, np.linalg.norm(z - radius * coords @ basis, axis=-1)
+def chart_coordinates(z: np.ndarray, chart: GeodesicChart) -> Tuple[np.ndarray, np.ndarray]:
+    """``(coords [n, 2], off_chart [n])`` of latents ``z [n, d_z]``: radians in the chart and the residual tangent length (z units)."""
+    logs = np.stack([sphere_log(chart.mu, row) for row in np.atleast_2d(z)])
+    coords = logs @ chart.basis.T / chart.radius
+    return coords, np.linalg.norm(logs - chart.radius * coords @ chart.basis, axis=1)
 
 
 def sphere_residual(z: np.ndarray, radius: float = C.Z_NORM) -> np.ndarray:

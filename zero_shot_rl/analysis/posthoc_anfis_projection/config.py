@@ -98,10 +98,10 @@ CI = 0.95
 
 # RQ3 (§2.4).
 GRID = 15
-GRID_EXTENT = 1.2
 PLANE_ANGLE_SECOND_PANEL_DEG = 20.0
 PATH_KS = (0, 1, 3, 6, N_RULES)
-VIEW_A_PLANES = {"A": (FROZEN, "LoLA (z)"), "B": (ANFIS_METHOD, "CMA-ES (z)")}
+VIEW_A_PLANES = {"A": (FROZEN, "LoLA (z)"), "B": (ANFIS_METHOD, "CMA-ES (z)")}  # chart center is their spherical midpoint, first axis points to the second
+VIEW_A_THIRD = {"A": "CMA-ES (z)", "B": FROZEN}  # fixes the second axis of each chart
 VIEW_B_PAIRS = {
     "stand": ("torso_height", "torso_upright"),
     "walk": ("horizontal_velocity", "torso_height"),

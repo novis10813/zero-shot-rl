@@ -251,17 +251,17 @@ def stage_linear(ctx: Context, args) -> None:
     null = RowStore(ctx.out / "null_linear.csv", ("task", "backbone"), ctx.resume)
     views = RowStore(ctx.out / "view_b_gradients.csv", ("task", "method"), ctx.resume)
     publish_csv(pd.DataFrame([r for t in ctx.tasks for r in rho_rows(ctx, t)]), ctx.out / "rho_task.csv", ctx.resume)
-    for ti, task in enumerate(ctx.tasks):
+    for task in ctx.tasks:
         rho = ctx.rho(task)
         print(f"[linear] {task}: rho_task = {rho:.2f}", flush=True)
         for method in C.METHODS:
-            if probe.has(task, method):
-                continue
             lat = ctx.latents[(method, task)]
-            rows = [r for i, z in enumerate(lat.z) for r in ridge_rows(ctx, task, method, lat.ids[i], z, rho, sparse=True)]
-            probe.add(rows, task, method)
-            views.add([view_b_row(ctx, task, method, lat.ids[i], i, z, rho) for i, z in enumerate(lat.z)], task, method)
-        nulls = S.sphere_samples(C.N_NULL, C.Z_DIM, C.NULL_SEED + ti)
+            if not probe.has(task, method):
+                rows = [r for i, z in enumerate(lat.z) for r in ridge_rows(ctx, task, method, lat.ids[i], z, rho, sparse=True)]
+                probe.add(rows, task, method)
+            if not views.has(task, method):
+                views.add([view_b_row(ctx, task, method, lat.ids[i], i, z, rho) for i, z in enumerate(lat.z)], task, method)
+        nulls = S.sphere_samples(C.N_NULL, C.Z_DIM, C.NULL_SEED + C.TASKS.index(task))
         for backbone in ("standard", "soft"):
             if null.has(task, backbone):
                 continue
@@ -339,9 +339,9 @@ def summarize_rq1(ctx: Context) -> pd.DataFrame:
                 row = {
                     "task": task, "method": method, "point": point, "cos_median": probe[sel]["cosine"].median(), "cos_null_p95": np.percentile(null[nsel]["cosine"], C.NULL_PERCENTILE),
                     "r2_median": probe[sel]["r2"].median(), "r2_null_p95": np.percentile(null[nsel]["r2"], C.NULL_PERCENTILE), "oracle_r2_median": probe[sel]["oracle_r2"].median(),
-                    "norm_median": probe[sel]["norm"].median(), "retention": ret, "retention_ci_lo": lo, "retention_ci_hi": hi, "J_base": float(j_base.mean()), "J_proj": float(j_proj.mean()),
+                    "norm_median": probe[sel]["norm"].median(), "feasible_frac": float(probe[sel]["feasible"].mean()), "binding_frac": float(probe[sel]["binding"].mean()), "retention": ret, "retention_ci_lo": lo, "retention_ci_hi": hi, "J_base": float(j_base.mean()), "J_proj": float(j_proj.mean()),
                 }
-                row["verdict"] = S.rq1_verdict(row["cos_median"], row["cos_null_p95"], row["r2_median"], row["r2_null_p95"], ret, lo)
+                row["verdict"] = "infeasible" if row["feasible_frac"] < 1.0 else S.rq1_verdict(row["cos_median"], row["cos_null_p95"], row["r2_median"], row["r2_null_p95"], ret, lo)
                 rows.append(row)
     summary = pd.DataFrame(rows)
     publish_csv(summary, ctx.out / "rq1_summary.csv", True)
@@ -351,7 +351,7 @@ def summarize_rq1(ctx: Context) -> pd.DataFrame:
 def stage_b_gate(summary: pd.DataFrame, eligible_tasks: int, rq2b_passes: Optional[int]) -> dict:
     """Stage A -> B gate (§4): RQ1 beats null on the primary methods and RQ2B beats both random-k and SVD controls."""
     rho = summary[summary["point"] == "rho"]
-    beats = rho.assign(beats=(rho["cos_median"] > rho["cos_null_p95"]) & (rho["r2_median"] > rho["r2_null_p95"]))
+    beats = rho.assign(beats=(rho["cos_median"] > rho["cos_null_p95"]) & (rho["r2_median"] > rho["r2_null_p95"]) & (rho["verdict"] != "infeasible"))
     per_method = beats.groupby("method")["beats"].sum().to_dict()
     rq1_ok = all(per_method.get(m, 0) >= C.STAGE_B_TASKS_REQUIRED for m in C.GATE_PRIMARY_METHODS)
     need = C.STAGE_B_TASKS_REQUIRED if eligible_tasks >= len(C.TASKS) else eligible_tasks
@@ -447,8 +447,9 @@ def stage_rq2a(ctx: Context) -> None:
     publish_csv(pd.DataFrame(summary), ctx.out / "rq2a_dispersion_summary.csv", True)
 
 
-def pair_controls(ctx: Context, task: str, source: str, target: str, i: int, rho: float) -> Tuple[Dict[str, np.ndarray], Dict[str, float]]:
-    """Latents of every RQ2B condition for latent ``i``: ``{condition: z}`` and the target-cosine of each."""
+def pair_controls(ctx: Context, task: str, source: str, target: str, i: int, rho: float) -> Tuple[Dict[str, np.ndarray], Dict[str, float], Dict[str, float]]:
+    """Latents of every RQ2B condition for latent ``i`` (all on the sphere): ``{condition: z}``, the target-cosine of each,
+    and the relative mass error of each mass-matched subset."""
     m = ctx.m_standard
     th_s = S.trust_region(S.RidgePath(m, ctx.latents[(source, task)].z[i]), rho).theta
     th_t = S.trust_region(S.RidgePath(m, ctx.latents[(target, task)].z[i]), rho).theta
@@ -456,17 +457,20 @@ def pair_controls(ctx: Context, task: str, source: str, target: str, i: int, rho
     du = u_t - u_s
     scores = S.aligned_scores(S.rule_dictionary(m, th_t) - S.rule_dictionary(m, th_s), du)
     zs: Dict[str, np.ndarray] = {}
+    mass_err: Dict[str, float] = {}
     for k in C.KS:
         rng = np.random.default_rng([C.CONTROL_SEED, i, k])
         top = S.top_k_rules(scores, k)
-        zs[f"top{k}"] = m @ S.transplant(th_s, th_t, top)
+        zs[f"top{k}"] = S.latent_of(S.transplant(th_s, th_t, top), m)
         for d, subset in enumerate(S.uniform_subsets(C.N_RULES, k, C.N_UNIFORM, rng)):
-            zs[f"uniform{k}_{d}"] = m @ S.transplant(th_s, th_t, subset)
-        for d, subset in enumerate(S.mass_matched_subsets(scores, k, C.N_MASS_MATCHED, rng)[0]):
-            zs[f"mass{k}_{d}"] = m @ S.transplant(th_s, th_t, subset)
+            zs[f"uniform{k}_{d}"] = S.latent_of(S.transplant(th_s, th_t, subset), m)
+        subsets, errs = S.mass_matched_subsets(scores, k, C.N_MASS_MATCHED, rng)
+        for d, (subset, err) in enumerate(zip(subsets, errs)):
+            zs[f"mass{k}_{d}"] = S.latent_of(S.transplant(th_s, th_t, subset), m)
+            mass_err[f"mass{k}_{d}"] = float(err)
         zs[f"svd{k}"] = S.svd_control(m, u_s, du, u_t, S.cosine(zs[f"top{k}"], u_t)).z
     zs["src"], zs["tgt"] = u_s, u_t
-    return zs, {name: S.cosine(z, u_t) for name, z in zs.items()}
+    return zs, {name: S.cosine(z, u_t) for name, z in zs.items()}, mass_err
 
 
 def recovery_rows(task: str, source: str, target: str, jmap: Dict[str, np.ndarray], cosmap: Dict[str, List[float]]) -> List[dict]:
@@ -519,9 +523,15 @@ def stage_rq2b(ctx: Context) -> None:
                 per_latent = [pair_controls(ctx, task, source, target, i, rho) for i in range(C.N_LATENTS)]
                 names = list(per_latent[0][0])
                 rows = []
-                for name in names:
+                for name in (n for n in names if n not in ("src", "tgt")):  # src/tgt returns are the rq1 rho rollouts
                     rets = ctx.eval_zs(C.FROZEN, task, np.stack([pl[0][name] for pl in per_latent]))
-                    rows += [{"task": task, "source": source, "target": target, "condition": name, "latent_idx": i, "env_seed": s, "ret": float(r), "cosine_to_target": per_latent[i][1][name]} for i, row in enumerate(rets) for s, r in zip(C.EVAL_SEEDS, row)]
+                    rows += [
+                        {
+                            "task": task, "source": source, "target": target, "condition": name, "latent_idx": i, "env_seed": s, "ret": float(r), "cosine_to_target": per_latent[i][1][name],
+                            "mass_err": per_latent[i][2].get(name, float("nan")), "mass_within_tol": per_latent[i][2][name] <= C.MASS_TOLERANCE if name in per_latent[i][2] else None,
+                        }
+                        for i, row in enumerate(rets) for s, r in zip(C.EVAL_SEEDS, row)
+                    ]
                 publish(ctx.out / "rq2b" / f"{task}__{slug(source)}__{slug(target)}.npz", lambda tmp: np.savez_compressed(tmp, **{n: np.stack([pl[0][n] for pl in per_latent]) for n in names}), True)
                 store.add(rows, task, source, target)
             df = store.frame[(store.frame["task"] == task) & (store.frame["source"] == source) & (store.frame["target"] == target)]
@@ -572,14 +582,17 @@ def stage_rq2(ctx: Context, args) -> None:
 
 
 def centroid(ctx: Context, method: str, task: str) -> np.ndarray:
-    return ctx.latents[(method, task)].z.mean(0)
+    """Centroid of the 10 latents projected back onto the latent sphere (the mean of unit vectors lies inside it)."""
+    return S.latent_of_vector(ctx.latents[(method, task)].z.mean(0))
 
 
-def view_a_planes(ctx: Context, task: str) -> Dict[str, np.ndarray]:
-    planes = {name: S.plane_basis(centroid(ctx, a, task), centroid(ctx, b, task)) for name, (a, b) in C.VIEW_A_PLANES.items()}
-    if len(planes) > 1 and S.principal_angle_deg(planes["A"], planes["B"]) <= C.PLANE_ANGLE_SECOND_PANEL_DEG:
-        planes.pop("B")
-    return planes
+def view_a_charts(ctx: Context, task: str) -> Dict[str, S.GeodesicChart]:
+    hats = np.stack([centroid(ctx, m, task) for m in C.STANDARD_METHODS])
+    idx = C.STANDARD_METHODS.index
+    charts = {name: S.geodesic_chart(hats, idx(a), idx(b), idx(C.VIEW_A_THIRD[name])) for name, (a, b) in C.VIEW_A_PLANES.items()}
+    if len(charts) > 1 and S.principal_angle_deg(charts["A"].basis, charts["B"].basis) <= C.PLANE_ANGLE_SECOND_PANEL_DEG:
+        charts.pop("B")
+    return charts
 
 
 def stage_rq3(ctx: Context, args) -> None:
@@ -588,14 +601,14 @@ def stage_rq3(ctx: Context, args) -> None:
     std_methods = C.STANDARD_METHODS
     point_rows, centroid_rows, tangent_rows = [], [], []
     for task in ctx.tasks:
-        planes = view_a_planes(ctx, task)
+        charts = view_a_charts(ctx, task)
         if not cents.has(task):
             zs = np.stack([centroid(ctx, m, task) for m in std_methods])
             rets = ctx.eval_zs(C.FROZEN, task, zs)
             cents.add([{"task": task, "method": m, "env_seed": s, "ret": float(r)} for m, row in zip(std_methods, rets) for s, r in zip(C.EVAL_SEEDS, row)], task)
         craw = cents.frame[cents.frame["task"] == task]
-        for panel, basis in planes.items():
-            coords, grid_z = S.plane_grid(basis)
+        for panel, chart in charts.items():
+            coords, grid_z = S.chart_grid(chart)
             if not store.has(task, panel):
                 rets = ctx.eval_zs(C.FROZEN, task, grid_z)
                 store.add([{"task": task, "panel": panel, "a": c[0], "b": c[1], "norm_residual": float(S.sphere_residual(z)), "env_seed": s, "ret": float(r)} for c, z, row in zip(coords, grid_z, rets) for s, r in zip(C.EVAL_SEEDS, row)], task, panel)
@@ -605,20 +618,20 @@ def stage_rq3(ctx: Context, args) -> None:
             n = C.GRID
             mean = piv.mean(1).to_numpy().reshape(n, n)
             se = (piv.std(1, ddof=1) / np.sqrt(piv.shape[1])).to_numpy().reshape(n, n)
-            axis = np.linspace(-C.GRID_EXTENT, C.GRID_EXTENT, n)
+            axis = np.linspace(-chart.r_max, chart.r_max, n)
             interp = RegularGridInterpolator((axis, axis), mean, bounds_error=False, fill_value=np.nan)
-            publish(ctx.out / "rq3" / f"{task}_{panel}.npz", lambda tmp: np.savez_compressed(tmp, axis=axis, mean=mean, se=se, basis=basis, planes=np.array(list(C.VIEW_A_PLANES[panel]))), True)
+            publish(ctx.out / "rq3" / f"{task}_{panel}.npz", lambda tmp: np.savez_compressed(tmp, axis=axis, mean=mean, se=se, mu=chart.mu, basis=chart.basis, planes=np.array(list(C.VIEW_A_PLANES[panel]))), True)
             for method in std_methods:
                 z = ctx.latents[(method, task)].z
-                lc, off = S.plane_coordinates(z, basis)
+                lc, off = S.chart_coordinates(z, chart)
                 base_j = ctx.baseline_j(method, task).mean(1)
                 point_rows += [{"task": task, "panel": panel, "method": method, "latent_idx": i, "a": lc[i, 0], "b": lc[i, 1], "off_plane": float(off[i]), "J_base": float(base_j[i])} for i in range(len(z))]
-                cz = centroid(ctx, method, task)
-                cc, coff = S.plane_coordinates(cz, basis)
+                cc, coff = S.chart_coordinates(centroid(ctx, method, task), chart)
                 meas = craw[craw["method"] == method]["ret"].to_numpy()
-                inter = float(interp(cc[None])[0])
+                inter = float(interp(cc)[0])
                 centroid_rows.append({
-                    "task": task, "panel": panel, "method": method, "a": cc[0], "b": cc[1], "off_plane": float(coff), "norm_residual": float(S.sphere_residual(cz)),
+                    "task": task, "panel": panel, "method": method, "a": cc[0, 0], "b": cc[0, 1], "off_plane": float(coff[0]),
+                    "norm_residual": float(S.sphere_residual(ctx.latents[(method, task)].z.mean(0))),
                     "J_measured": float(meas.mean()), "J_se": float(meas.std(ddof=1) / np.sqrt(len(meas))), "J_interpolated": inter, "interp_residual": float(meas.mean()) - inter,
                     "grid_se_mean": float(se.mean()), "plane": "+".join(C.VIEW_A_PLANES[panel]),
                 })
@@ -653,7 +666,7 @@ def transplant_paths(ctx: Context) -> List[dict]:
     for (task, source, target), _ in rec[rec["source"] == C.FROZEN].groupby(["task", "source", "target"]):
         data = np.load(ctx.out / "rq2b" / f"{task}__{slug(source)}__{slug(target)}.npz")
         sub = rolls[(rolls["task"] == task) & (rolls["source"] == source) & (rolls["target"] == target)]
-        for panel, basis in view_a_planes(ctx, task).items():
+        for panel, chart in view_a_charts(ctx, task).items():
             for k in C.PATH_KS:
                 if k == 0:
                     z, j = data["src"], proj_j(ctx, rollouts, task, source, "rho").mean()
@@ -661,8 +674,8 @@ def transplant_paths(ctx: Context) -> List[dict]:
                     z, j = data["tgt"], proj_j(ctx, rollouts, task, target, "rho").mean()
                 else:
                     z, j = data[f"top{k}"], sub[sub["condition"] == f"top{k}"]["ret"].mean()
-                coords, off = S.plane_coordinates(z.mean(0), basis)
-                rows.append({"task": task, "panel": panel, "source": source, "target": target, "k": k, "a": coords[0], "b": coords[1], "off_plane": float(off), "J": float(j)})
+                coords, off = S.chart_coordinates(S.latent_of_vector(z.mean(0)), chart)
+                rows.append({"task": task, "panel": panel, "source": source, "target": target, "k": k, "a": coords[0, 0], "b": coords[0, 1], "off_plane": float(off[0]), "J": float(j)})
     return rows
 
 

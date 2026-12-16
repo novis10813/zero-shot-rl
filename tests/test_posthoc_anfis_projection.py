@@ -4,6 +4,7 @@ import math
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 import pandas as pd
@@ -306,31 +307,34 @@ class GeometryTest(unittest.TestCase):
         self.z1, self.z2 = random_z(20), random_z(21)
         self.basis = S.plane_basis(self.z1, self.z2)
 
-    def test_basis_is_orthonormal_and_spans_both_latents(self):
+    def test_basis_is_orthonormal(self):
         np.testing.assert_allclose(self.basis @ self.basis.T, np.eye(2), atol=1e-12)
-        for z in (self.z1, self.z2):
-            _, off = S.plane_coordinates(z, self.basis)
-            self.assertLess(float(off), 1e-9)
 
-    def test_grid_passes_through_the_origin_and_its_unit_circle_is_the_great_circle(self):
-        coords, z = S.plane_grid(self.basis)
+    def test_geodesic_chart_grid_lies_exactly_on_the_sphere_and_round_trips(self):
+        hats = np.stack([S.latent_of_vector(random_z(30 + i)) for i in range(8)])
+        chart = S.geodesic_chart(hats, 0, 1, 2)
+        np.testing.assert_allclose(np.linalg.norm(chart.mu), C.Z_NORM, atol=1e-10)
+        np.testing.assert_allclose(chart.basis @ chart.basis.T, np.eye(2), atol=1e-10)
+        np.testing.assert_allclose(chart.basis @ chart.mu, 0.0, atol=1e-10)
+        self.assertLessEqual(chart.r_max, 0.95 * math.pi)
+        coords, z = S.chart_grid(chart)
         self.assertEqual(z.shape, (C.GRID**2, D))
-        origin = np.flatnonzero((np.abs(coords) < 1e-12).all(1))
-        self.assertEqual(len(origin), 1)
-        self.assertAlmostEqual(float(np.linalg.norm(z[origin[0]])), 0.0, places=12)
-        np.testing.assert_allclose(np.linalg.norm(z, axis=1), C.Z_NORM * np.linalg.norm(coords, axis=1), atol=1e-10)
-        circle = C.Z_NORM * (math.cos(0.7) * self.basis[0] + math.sin(0.7) * self.basis[1])
-        self.assertAlmostEqual(float(S.sphere_residual(circle)), 0.0, places=10)
-        self.assertAlmostEqual(float(S.sphere_residual(z[origin[0]])), -C.Z_NORM, places=10)
-        back, off = S.plane_coordinates(z, self.basis)
-        np.testing.assert_allclose(back, coords, atol=1e-10)
-        self.assertLess(float(off.max()), 1e-9)
+        np.testing.assert_allclose(np.linalg.norm(z, axis=1), C.Z_NORM, atol=1e-5)
+        self.assertEqual(float(np.abs(S.sphere_residual(z)).max() < 1e-5), 1.0)
+        inside = np.linalg.norm(coords, axis=1) < math.pi - 1e-3
+        back, off = S.chart_coordinates(z[inside], chart)
+        np.testing.assert_allclose(back, coords[inside], atol=1e-6)
+        self.assertLess(float(off.max()), 1e-5)
 
-    def test_off_plane_distance_of_an_outside_latent(self):
-        z3 = random_z(22)
-        _, off = S.plane_coordinates(z3, self.basis)
-        proj = (z3 @ self.basis.T) @ self.basis
-        self.assertAlmostEqual(float(off), float(np.linalg.norm(z3 - proj)), places=10)
+    def test_chart_axes_follow_the_requested_centroids(self):
+        hats = np.stack([S.latent_of_vector(random_z(40 + i)) for i in range(4)])
+        chart = S.geodesic_chart(hats, 0, 1, 2)
+        (a0, b0), (a1, b1) = S.chart_coordinates(hats[:2], chart)[0]
+        self.assertAlmostEqual(float(b0), 0.0, places=8)
+        self.assertAlmostEqual(float(b1), 0.0, places=8)
+        self.assertAlmostEqual(float(a0), -float(a1), places=8)
+        self.assertGreater(float(a1), 0.0)
+        self.assertGreater(float(S.chart_coordinates(hats[2:3], chart)[0][0, 1]), 0.0)
 
     def test_principal_angle_between_planes(self):
         self.assertAlmostEqual(S.principal_angle_deg(self.basis, self.basis), 0.0, places=5)
@@ -351,6 +355,38 @@ class GeometryTest(unittest.TestCase):
         mean = S.karcher_mean(np.stack(pts))
         np.testing.assert_allclose(mean, center, atol=1e-6)
         np.testing.assert_allclose(S.sphere_exp(center, S.sphere_log(center, pts[0])), pts[0], atol=1e-8)
+
+
+class SphereInvariantTest(unittest.TestCase):
+    def assert_on_sphere(self, z: np.ndarray, label: str):
+        np.testing.assert_allclose(np.linalg.norm(np.atleast_2d(z), axis=1), C.Z_NORM, atol=1e-5, err_msg=label)
+
+    def test_rollout_latents_on_sphere(self):
+        m = synthetic_m(51)
+        ids = [f"x{i}" for i in range(C.N_LATENTS)]
+        zs = lambda off: np.stack([random_z(off + i) for i in range(C.N_LATENTS)])  # noqa: E731
+        lat = {(method, "walk"): SimpleNamespace(z=zs(100 + 10 * j), ids=ids) for j, method in enumerate([C.FROZEN, C.ANFIS_METHOD, *C.STANDARD_METHODS[1:]])}
+        rho = S.RidgePath(m, lat[(C.FROZEN, "walk")].z[0]).fixed_norm(1e-3)
+        ctx = SimpleNamespace(m_standard=m, latents=lat, backbone=lambda method: (m, None), rho=lambda task: rho)
+        for method in C.STANDARD_METHODS:
+            for point, z in run.point_latents(ctx, "walk", method).items():
+                self.assert_on_sphere(z, f"point_latents {method} {point}")
+        for i in range(2):
+            controls, _, mass_err = run.pair_controls(ctx, "walk", C.FROZEN, C.ANFIS_METHOD, i, rho)
+            self.assertTrue({"src", "tgt"} <= set(controls) and mass_err)
+            for kind in ("src", "tgt", "top", "uniform", "mass", "svd"):
+                names = [n for n in controls if n.startswith(kind)]
+                self.assertTrue(names, kind)
+                for name in names:
+                    self.assert_on_sphere(controls[name], f"pair_controls {name}")
+        ctx.latents[(C.FROZEN, "walk")] = lat[(C.FROZEN, "walk")]
+        hats = np.stack([run.centroid(ctx, method, "walk") for method in C.STANDARD_METHODS])
+        self.assert_on_sphere(hats, "View A centroids")
+        charts = run.view_a_charts(ctx, "walk")
+        for panel, chart in charts.items():
+            self.assert_on_sphere(S.chart_grid(chart)[1], f"View A grid {panel}")
+            path = np.stack([S.latent_of_vector(z.mean(0)) for z in (controls["top6"][None], controls["src"][None], controls["tgt"][None])])
+            self.assert_on_sphere(path, f"View A transplant path {panel}")
 
 
 class StatsTest(unittest.TestCase):
