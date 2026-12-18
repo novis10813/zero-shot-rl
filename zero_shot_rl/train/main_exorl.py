@@ -7,7 +7,6 @@ evaluates their performance periodically.
 
 import yaml
 import torch
-from argparse import ArgumentParser
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -17,30 +16,10 @@ from zero_shot_rl.agents.soft_fb.agent import SoftFB
 from zero_shot_rl.agents.fb.replay_buffer import FBReplayBuffer
 from zero_shot_rl.envs.rewards import RewardFunctionConstructor
 from zero_shot_rl.runs import RunDir
+from zero_shot_rl.train.exorl_cli import apply_cli_overrides, build_parser
 from zero_shot_rl.utils import set_seed_everywhere, BASE_DIR
 
-parser = ArgumentParser()
-parser.add_argument("algorithm", type=str, choices=["fb", "soft_fb"])
-parser.add_argument("domain_name", type=str)
-parser.add_argument("exploration_algorithm", type=str)
-parser.add_argument("--wandb_logging", type=str, default="False")
-parser.add_argument("--seed", type=int, default=42)
-parser.add_argument("--eval_seed", type=int, default=0,
-                    help="evaluation episode i runs in an environment seeded with eval_seed + i")
-parser.add_argument("--discount", type=float, default=0.98)
-parser.add_argument("--z_dimension", type=int, default=50)
-parser.add_argument("--train_task", type=str)
-parser.add_argument("--dataset_transitions", type=int, default=100000)
-parser.add_argument("--eval_tasks", nargs="+", required=True)
-parser.add_argument("--learning_steps", type=int, default=1000000)
-parser.add_argument("--z_inference_steps", type=int, default=10000)
-parser.add_argument("--run_name", type=str, default=None,
-                    help="run directory name (default: <domain>-<dataset>-seed<seed>-<UTC time>)")
-parser.add_argument("--runs_dir", type=str, default=str(BASE_DIR / "artifacts" / "runs"),
-                    help="runs go to <runs_dir>/<algorithm>/<run_name>")
-parser.add_argument("--action_condition_index", type=int)
-parser.add_argument("--action_condition_value", type=float)
-parser.add_argument("--dataset_path", type=str, default=None)
+parser = build_parser()
 args = parser.parse_args()
 
 if args.wandb_logging == "True":
@@ -61,7 +40,7 @@ config_path = BASE_DIR / "zero_shot_rl" / "agents" / args.algorithm / "config.ya
 with open(config_path, "rb") as f:
     config = yaml.safe_load(f)
 
-config.update(vars(args))
+apply_cli_overrides(config, args)
 config["device"] = torch.device(
     "cuda"
     if torch.cuda.is_available()
