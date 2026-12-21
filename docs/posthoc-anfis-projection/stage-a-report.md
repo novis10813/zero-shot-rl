@@ -1,9 +1,9 @@
 # Results: Post-Hoc ANFIS Projection, Policy-Gap Attribution, and Return Landscapes (Stage A)
 
 - **Author:** Chih-Chung, Chang
-- **Date:** 2026-12-16
+- **Date:** 2026-12-16 (updated 2026-12-21 for per-task tuned BLS and Soft FB S2)
 - **Plan:** [stage-a-plan.md](stage-a-plan.md)
-- **Commit:** `174fa93` on `feat/posthoc-anfis-projection` (docs on `main`)
+- **Commit:** `174fa93` on `feat/posthoc-anfis-projection` (resume fix `e764563`, S2 refresh in `stage-a-s2`)
 - **Scope:** Walker clean (`stand`, `walk`, `run`, `flip`), 9 methods, 10 latent seeds per method (360 latents total), zero baseline retraining, pure inference on `idlab1` GPU0.
 - **Provenance and reproducibility:** see [Appendix D](#appendix-d-delivery-checklist-provenance-and-reproducibility) for checkpoint hashes, artifact paths, and exact commands.
 
@@ -11,14 +11,14 @@
 
 **Core question.** Can existing frozen FB and Soft FB latents be projected post-hoc onto a bounded-norm 4-sensor ANFIS basis, with zero retraining, to explain why policies differ in return and seed stability, verify those explanations via top-$k$ rule transplant, and plot 2D return landscapes?
 
-**Verdict.** **Conditional yes on offline baselines, clear no on direct-$z$ online optimizers, and Stage B stays closed.** Post-hoc projection faithfully captures `Frozen FB (z_r)`, `Soft FB (z_r)`, `ANFIS (sep-CMA-ES)`, and `BLS` within the online ANFIS norm budget $\rho_{\text{task}}$, and even denoises `BLS` into higher returns. Direct-$z$ optimizers (`LoLA (z)`, `ReLA (z)`, `CMA-ES (z)`) fail projection and lose 34 to 58 percent of their return on locomotion and flip tasks. That failure directly answers why online ANFIS trails direct-$z$ methods: **10 of 10 significant gaps are `basis_norm_limit`**, even inside each seed own learned membership basis. Top-$k$ rule transplant fails on all 4 tasks (0 of 4 passing), so Stage B does not proceed.
+**Verdict.** **Conditional yes on offline baselines, clear no on direct-$z$ online optimizers, and Stage B stays closed.** Post-hoc projection beats the random-$z$ null on 4/4 tasks for `Frozen FB (z_r)`, `ANFIS (sep-CMA-ES)`, `BLS` (confirmed on `stand` 1.02, `walk` 1.19, `run` 1.39, and inconclusive on `flip` 0.89), and `Soft FB (z_r)` (confirmed on `walk` 1.07, `run` 1.00, and inconclusive on `stand` 0.92, `flip` 0.86) within the online ANFIS norm budget $\rho_{\text{task}}$, and still denoises `BLS` on `walk` and `run`. Direct-$z$ optimizers (`LoLA (z)`, `ReLA (z)`, `CMA-ES (z)`) fail projection and lose 34 to 58 percent of their return on locomotion and flip tasks. That failure directly answers why online ANFIS trails direct-$z$ methods: **10 of 10 significant gaps are `basis_norm_limit`**, even inside each seed own learned membership basis. Top-$k$ rule transplant fails on all 4 tasks (0 of 4 passing), so Stage B does not proceed.
 
 | Method | Backbone | RQ1 confirmed (of 4) | Median $\cos$ at $\rho_{\text{task}}$ | Return retention at $\rho_{\text{task}}$ | Oracle $r^2$ range | Bottom line |
 |---|---|---|---|---|---|---|
 | `Frozen FB (z_r)` | Standard FB | 4 / 4 | 0.997 to 0.999 | 0.93 to 1.03 | 0.50 to 0.65 | Fully inside bounded ANFIS |
-| `Soft FB (z_r)` | Soft FB | 4 / 4 | 0.999 | 0.96 to 1.02 | 0.52 to 0.60 | Clean transfer via $B_{\text{soft}}$ |
+| `Soft FB (z_r)` | Soft FB S2 | 2 / 4 | 0.999 | 0.86 to 1.07 | 0.67 to 0.69 | Beats null 4/4 via $B_{\text{soft}}$ |
 | `ANFIS (sep-CMA-ES)` | Standard FB | 4 / 4 | 0.997 to 0.999 | 0.97 to 1.03 | 0.73 to 0.76 | Self-consistent in fixed basis |
-| `BLS` | Standard FB | 3 / 4 | 0.975 to 0.985 | 0.99 to 2.22 | 0.62 to 0.69 | Faithful and denoised on `run` |
+| `BLS` | Standard FB | 3 / 4 | 0.993 to 0.996 | 0.89 to 1.39 | 0.57 to 0.68 | Beats null 4/4; denoised on `walk`, `run` |
 | `OpTI-BFM (TS)` | Standard FB | 2 / 4 | 0.772 to 0.951 | 0.60 to 1.39 | 0.30 to 0.52 | Mixed across tasks |
 | `OpTI-BFM (UCB)` | Standard FB | 2 / 4 | 0.769 to 0.999 | 0.57 to 1.51 | 0.30 to 0.57 | Mixed across tasks |
 | `LoLA (z)` | Standard FB | 0 / 4 | 0.659 to 0.804 | 0.53 to 0.84 | 0.31 to 0.40 | Falsified on 3 of 4 tasks |
@@ -35,8 +35,8 @@ All metrics use the pre-registered trust-region Ridge solver at $\rho_{\text{tas
 
 **What happened.**
 
-- Offline methods (`Frozen FB (z_r)`, `Soft FB (z_r)`, `BLS`) and `ANFIS (sep-CMA-ES)` clear the 95th percentile of the random-$z$ null on every task, with cosine 0.975 to 0.999 and return retention 0.93 to 2.22.
-- `BLS` and `OpTI-BFM` often gain return after projection into the bounded ANFIS subspace (`BLS` on `run`: 44.0 to 97.7, retention 2.22).
+- Offline methods (`Frozen FB (z_r)`, `Soft FB (z_r)`, `BLS`) and `ANFIS (sep-CMA-ES)` clear the 95th percentile of the random-$z$ null on 4/4 tasks, with cosine 0.993 to 0.999 and return retention 0.86 to 1.39. `BLS` is confirmed on `stand` (1.02), `walk` (1.19), and `run` (1.39), and inconclusive on `flip` (0.89). `Soft FB (z_r)` is confirmed on `walk` (1.07) and `run` (1.00), and inconclusive on `stand` (0.92) and `flip` (0.86).
+- `BLS` and `OpTI-BFM` still gain return after projection into the bounded ANFIS subspace (`BLS` on `run`: 93.0 to 129.0, retention 1.39, and on `walk`: 295.9 to 351.1, retention 1.19).
 - Direct-$z$ optimizers fail sharply. `CMA-ES (z)` is falsified on all 4 tasks (retention 0.52 to 0.68). `LoLA (z)` is falsified on 3 of 4 tasks (0.53 to 0.66 on `walk`, `run`, `flip`). `ReLA (z)` falls below the random-$z$ 95th percentile cosine on both `walk` (0.512 vs null 0.586) and `run` (0.554 vs null 0.716).
 - Even loosening the budget to $2\rho_{\text{task}}$ barely helps direct-$z$ (`LoLA` `walk` retention moves only from 0.565 to 0.616). Only weak regularization ($\alpha = 10^{-5}$, huge $\|\theta\|_2$) recovers 73 to 95 percent of return.
 
@@ -81,7 +81,7 @@ All metrics use the pre-registered trust-region Ridge solver at $\rho_{\text{tas
 **What happened.**
 
 - **View A** separates the low-return offline basin (`Frozen FB`, `BLS`, `OpTI-BFM`) from the high-return online ridge (`LoLA`, `ReLA`, `CMA-ES`, `ANFIS`) with grid SE 11.8 to 33.7. Off-chart centroids (`ReLA`, `ANFIS`, `BLS`) show interpolation residuals up to 304 points, confirming that 2D slices are local views of a 50D sphere.
-- **View B** reveals a consistent physical split across all 9 methods, including `Soft FB (z_r)`. On `walk` and `run`, offline methods (`Frozen FB`, `Soft FB`, `BLS`) load heavily on `horizontal_velocity` (0.33 to 0.36 on `walk`) with modest `torso_height` (0.96 to 1.22), whereas online methods shift strongly toward `torso_height` (1.24 to 2.45) to stay upright. On `flip`, all three offline methods keep positive `torso_upright` (+0.21 to +0.35), while every online method flips `torso_upright` negative ($-0.08$ to $-0.44$).
+- **View B** reveals a consistent physical split across all 9 methods, including `Soft FB (z_r)`. On `walk`, offline methods (`Frozen FB`, `Soft FB`, `BLS`) load heavily on `horizontal_velocity` (median 0.33 to 0.35) with modest `torso_height` (1.14 to 1.22), whereas online methods shift strongly toward `torso_height` (1.24 to 2.45) to stay upright. On `flip`, all three offline methods keep positive `torso_upright` (+0.16 to +0.26), while every online method flips `torso_upright` negative ($-0.08$ to $-0.44$).
 
 ![View A geodesic return landscape on walk](figures/view_a_walk_A.png)
 
@@ -95,10 +95,10 @@ All metrics use the pre-registered trust-region Ridge solver at $\rho_{\text{tas
 
 | Case | Measured numbers | What it shows |
 |---|---|---|
-| `Soft FB (z_r)` across all 4 tasks | $\cos = 0.999$, retention 0.96 to 1.02 | Post-hoc ANFIS transfers cleanly to a different FB backbone via $B_{\text{soft}}$ |
-| `BLS` on `run` | $J_{\text{base}} = 44.0 \to J_{\text{proj}} = 97.7$ (2.22x) | Bounded ANFIS projection denoises noisy non-OLS offline latents |
+| `Soft FB (z_r)` across all 4 tasks | $\cos = 0.999$, beats null 4/4, retention 0.86 to 1.07 | Post-hoc ANFIS transfers cleanly to Soft FB S2 via $B_{\text{soft}}$ |
+| `BLS` on `run` | $J_{\text{base}} = 93.0 \to J_{\text{proj}} = 129.0$ (1.39x) | Bounded ANFIS projection still denoises tuned offline BLS latents |
 | `ReLA (z)` on `walk` | $\cos = 0.512 < \text{null p95 } 0.586$, $J: 858.9 \to 365.0$ | Direct-$z$ online gain lives outside the 4-sensor ANFIS subspace |
-| `flip` physical gradient (`torso_upright`) | Offline +0.21 to +0.35 vs Online $-0.08$ to $-0.44$ | Shared ANFIS gradients expose why online methods flip better than zero-shot $z_r$ |
+| `flip` physical gradient (`torso_upright`) | Offline +0.16 to +0.26 vs Online $-0.08$ to $-0.44$ | Shared ANFIS gradients expose why online methods flip better than zero-shot $z_r$ |
 
 ## What This Report Does Not Prove
 
@@ -127,60 +127,60 @@ Scale-fixed online ANFIS norm budgets $\rho_{\text{task}}$ (median across 10 T6.
 
 1. **View A chart parameterization:** The plan originally called View A a 2D great-circle slice. Because an origin-passing 2D plane intersects $S^{49}(\sqrt{50})$ only in a 1D circle, we implemented an exact 2D geodesic normal chart (`sphere_exp` / `sphere_log`) so every grid point, centroid, and transplant path point has exact norm $\sqrt{50}$ (verified by `test_rollout_latents_on_sphere`).
 2. **RQ1 retention statistic and bootstrap:** Implemented as ratio of paired env-seed means with bootstrap over the 10 env seeds (10 latent seeds averaged first), rather than median across latent seeds.
-3. **RQ1 inconclusive rule:** When median cosine beats null p95 but Pearson $r^2$ does not beat null p95, `verdict` is marked `inconclusive`.
+3. **RQ1 inconclusive rule:** When median cosine beats null p95 but Pearson $r^2$ does not beat null p95 (or retention CI falls below confirmation bounds), `verdict` is marked `inconclusive`.
 4. **RQ2B uniform random draws:** Used 10 uniform random-$k$ draws per seed (matching §2.3 rather than §4 text of 5).
 5. **Secondary Elastic-Net scaling:** Column-standardized $M_n$ was used for $\lambda_1$ and $\lambda_2 = 10^{-4}\sigma_{\max}^2(M_n)$ so $\beta$ stayed scale-meaningful. Primary gates used Ridge only.
 6. **Stage B primary methods:** Defined in `config.GATE_PRIMARY_METHODS` as `Frozen FB (z_r)`, `BLS`, and `ANFIS (sep-CMA-ES)` ($\ge 3$ tasks beating null). Stage B closed due to RQ2B (0 of 4 tasks passing).
-7. **Stage execution bug during run:** `--stage all --resume` hit a `KeyError: ['backbone']` in `RowStore` for `null_linear.csv` after `--stage linear` finished. Remaining stages ran cleanly via `--stage rq1`, `rq2`, `rq3`, `plots` on commit `174fa93`, and the resume key bug was patched in commit `e764563` on `feat/posthoc-anfis-projection`.
+7. **2026-12-21 S2 refresh (`stage-a-s2`):** Re-ran `--stage linear`, `rq1`, `rq3`, and `plots` into `artifacts/posthoc-anfis-projection/stage-a-s2/` using per-task tuned `BLS` (`stand` 0.99/0.03/0.10, `walk` 0.995/0.03/0.05, `run` 0.995/0.003/0.20, `flip` 0.995/0.003/0.20) and Soft FB S2 (`walker-softfb-min-b512-s4/checkpoints/900000.pt`). RQ2A and RQ2B depend only on standard FB online methods and `Frozen FB (z_r)` and are carried over unchanged.
 
 ## Appendix B — Pre-Registered Diagnostic Tables
 
 ### B.1 RQ1 Full Table at Shared Norm Budget $\rho_{\text{task}}$ `[pre-registered]`
 
 Null 95th percentile thresholds at $\rho_{\text{task}}$ (100 random vectors per task):
-- `stand`: standard $\cos = 0.607$, $r^2 = 0.208$; soft $\cos = 0.605$, $r^2 = 0.206$.
-- `walk`: standard $\cos = 0.586$, $r^2 = 0.196$; soft $\cos = 0.590$, $r^2 = 0.207$.
-- `run`: standard $\cos = 0.716$, $r^2 = 0.196$; soft $\cos = 0.643$, $r^2 = 0.140$.
-- `flip`: standard $\cos = 0.659$, $r^2 = 0.203$; soft $\cos = 0.631$, $r^2 = 0.176$.
+- `stand`: standard $\cos = 0.607$, $r^2 = 0.208$; soft $\cos = 0.611$, $r^2 = 0.219$.
+- `walk`: standard $\cos = 0.586$, $r^2 = 0.196$; soft $\cos = 0.615$, $r^2 = 0.237$.
+- `run`: standard $\cos = 0.716$, $r^2 = 0.196$; soft $\cos = 0.686$, $r^2 = 0.198$.
+- `flip`: standard $\cos = 0.659$, $r^2 = 0.203$; soft $\cos = 0.628$, $r^2 = 0.180$.
 
 | Task | Method | Median $\cos$ | Median $r^2$ | Oracle $r^2$ | $J_{\text{base}}$ | $J_{\text{proj}}$ | Retention | Verdict |
 |---|---|---:|---:|---:|---:|---:|---:|---|
 | `stand` | `Frozen FB (z_r)` | 0.998 | 0.339 | 0.503 | 549.9 | 510.3 | 0.928 | confirmed |
-| `stand` | `BLS` | 0.975 | 0.359 | 0.624 | 525.5 | 618.6 | 1.177 | confirmed |
+| `stand` | `BLS` | 0.993 | 0.348 | 0.567 | 598.2 | 608.4 | 1.017 | confirmed |
 | `stand` | `LoLA (z)` | 0.765 | 0.242 | 0.371 | 795.4 | 665.5 | 0.837 | inconclusive |
 | `stand` | `ReLA (z)` | 0.731 | 0.294 | 0.379 | 757.1 | 646.6 | 0.854 | inconclusive |
 | `stand` | `CMA-ES (z)` | 0.778 | 0.153 | 0.276 | 853.1 | 579.7 | 0.679 | falsified |
-| `stand` | `OpTI-BFM (TS)` | 0.945 | 0.279 | 0.411 | 546.2 | 510.2 | 0.934 | inconclusive |
-| `stand` | `OpTI-BFM (UCB)` | 0.946 | 0.291 | 0.422 | 527.4 | 481.5 | 0.913 | inconclusive |
+| `stand` | `OpTI-BFM (TS)` | 0.945 | 0.279 | 0.411 | 504.6 | 471.4 | 0.934 | inconclusive |
+| `stand` | `OpTI-BFM (UCB)` | 0.946 | 0.291 | 0.422 | 527.3 | 481.5 | 0.913 | inconclusive |
 | `stand` | `ANFIS (sep-CMA-ES)` | 0.998 | 0.656 | 0.757 | 779.9 | 760.1 | 0.975 | confirmed |
-| `stand` | `Soft FB (z_r)` | 0.999 | 0.327 | 0.520 | 605.7 | 602.9 | 0.996 | confirmed |
+| `stand` | `Soft FB (z_r)` | 0.999 | 0.468 | 0.681 | 697.9 | 639.2 | 0.916 | inconclusive |
 | `walk` | `Frozen FB (z_r)` | 0.998 | 0.428 | 0.654 | 323.3 | 330.4 | 1.022 | confirmed |
-| `walk` | `BLS` | 0.985 | 0.404 | 0.681 | 195.2 | 225.0 | 1.152 | inconclusive |
+| `walk` | `BLS` | 0.995 | 0.412 | 0.673 | 295.9 | 351.1 | 1.186 | confirmed |
 | `walk` | `LoLA (z)` | 0.756 | 0.250 | 0.383 | 773.0 | 436.7 | 0.565 | falsified |
 | `walk` | `ReLA (z)` | 0.512 | 0.158 | 0.244 | 858.9 | 365.0 | 0.425 | falsified |
 | `walk` | `CMA-ES (z)` | 0.790 | 0.232 | 0.347 | 771.7 | 418.1 | 0.542 | falsified |
-| `walk` | `OpTI-BFM (TS)` | 0.841 | 0.313 | 0.442 | 280.1 | 360.8 | 1.288 | confirmed |
-| `walk` | `OpTI-BFM (UCB)` | 0.846 | 0.329 | 0.448 | 280.2 | 335.0 | 1.196 | confirmed |
+| `walk` | `OpTI-BFM (TS)` | 0.841 | 0.313 | 0.442 | 326.7 | 420.9 | 1.288 | confirmed |
+| `walk` | `OpTI-BFM (UCB)` | 0.846 | 0.329 | 0.448 | 280.1 | 335.0 | 1.196 | confirmed |
 | `walk` | `ANFIS (sep-CMA-ES)` | 0.998 | 0.628 | 0.737 | 683.4 | 673.8 | 0.986 | confirmed |
-| `walk` | `Soft FB (z_r)` | 0.999 | 0.395 | 0.586 | 449.9 | 460.2 | 1.023 | confirmed |
+| `walk` | `Soft FB (z_r)` | 0.999 | 0.451 | 0.687 | 414.3 | 441.5 | 1.066 | confirmed |
 | `run` | `Frozen FB (z_r)` | 0.999 | 0.322 | 0.563 | 117.7 | 118.1 | 1.003 | confirmed |
-| `run` | `BLS` | 0.985 | 0.301 | 0.640 | 44.0 | 97.7 | 2.220 | confirmed |
+| `run` | `BLS` | 0.996 | 0.309 | 0.603 | 93.0 | 129.0 | 1.387 | confirmed |
 | `run` | `LoLA (z)` | 0.804 | 0.240 | 0.397 | 291.5 | 155.4 | 0.533 | falsified |
 | `run` | `ReLA (z)` | 0.554 | 0.139 | 0.239 | 278.3 | 142.0 | 0.510 | falsified |
 | `run` | `CMA-ES (z)` | 0.821 | 0.224 | 0.367 | 274.3 | 141.5 | 0.516 | falsified |
-| `run` | `OpTI-BFM (TS)` | 0.951 | 0.318 | 0.523 | 124.2 | 172.6 | 1.390 | confirmed |
+| `run` | `OpTI-BFM (TS)` | 0.951 | 0.318 | 0.523 | 131.7 | 183.1 | 1.390 | confirmed |
 | `run` | `OpTI-BFM (UCB)` | 0.999 | 0.333 | 0.571 | 113.5 | 171.5 | 1.512 | confirmed |
 | `run` | `ANFIS (sep-CMA-ES)` | 0.999 | 0.566 | 0.726 | 213.1 | 219.3 | 1.029 | confirmed |
-| `run` | `Soft FB (z_r)` | 0.999 | 0.296 | 0.537 | 187.2 | 179.6 | 0.959 | confirmed |
+| `run` | `Soft FB (z_r)` | 0.999 | 0.386 | 0.667 | 177.0 | 177.2 | 1.001 | confirmed |
 | `flip` | `Frozen FB (z_r)` | 0.997 | 0.402 | 0.642 | 314.5 | 324.1 | 1.030 | confirmed |
-| `flip` | `BLS` | 0.982 | 0.394 | 0.691 | 313.8 | 310.7 | 0.990 | confirmed |
+| `flip` | `BLS` | 0.995 | 0.419 | 0.676 | 351.0 | 312.4 | 0.890 | inconclusive |
 | `flip` | `LoLA (z)` | 0.659 | 0.204 | 0.308 | 502.1 | 332.0 | 0.661 | falsified |
 | `flip` | `ReLA (z)` | 0.730 | 0.306 | 0.423 | 495.9 | 387.5 | 0.781 | inconclusive |
 | `flip` | `CMA-ES (z)` | 0.766 | 0.272 | 0.401 | 553.4 | 355.3 | 0.642 | falsified |
-| `flip` | `OpTI-BFM (TS)` | 0.772 | 0.185 | 0.299 | 396.5 | 237.9 | 0.600 | falsified |
+| `flip` | `OpTI-BFM (TS)` | 0.772 | 0.185 | 0.299 | 409.1 | 245.3 | 0.600 | falsified |
 | `flip` | `OpTI-BFM (UCB)` | 0.769 | 0.176 | 0.300 | 395.7 | 226.8 | 0.573 | falsified |
 | `flip` | `ANFIS (sep-CMA-ES)` | 0.997 | 0.606 | 0.745 | 454.8 | 447.3 | 0.984 | confirmed |
-| `flip` | `Soft FB (z_r)` | 0.999 | 0.374 | 0.604 | 371.1 | 373.9 | 1.008 | confirmed |
+| `flip` | `Soft FB (z_r)` | 0.999 | 0.452 | 0.690 | 288.5 | 248.9 | 0.863 | inconclusive |
 
 ### B.2 RQ2A Reachability (`ANFIS (sep-CMA-ES)` vs Direct-$z$ Targets at $\rho_{\text{task}}$) `[pre-registered]`
 
@@ -237,20 +237,20 @@ Null 95th percentile thresholds at $\rho_{\text{task}}$ (100 random vectors per 
 
 | Sub-task / delivery | Status | Where |
 |---|---|---|
-| RQ1 norm-constrained projection + 100-vector null | Complete | `artifacts/posthoc-anfis-projection/stage-a/rq1_summary.csv`, `linear_probe.csv`, `null_linear.csv` |
-| RQ2A learned-MF vs fixed-MF reachability + Wasserstein dispersion | Complete | `artifacts/posthoc-anfis-projection/stage-a/rq2a_reach.csv`, `rq2a_dispersion_summary.csv` |
-| RQ2B norm-matched top-$k$ rule transplant vs 3 controls | Complete | `artifacts/posthoc-anfis-projection/stage-a/rq2b_recovery.csv`, `rq2b_rollouts.csv` |
+| RQ1 norm-constrained projection + 100-vector null | Complete | `artifacts/posthoc-anfis-projection/stage-a-s2/rq1_summary.csv`, `linear_probe.csv`, `null_linear.csv` |
+| RQ2A learned-MF vs fixed-MF reachability + Wasserstein dispersion | Complete | `artifacts/posthoc-anfis-projection/stage-a-s2/rq2a_reach.csv`, `rq2a_dispersion_summary.csv` |
+| RQ2B norm-matched top-$k$ rule transplant vs 3 controls | Complete | `artifacts/posthoc-anfis-projection/stage-a-s2/rq2b_recovery.csv`, `rq2b_rollouts.csv` |
 | RQ3 View A geodesic charts + View B physical gradient scatter | Complete | `docs/posthoc-anfis-projection/figures/` (11 PNGs) |
 
 **Provenance.**
-- Host and GPU: `idlab1` GPU0 (RTX 5090), commit `174fa93f976fb0def0f1c3aa26737e1f6d688f23` (`git_dirty = false`).
+- Host and GPU: `idlab1` GPU0 (RTX 5090), commit `e76456359c2d3235157f4007834ab31be901a87c` (`git_dirty = false`).
 - Standard FB checkpoint: `artifacts/runs/fb/walker-T4.1.3.1-zsrl-297/checkpoints/660000.pt` (sha256 `9b194f3546a8377c...`).
-- Soft FB checkpoint: `/home/sam/zsrl-artifacts/T6.5-more-env/softfb/walker_s4_580000.pt` (sha256 `b23288cde678b8d8...`).
-- Artifact directory: `artifacts/posthoc-anfis-projection/stage-a/` (`manifest.json`, `verdicts.json`, `verdicts_rq2.json`).
+- Soft FB S2 checkpoint: `artifacts/runs/soft_fb/walker-softfb-min-b512-s4/checkpoints/900000.pt` (sha256 `dbe0712a4613cea8...`).
+- Artifact directory: `artifacts/posthoc-anfis-projection/stage-a-s2/` (`manifest.json`, `verdicts.json`, `verdicts_rq2.json`).
 
 **Exact commands to regenerate:**
 
 ```bash
 cd /mnt/train-data-1-hdd/sam/zero-shot-rl
-MUJOCO_GL=egl uv run python -m zero_shot_rl.analysis.posthoc_anfis_projection.run_stage_a --stage all --resume --device cuda:0
+MUJOCO_GL=egl uv run python -m zero_shot_rl.analysis.posthoc_anfis_projection.run_stage_a --stage all --resume --device cuda:0 --out-dir artifacts/posthoc-anfis-projection/stage-a-s2
 ```
