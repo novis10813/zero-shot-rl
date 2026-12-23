@@ -701,6 +701,54 @@ class StagePlotsTest(unittest.TestCase):
             with tempfile.TemporaryDirectory() as tmp:
                 self.assertEqual(sorted(self.draw(Path(tmp), C.get_domain_spec(domain), ("stand",))), names)
 
+    def test_exclude_plot_methods_omits_method_from_legends_and_validates_names(self):
+        excluded = "ReLA (z)"
+        rng = np.random.default_rng(0)
+        probe = pd.DataFrame([
+            {"task": "walk", "method": m, "solver": "ridge", "alpha": a, "norm": 10.0 / a, "cosine": 0.9, "r2": 0.8}
+            for m in C.METHODS for a in (1e-3, 1e-2)
+        ])
+        null = pd.DataFrame([
+            {"task": "walk", "method": b, "solver": "ridge", "alpha": a, "norm": 10.0 / a, "cosine": 0.2 + 0.05 * i, "r2": 0.1 + 0.05 * i}
+            for b in ("null:standard", "null:soft") for a in (1e-3, 1e-2) for i in range(4)
+        ])
+        grad = pd.DataFrame([
+            {"task": "walk", "method": m, "latent_id": f"x{i}", **{f"g_{s}": rng.standard_normal() for s in C.SENSORS}, "J_base": rng.random() * 100}
+            for m in C.METHODS for i in range(3)
+        ])
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            probe.to_csv(out / "linear_probe.csv", index=False)
+            null.to_csv(out / "null_linear.csv", index=False)
+            grad.to_csv(out / "view_b_gradients.csv", index=False)
+            probe_before = (out / "linear_probe.csv").read_text()
+            grad_before = (out / "view_b_gradients.csv").read_text()
+            ctx = SimpleNamespace(out=out, tasks=("walk",), spec=C.get_domain_spec("walker"), rho=lambda task: 100.0)
+            legends = {}
+            orig_save = plots._save
+
+            def capture_save(fig, path):
+                legends[path.name.replace(".partial", "")] = [t.get_text() for t in fig.axes[0].get_legend().get_texts()]
+                orig_save(fig, path)
+
+            with mock.patch.object(plots, "_save", side_effect=capture_save), contextlib.redirect_stdout(io.StringIO()):
+                run.stage_plots(ctx, SimpleNamespace(skip_rq2b=True, skip_view_a=True), exclude_plot_methods=(excluded,))
+
+            expected_methods = [m for m in C.METHODS if m != excluded]
+            self.assertNotIn(excluded, legends["rq1_pareto.png"])
+            self.assertTrue(set(expected_methods) <= set(legends["rq1_pareto.png"]))
+            self.assertEqual(legends["view_b.png"], expected_methods)
+            self.assertEqual((out / "linear_probe.csv").read_text(), probe_before)
+            self.assertEqual((out / "view_b_gradients.csv").read_text(), grad_before)
+
+            with self.assertRaises(ValueError):
+                run.stage_plots(ctx, SimpleNamespace(skip_rq2b=True, skip_view_a=True), exclude_plot_methods=("Not A Method",))
+            with mock.patch.object(run, "build_context", side_effect=AssertionError("must validate before loading")):
+                with self.assertRaises(ValueError):
+                    run.main(["--stage", "plots", "--exclude-plot-methods", "Not A Method"])
+        self.assertEqual(run.build_parser().parse_args(["--exclude-plot-methods", excluded]).exclude_plot_methods, [excluded])
+        self.assertEqual(run.build_parser().parse_args([]).exclude_plot_methods, ())
+
 
 class QuadrupedPipelineTest(unittest.TestCase):
     """``main`` on a synthetic quadruped with real loaders; only the reference regeneration and the rollouts are faked."""
