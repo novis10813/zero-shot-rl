@@ -1,7 +1,8 @@
-"""Stage A of docs/posthoc-anfis-projection/stage-a-plan.md: post-hoc ANFIS projection of frozen latents.
+"""Post-hoc ANFIS projection of frozen latents (docs/posthoc-anfis-projection: Walker Stage A and Task 2.1 Quadruped).
 
     uv run python -m zero_shot_rl.analysis.posthoc_anfis_projection.run_stage_a --stage linear --device cuda:0
     uv run python -m zero_shot_rl.analysis.posthoc_anfis_projection.run_stage_a --stage all --resume --device cuda:0
+    uv run python -m zero_shot_rl.analysis.posthoc_anfis_projection.run_stage_a --domain quadruped --skip-rq2b --skip-view-a --resume --device cuda:0
 
 ``--stage linear`` is CPU linear algebra and prints the exact eligible RQ2B pairs and episode counts. Every
 rollout goes through ``zero_shot_rl.inference``; nothing is trained. Row tables are resumable (atomic rewrite),
@@ -16,7 +17,7 @@ import os
 import subprocess
 import sys
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
@@ -27,7 +28,6 @@ from scipy.interpolate import RegularGridInterpolator
 from scipy.stats import spearmanr
 
 from zero_shot_rl.adapt.common import evaluate_zs
-from zero_shot_rl.analysis.anfis_semantic_viz.loaders import load_fb_agent
 from zero_shot_rl.analysis.posthoc_anfis_projection import config as C
 from zero_shot_rl.analysis.posthoc_anfis_projection import plots
 from zero_shot_rl.analysis.posthoc_anfis_projection import reference as R
@@ -114,6 +114,7 @@ class Context:
     resume: bool
     device: torch.device
     tasks: Tuple[str, ...]
+    spec: C.DomainSpec
     ref: R.Reference
     model: object
     phi: np.ndarray
@@ -123,7 +124,7 @@ class Context:
     latents: Dict[Tuple[str, str], R.Latents]
     baseline: pd.DataFrame
     learned: Dict[str, List[R.LearnedBasis]]
-    reference_check: Dict[str, float]
+    reference_check: dict
     _agents: dict = field(default_factory=dict)
     _rewards: object = None
 
@@ -134,14 +135,16 @@ class Context:
     def agent(self, method: str):
         key = "soft" if method == C.SOFT_METHOD else "standard"
         if key not in self._agents:
-            self._agents[key] = R.load_soft_agent(self.device) if key == "soft" else load_fb_agent(self.device)
+            self._agents[key] = (
+                R.load_soft_agent(self.device, self.spec.soft_fb_ckpt, self.spec.soft_fb_sha256) if key == "soft" else R.load_fb_agent(self.spec, self.device)
+            )
         return self._agents[key]
 
     def reward_fn(self, task: str):
         if self._rewards is None:
             from zero_shot_rl.envs.rewards import RewardFunctionConstructor
 
-            self._rewards = RewardFunctionConstructor(domain_name=C.DOMAIN, task_names=list(C.TASKS), seed=C.REFERENCE["seed"], device=torch.device("cpu"))
+            self._rewards = RewardFunctionConstructor(domain_name=self.spec.domain, task_names=list(self.spec.tasks), seed=C.REFERENCE["seed"], device=torch.device("cpu"))
         return self._rewards.reward_functions[task]
 
     def rho(self, task: str) -> float:
@@ -157,28 +160,53 @@ class Context:
         out = []
         for start in range(0, len(zs), chunk):
             batch = torch.as_tensor(zs[start : start + chunk], dtype=torch.float32, device=self.device)
-            out.append(evaluate_zs(agent, batch, C.EVAL_SEEDS, reward_fn, domain=C.DOMAIN))
+            out.append(evaluate_zs(agent, batch, C.EVAL_SEEDS, reward_fn, domain=self.spec.domain))
         return np.concatenate(out)
 
 
-def build_context(out: Path, resume: bool, device: torch.device, tasks: Sequence[str]) -> Context:
+def provenance(spec: C.DomainSpec) -> Dict[str, str]:
+    """The inputs that the cached reference set and the result rows of an out dir depend on."""
+    paths = {name: str(getattr(spec, name).resolve()) for name in ("fb_ckpt", "soft_fb_ckpt", "rnd_dataset")}
+    return {"domain": spec.domain, **paths}
+
+
+def check_provenance(out: Path, spec: C.DomainSpec) -> None:
+    """Refuse an out dir whose cached reference or manifest records other inputs; unrecorded keys (older runs) pass."""
+    recorded = []
+    cache, check, manifest = out / "reference.npz", out / "reference_check.json", out / "manifest.json"
+    if cache.exists():
+        recorded.append((check, json.loads(check.read_text())))
+    if manifest.exists():
+        old = json.loads(manifest.read_text())
+        ckpts = old.get("checkpoints", {})
+        paths = {f"{name}_ckpt": ckpts.get(name, {}).get("path") for name in ("fb", "soft_fb")}
+        recorded.append((manifest, {"domain": old.get("domain"), "rnd_dataset": old.get("rnd_dataset"), **paths}))
+    for source, values in recorded:
+        for key, want in provenance(spec).items():
+            got = values.get(key)
+            if got is not None and (got if key == "domain" else str(Path(got).resolve())) != want:
+                raise ValueError(f"{source}: {key} is {got}, this run uses {want}; use a new --out-dir")
+
+
+def build_context(out: Path, resume: bool, device: torch.device, tasks: Sequence[str], spec: C.DomainSpec) -> Context:
+    check_provenance(out, spec)
     out.mkdir(parents=True, exist_ok=True)
     cache = out / "reference.npz"
     if cache.exists():
         ref = R.Reference.load(cache)
         check = json.loads((out / "reference_check.json").read_text())
     else:
-        ref = R.regenerate_reference()
-        check = R.verify_against_v2(ref)
+        ref = R.regenerate_reference(spec)
+        check = {**R.verify_reference(ref, spec), **provenance(spec)}
         publish(cache, ref.save, resume)
         publish_json(check, out / "reference_check.json", resume)
-    model = S.quantile_model(torch.as_tensor(ref.sensors))
+    model = S.quantile_model(torch.as_tensor(ref.sensors), spec.anfis_config())
     phi = S.feature_matrix(model, torch.as_tensor(ref.sensors))
-    learned = {t: [R.load_learned_basis(spec, ref) for spec in R.online_anfis_specs(t)] for t in tasks}
+    learned = {t: [R.load_learned_basis(online, ref, spec) for online in R.online_anfis_specs(t, spec)] for t in tasks}
     return Context(
-        out, resume, device, tuple(tasks), ref, model, phi, S.OracleR2(phi),
+        out, resume, device, tuple(tasks), spec, ref, model, phi, S.OracleR2(phi),
         S.mapping_matrix(ref.backward, phi), S.mapping_matrix(ref.backward_soft, phi),
-        R.load_latents(), R.load_baseline_returns(), learned, check,
+        R.load_latents(spec=spec), R.load_baseline_returns(spec=spec), learned, check,
     )
 
 
@@ -230,7 +258,7 @@ def view_b_row(ctx: Context, task: str, method: str, latent_id: str, i: int, z: 
     m, _ = ctx.backbone(method)
     theta = S.trust_region(S.RidgePath(m, z), rho).theta
     g = S.expected_physical_gradient(ctx.model, torch.as_tensor(ctx.ref.sensors), theta)
-    return {"task": task, "method": method, "latent_id": latent_id, **{f"g_{s}": float(v) for s, v in zip(C.SENSORS, g)}, "J_base": float(ctx.baseline_j(method, task)[i].mean())}
+    return {"task": task, "method": method, "latent_id": latent_id, **{f"g_{s}": float(v) for s, v in zip(ctx.spec.sensors, g)}, "J_base": float(ctx.baseline_j(method, task)[i].mean())}
 
 
 def baseline_pairs(ctx: Context) -> pd.DataFrame:
@@ -261,7 +289,7 @@ def stage_linear(ctx: Context, args) -> None:
                 probe.add(rows, task, method)
             if not views.has(task, method):
                 views.add([view_b_row(ctx, task, method, lat.ids[i], i, z, rho) for i, z in enumerate(lat.z)], task, method)
-        nulls = S.sphere_samples(C.N_NULL, C.Z_DIM, C.NULL_SEED + C.TASKS.index(task))
+        nulls = S.sphere_samples(C.N_NULL, C.Z_DIM, C.NULL_SEED + ctx.spec.tasks.index(task))
         for backbone in ("standard", "soft"):
             name = f"null:{backbone}"
             if null.has(task, name):
@@ -270,7 +298,8 @@ def stage_linear(ctx: Context, args) -> None:
             null.add(rows, task, name)
     pairs = baseline_pairs(ctx)
     publish_csv(pairs, ctx.out / "eligible_pairs_baseline.csv", ctx.resume)
-    print_eligible(pairs)
+    if not args.skip_rq2b:
+        print_eligible(pairs)
 
 
 def print_eligible(pairs: pd.DataFrame) -> None:
@@ -356,7 +385,7 @@ def stage_b_gate(summary: pd.DataFrame, eligible_tasks: int, rq2b_passes: Option
     rq1_ok = all(per_method.get(m, 0) >= C.STAGE_B_TASKS_REQUIRED for m in C.GATE_PRIMARY_METHODS)
     need = C.STAGE_B_TASKS_REQUIRED if eligible_tasks >= len(C.TASKS) else eligible_tasks
     rq2b_ok = None if rq2b_passes is None else (eligible_tasks > 0 and rq2b_passes >= need)
-    return {"rq1_tasks_beating_null": per_method, "rq1_primary_ok": rq1_ok, "rq2b_eligible_tasks": eligible_tasks, "rq2b_tasks_passing": rq2b_passes, "rq2b_ok": rq2b_ok, "proceed_to_stage_b": bool(rq1_ok and rq2b_ok)}
+    return {"rq1_tasks_beating_null": per_method, "rq1_primary_ok": rq1_ok, "rq2b_eligible_tasks": eligible_tasks, "rq2b_tasks_passing": rq2b_passes, "rq2b_ok": rq2b_ok, "proceed_to_stage_b": None if rq2b_ok is None else bool(rq1_ok and rq2b_ok)}
 
 
 # ---------------------------------------------------------------------------------------------
@@ -385,11 +414,11 @@ def reach_rows(ctx: Context, task: str, target: str, j_learned: np.ndarray, j_fi
 
 def rollout_sensors(ctx: Context, method: str, task: str, z: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
     """Held-out rollouts of one latent on env seeds 25..34: returns ``[10]`` and sensor traces ``[10, T, 4]``."""
-    envs = make_envs(C.DOMAIN, C.EVAL_SEEDS)
+    envs = make_envs(ctx.spec.domain, C.EVAL_SEEDS)
     try:
         ep = rollout(
             ctx.agent(method), envs, torch.as_tensor(z, dtype=torch.float32, device=ctx.device), reward_fn=ctx.reward_fn(task),
-            probes={"sensors": lambda physics: extract_sensors(physics, C.DOMAIN, C.SENSORS)},
+            probes={"sensors": lambda physics: extract_sensors(physics, ctx.spec.domain, ctx.spec.sensors)},
         )
     finally:
         for env in envs:
@@ -443,7 +472,8 @@ def stage_rq2a(ctx: Context) -> None:
     ]
     for t in ctx.tasks:
         frozen = ctx.latents[(C.FROZEN, t)].z
-        summary.append({"task": t, "method": C.FROZEN, "mean_cosine": float(np.mean([S.cosine(frozen[0], z) for z in frozen])), "note": "10 identical latents: sigma_z = 0 on every task (no rollout dispersion measured)"})
+        note = "10 identical latents: sigma_z = 0" if np.allclose(frozen, frozen[0]) else "latents differ across reference seeds: sigma_z > 0"
+        summary.append({"task": t, "method": C.FROZEN, "mean_cosine": float(np.mean([S.cosine(frozen[0], z) for z in frozen])), "note": f"{note} (no rollout dispersion measured)"})
     publish_csv(pd.DataFrame(summary), ctx.out / "rq2a_dispersion_summary.csv", True)
 
 
@@ -566,11 +596,19 @@ def rq2b_verdict(rec: pd.DataFrame, tasks: Sequence[str]) -> dict:
     return {"eligible_tasks": eligible, "passing_tasks": passing, "failing_tasks": failing, "required": need, "verdict": verdict}
 
 
+def rq2b_outcome(rec: pd.DataFrame, tasks: Sequence[str], skipped: bool) -> dict:
+    if skipped:
+        return {"verdict": "skipped", "eligible_tasks": [], "passing_tasks": []}
+    return rq2b_verdict(rec, tasks) if len(rec) else {"verdict": "no_eligible_pairs", "eligible_tasks": [], "passing_tasks": []}
+
+
 def stage_rq2(ctx: Context, args) -> None:
     stage_rq2a(ctx)
-    stage_rq2b(ctx)
-    rec = read_optional(ctx.out / "rq2b_recovery.csv")
-    verdict = rq2b_verdict(rec, ctx.tasks) if len(rec) else {"verdict": "no_eligible_pairs", "eligible_tasks": [], "passing_tasks": []}
+    if args.skip_rq2b:
+        print("[rq2b] skipped (--skip-rq2b)", flush=True)
+    else:
+        stage_rq2b(ctx)
+    verdict = rq2b_outcome(read_optional(ctx.out / "rq2b_recovery.csv"), ctx.tasks, args.skip_rq2b)
     reach = pd.read_csv(ctx.out / "rq2a_reach.csv")
     publish_json({"rq2b": verdict, "rq2a": reach[reach["basis"] == "learned_per_seed"].groupby(["task", "target"])["verdict"].first().reset_index().to_dict("records")}, ctx.out / "verdicts_rq2.json", True)
     print(f"[rq2] RQ2B verdict: {verdict['verdict']} ({verdict['passing_tasks']} of {verdict['eligible_tasks']})", flush=True)
@@ -688,35 +726,40 @@ def stage_plots(ctx: Context, args) -> None:
     fig = ctx.out / "figures"
     rho = {t: ctx.rho(t) for t in ctx.tasks}
     rec, points, cents, paths = (read_optional(ctx.out / name) for name in ("rq2b_recovery.csv", "rq3_points.csv", "rq3_centroids.csv", "rq3_paths.csv"))
+    if args.skip_rq2b:
+        rec = pd.DataFrame()
+    prefix = "" if ctx.spec.domain == "walker" else f"{ctx.spec.domain}_"
     outputs = {
-        "rq1_pareto.png": lambda p: plots.plot_rq1_pareto(pd.read_csv(ctx.out / "linear_probe.csv"), pd.read_csv(ctx.out / "null_linear.csv"), rho, p),
-        "view_b.png": lambda p: plots.plot_view_b(pd.read_csv(ctx.out / "view_b_gradients.csv"), ctx.tasks, p),
+        "rq1_pareto.png": lambda p: plots.plot_rq1_pareto(pd.read_csv(ctx.out / "linear_probe.csv"), pd.read_csv(ctx.out / "null_linear.csv"), rho, p, tasks=ctx.tasks),
+        "view_b.png": lambda p: plots.plot_view_b(pd.read_csv(ctx.out / "view_b_gradients.csv"), ctx.tasks, p, view_b_pairs=ctx.spec.view_b_pairs),
     }
     if len(rec):
-        outputs["rq2b_recovery.png"] = lambda p: plots.plot_rq2b_recovery(rec, p)
-    for task in ctx.tasks:
-        for npz in sorted((ctx.out / "rq3").glob(f"{task}_*.npz")):
-            panel = npz.stem.split("_")[-1]
-            outputs[f"view_a_{task}_{panel}.png"] = lambda p, npz=npz, task=task, panel=panel: plots.plot_view_a(task, panel, dict(np.load(npz)), points, cents, paths, p)
+        outputs["rq2b_recovery.png"] = lambda p: plots.plot_rq2b_recovery(rec, p, tasks=ctx.tasks)
+    if not args.skip_view_a:
+        for task in ctx.tasks:
+            for panel in C.VIEW_A_PLANES:
+                npz = ctx.out / "rq3" / f"{task}_{panel}.npz"
+                if npz.exists():
+                    outputs[f"view_a_{task}_{panel}.png"] = lambda p, npz=npz, task=task, panel=panel: plots.plot_view_a(task, panel, dict(np.load(npz)), points, cents, paths, p)
     for name, draw in outputs.items():
-        publish(fig / name, draw, True)
-        print(f"[plots] {fig / name}", flush=True)
+        publish(fig / f"{prefix}{name}", draw, True)
+        print(f"[plots] {fig / f'{prefix}{name}'}", flush=True)
     if (ctx.out / "rq1_summary.csv").exists():
-        rq2b = rq2b_verdict(rec, ctx.tasks) if len(rec) else {"verdict": "no_eligible_pairs", "eligible_tasks": [], "passing_tasks": []}
+        rq2b = rq2b_outcome(rec, ctx.tasks, args.skip_rq2b)
         gate = stage_b_gate(pd.read_csv(ctx.out / "rq1_summary.csv"), len(rq2b["eligible_tasks"]), len(rq2b["passing_tasks"]) if rq2b["eligible_tasks"] else None)
         publish_json({"rq2b": rq2b, "stage_b_gate": gate}, ctx.out / "verdicts.json", True)
         print(f"[plots] Stage B gate: {gate}", flush=True)
 
 
-def plan(tasks: Sequence[str]) -> Dict[str, int]:
+def plan(tasks: Sequence[str], skip_rq2b: bool = False, skip_view_a: bool = False) -> Dict[str, int]:
     n_task, n_env = len(tasks), len(C.EVAL_SEEDS)
     return {
         "rq1": n_task * len(C.METHODS) * C.N_LATENTS * len(C.ROLLOUT_POINTS) * n_env,
         "rq2a_learned_mf": n_task * len(C.TARGETS) * C.N_LATENTS * n_env,
         "rq2a_dispersion": n_task * len(C.DISPERSION_METHODS) * C.N_LATENTS * n_env,
-        "rq2b_upper_bound": n_task * len(C.SOURCES) * C.N_LATENTS * len(C.KS) * (1 + C.N_UNIFORM + C.N_MASS_MATCHED + C.N_SVD) * n_env,
-        "rq3_view_a_first_panel": n_task * C.GRID**2 * n_env,
-        "rq3_centroids": n_task * len(C.STANDARD_METHODS) * n_env,
+        "rq2b_upper_bound": 0 if skip_rq2b else n_task * len(C.SOURCES) * C.N_LATENTS * len(C.KS) * (1 + C.N_UNIFORM + C.N_MASS_MATCHED + C.N_SVD) * n_env,
+        "rq3_view_a_first_panel": 0 if skip_view_a else n_task * C.GRID**2 * n_env,
+        "rq3_centroids": 0 if skip_view_a else n_task * len(C.STANDARD_METHODS) * n_env,
     }
 
 
@@ -724,43 +767,90 @@ def write_manifest(ctx: Context, args, argv: Sequence[str]) -> None:
     path = ctx.out / "manifest.json"
     old = json.loads(path.read_text()) if path.exists() else {}
     cached = old.get("checkpoints", {})
+    spec = ctx.spec
+    expected_soft = {"expected_sha256": spec.soft_fb_sha256} if spec.soft_fb_sha256 else {}
+
+    def checkpoint(name: str, ckpt: Path, extra: dict) -> dict:
+        entry = cached.get(name, {})
+        return entry if entry.get("path") == str(ckpt) else {"path": str(ckpt), "sha256": sha256(ckpt), **extra}
+
     hashes = {
-        "fb": cached.get("fb") or {"path": str(C.FB_CKPT), "sha256": sha256(C.FB_CKPT), "expected_sha256": C.FB_SHA256},
-        "soft_fb": cached.get("soft_fb") or {"path": str(C.SOFT_FB_CKPT), "sha256": sha256(C.SOFT_FB_CKPT)},
+        "fb": checkpoint("fb", spec.fb_ckpt, {"expected_sha256": spec.fb_sha256}),
+        "soft_fb": checkpoint("soft_fb", spec.soft_fb_ckpt, expected_soft),
         "online_anfis": {t: {b.spec.latent_id: {"path": str(b.spec.source_path), "sha256": sha256(b.spec.source_path)} for b in ctx.learned[t]} for t in ctx.tasks},
     }
     command = "MUJOCO_GL=egl uv run python -m zero_shot_rl.analysis.posthoc_anfis_projection.run_stage_a " + " ".join(argv)
     manifest = {
         "git_sha": _git("rev-parse", "HEAD"), "git_dirty": bool(_git("status", "--porcelain", "--untracked-files=no")),
+        "domain": spec.domain, "skip_rq2b": args.skip_rq2b, "skip_view_a": args.skip_view_a, "latents_dir": str(spec.latents_dir),
         "commands": [*old.get("commands", []), {"command": command, "stage": args.stage, "device": str(ctx.device), "utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}],
-        "checkpoints": hashes, "rnd_dataset": str(C.RND_DATASET), "reference_check": ctx.reference_check, "tasks": list(ctx.tasks), "env_seeds": list(C.EVAL_SEEDS),
-        "planned_episodes": plan(ctx.tasks),
+        "checkpoints": hashes, "rnd_dataset": str(spec.rnd_dataset), "reference_check": ctx.reference_check, "tasks": list(ctx.tasks), "env_seeds": list(C.EVAL_SEEDS),
+        "planned_episodes": plan(ctx.tasks, args.skip_rq2b, args.skip_view_a),
     }
     tmp = path.with_name("manifest.partial.json")
     tmp.write_text(json.dumps(manifest, indent=2, default=float) + "\n")
     os.replace(tmp, path)
 
 
+class _Parser(argparse.ArgumentParser):
+    """Fills and validates the options whose defaults depend on ``--domain``."""
+
+    def parse_args(self, args=None, namespace=None):
+        ns = super().parse_args(args, namespace)
+        spec = C.get_domain_spec(ns.domain)
+        ns.out_dir = spec.default_out_dir if ns.out_dir is None else ns.out_dir
+        ns.tasks = list(spec.tasks) if ns.tasks is None else ns.tasks
+        unknown = [t for t in ns.tasks if t not in spec.tasks]
+        if unknown:
+            self.error(f"argument --tasks: {unknown} not in {ns.domain} tasks {list(spec.tasks)}")
+        return ns
+
+
 def build_parser() -> argparse.ArgumentParser:
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap = _Parser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--domain", choices=tuple(C.DOMAIN_SPECS), default="walker")
     ap.add_argument("--stage", choices=(*STAGES, "all"), default="all")
     ap.add_argument("--dry-run", action="store_true", help="print the plan and episode counts; no files, no rollouts")
     ap.add_argument("--resume", action="store_true", help="continue existing tables and replace derived files")
+    ap.add_argument("--skip-rq2b", action="store_true", help="skip the rule transplant (RQ2B)")
+    ap.add_argument("--skip-view-a", action="store_true", help="skip the View A return grids (stage rq3)")
     ap.add_argument("--device", default="cuda:0")
-    ap.add_argument("--out-dir", type=Path, default=C.OUT_DIR)
-    ap.add_argument("--tasks", nargs="*", default=list(C.TASKS), choices=C.TASKS)
+    ap.add_argument("--out-dir", type=Path, help="default: the domain's output directory")
+    ap.add_argument("--tasks", nargs="*", help="default: all tasks of the domain")
+    ap.add_argument("--latents-dir", type=Path, help="default: the domain's merged latents directory")
+    ap.add_argument("--soft-fb-ckpt", type=Path, help="default: the domain's Soft FB checkpoint; an override is not hash-checked")
     return ap
+
+
+def effective_spec(args) -> C.DomainSpec:
+    """The domain's spec with the command-line path overrides applied."""
+    spec = C.get_domain_spec(args.domain)
+    if args.latents_dir is not None:
+        spec = replace(spec, latents_dir=args.latents_dir)
+    if args.soft_fb_ckpt is not None:
+        spec = replace(spec, soft_fb_ckpt=args.soft_fb_ckpt, soft_fb_sha256=None)
+    return spec
 
 
 def main(argv: Optional[Sequence[str]] = None) -> None:
     argv = list(sys.argv[1:] if argv is None else argv)
     args = build_parser().parse_args(argv)
+    spec = effective_spec(args)
     stages = STAGES if args.stage == "all" else (args.stage,)
+    if args.skip_view_a:
+        if args.stage == "rq3":
+            print("[rq3] View A is the whole rq3 stage and --skip-view-a is set; nothing to do")
+            return
+        stages = tuple(s for s in stages if s != "rq3")
     if args.dry_run:
-        print(json.dumps({"stages": stages, "tasks": args.tasks, "out_dir": str(args.out_dir), "planned_episodes": plan(args.tasks)}, indent=2))
+        plan_json = {
+            "domain": spec.domain, "stages": stages, "tasks": args.tasks, "out_dir": str(args.out_dir), "latents_dir": str(spec.latents_dir),
+            "skip_rq2b": args.skip_rq2b, "skip_view_a": args.skip_view_a, "planned_episodes": plan(args.tasks, args.skip_rq2b, args.skip_view_a),
+        }
+        print(json.dumps(plan_json, indent=2))
         return
     device = torch.device(args.device)
-    ctx = build_context(args.out_dir, args.resume, device, args.tasks)
+    ctx = build_context(args.out_dir, args.resume, device, args.tasks, spec)
     run = {"linear": stage_linear, "rq1": stage_rq1, "rq2": stage_rq2, "rq3": stage_rq3, "plots": stage_plots}
     for stage in stages:
         run[stage](ctx, args)

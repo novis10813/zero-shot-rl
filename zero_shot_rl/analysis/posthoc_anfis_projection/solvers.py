@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
-from typing import Callable, List, Optional, Sequence, Tuple
+from typing import Callable, List, Mapping, Optional, Sequence, Tuple
 
 import numpy as np
 import torch
@@ -25,9 +25,9 @@ from zero_shot_rl.latent.anfis import ANFIS
 # ---------------------------------------------------------------------------------------------
 
 
-def quantile_model(sensors: torch.Tensor) -> ANFIS:
+def quantile_model(sensors: torch.Tensor, anfis_config: Optional[Mapping] = None) -> ANFIS:
     """The shared fixed-membership ANFIS: quantile-initialized once on ``sensors [N, 4]`` and then frozen (float64)."""
-    model = ANFIS(**C.ANFIS_CONFIG)
+    model = ANFIS(**(C.ANFIS_CONFIG if anfis_config is None else anfis_config))
     model.init_from_data(sensors.float())
     return model.double().eval()
 

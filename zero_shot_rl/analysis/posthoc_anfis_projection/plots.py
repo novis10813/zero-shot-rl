@@ -1,9 +1,9 @@
-"""Figures of Stage A (docs/posthoc-anfis-projection/stage-a-plan.md §2.2 to §2.4). Inputs are the CSV/NPZ tables of ``run_stage_a``."""
+"""Figures of the post-hoc ANFIS projection (docs/posthoc-anfis-projection/stage-a-plan.md §2.2 to §2.4). Inputs are the CSV/NPZ tables of ``run_stage_a``."""
 
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Dict, Sequence
+from typing import Dict, Mapping, Optional, Sequence, Tuple
 
 import matplotlib
 
@@ -25,9 +25,9 @@ def _save(fig, path: Path) -> None:
     plt.close(fig)
 
 
-def plot_rq1_pareto(probe: pd.DataFrame, null: pd.DataFrame, rho: Dict[str, float], path: Path) -> None:
+def plot_rq1_pareto(probe: pd.DataFrame, null: pd.DataFrame, rho: Dict[str, float], path: Path, tasks: Optional[Sequence[str]] = None) -> None:
     """Fidelity-norm Pareto curves of the Ridge alpha grid per method (median of 10 latents) against the random-z null band (5 to 95 percent)."""
-    tasks = [t for t in C.TASKS if t in set(probe["task"])]
+    tasks = [t for t in (C.TASKS if tasks is None else tasks) if t in set(probe["task"])]
     fig, axes = plt.subplots(2, len(tasks), figsize=(4.2 * len(tasks), 7), squeeze=False, sharex="col")
     for col, task in enumerate(tasks):
         for row, metric in enumerate(("cosine", "r2")):
@@ -52,10 +52,10 @@ def plot_rq1_pareto(probe: pd.DataFrame, null: pd.DataFrame, rho: Dict[str, floa
     _save(fig, path)
 
 
-def plot_rq2b_recovery(rec: pd.DataFrame, path: Path) -> None:
+def plot_rq2b_recovery(rec: pd.DataFrame, path: Path, tasks: Optional[Sequence[str]] = None) -> None:
     """Rec(k) against cosine progress to the target for top-k, uniform, mass-matched and SVD conditions."""
     sources = sorted(set(rec["source"]))
-    tasks = [t for t in C.TASKS if t in set(rec["task"])]
+    tasks = [t for t in (C.TASKS if tasks is None else tasks) if t in set(rec["task"])]
     fig, axes = plt.subplots(len(sources), len(tasks), figsize=(4.2 * len(tasks), 3.6 * len(sources)), squeeze=False)
     for r, source in enumerate(sources):
         for c, task in enumerate(tasks):
@@ -117,11 +117,12 @@ def plot_view_a(task: str, panel: str, grid: Dict[str, np.ndarray], points: pd.D
     _save(fig, path)
 
 
-def plot_view_b(grad: pd.DataFrame, tasks: Sequence[str], path: Path) -> None:
+def plot_view_b(grad: pd.DataFrame, tasks: Sequence[str], path: Path, view_b_pairs: Optional[Mapping[str, Tuple[str, str]]] = None) -> None:
     """Standardized expected physical gradient plane of all 9 methods (10 latents each), colored by measured J(z_base)."""
+    pairs = C.VIEW_B_PAIRS if view_b_pairs is None else view_b_pairs
     fig, axes = plt.subplots(1, len(tasks), figsize=(4.8 * len(tasks), 4.4), squeeze=False)
     for ax, task in zip(axes[0], tasks):
-        sx, sy = C.VIEW_B_PAIRS[task]
+        sx, sy = pairs[task]
         sub = grad[grad["task"] == task]
         vmin, vmax = sub["J_base"].min(), sub["J_base"].max()
         for method in C.METHODS:

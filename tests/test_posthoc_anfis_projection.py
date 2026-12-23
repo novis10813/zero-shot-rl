@@ -1,10 +1,16 @@
 """Fast synthetic CPU tests of the Stage A math (docs/posthoc-anfis-projection/stage-a-plan.md)."""
 
+import contextlib
+import functools
+import io
+import json
 import math
 import tempfile
 import unittest
+from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
+from unittest import mock
 
 import numpy as np
 import pandas as pd
@@ -12,9 +18,11 @@ import torch
 
 from zero_shot_rl.analysis.posthoc_anfis_projection import config as C
 from zero_shot_rl.analysis.posthoc_anfis_projection import plots
+from zero_shot_rl.analysis.posthoc_anfis_projection import reference as R
 from zero_shot_rl.analysis.posthoc_anfis_projection import run_stage_a as run
 from zero_shot_rl.analysis.posthoc_anfis_projection import solvers as S
-from zero_shot_rl.latent.anfis import get_consequent_theta, set_consequent_theta
+from zero_shot_rl.latent.anfis import ANFIS, get_consequent_theta, set_consequent_theta
+from zero_shot_rl.provenance import sha256
 
 D, P, K = C.Z_DIM, C.N_PARAMS, C.N_RULES
 
@@ -544,6 +552,274 @@ class PlotsTest(unittest.TestCase):
             grad = pd.DataFrame([{"task": "walk", "method": m, "latent_id": f"x{i}", **{f"g_{s}": rng.standard_normal() for s in C.SENSORS}, "J_base": rng.random() * 100} for m in C.METHODS for i in range(10)])
             plots.plot_view_b(grad, ["walk"], Path(tmp) / "b.png")
             self.assertGreater((Path(tmp) / "b.png").stat().st_size, 1000)
+
+
+QUAD = C.DOMAIN_SPECS["quadruped"]
+
+
+def png_width(path: Path) -> int:
+    header = path.read_bytes()[:24]
+    assert header[:8] == b"\x89PNG\r\n\x1a\n", path
+    return int.from_bytes(header[16:20], "big")
+
+
+def quadruped_reference(n: int = 200) -> R.Reference:
+    rng = np.random.default_rng(0)
+    return R.Reference(rng.standard_normal((n, 3)), synthetic_sensors(n).numpy(), rng.standard_normal((n, D)), rng.standard_normal((n, D)))
+
+
+def dry_run(*argv: str) -> dict:
+    out = io.StringIO()
+    with contextlib.redirect_stdout(out):
+        run.main([*argv, "--dry-run"])
+    return json.loads(out.getvalue())
+
+
+class DomainSpecTest(unittest.TestCase):
+    def test_walker_is_the_module_default(self):
+        walker = C.get_domain_spec("walker")
+        self.assertEqual((walker.tasks, walker.sensors, walker.term_counts), (C.TASKS, C.SENSORS, (3, 2, 3, 2)))
+        self.assertEqual((walker.default_out_dir, walker.eval_episodes_csv), (C.OUT_DIR, C.EVAL_EPISODES_CSV))
+        self.assertEqual((walker.anfis_config(), walker.view_b_pairs), (C.ANFIS_CONFIG, C.VIEW_B_PAIRS))
+        with self.assertRaises(ValueError):
+            C.get_domain_spec("point_mass_maze")
+
+    def test_quadruped_basis_and_view_b_axes(self):
+        self.assertEqual(QUAD.tasks, ("stand", "jump", "roll", "roll_fast"))
+        config = QUAD.anfis_config()
+        self.assertEqual([(s["name"], s["num_terms"]) for s in config["sensors"]], [("torso_upright", 2), ("com_height", 3), ("torso_vel_x", 3), ("torso_speed", 2)])
+        model = S.quantile_model(synthetic_sensors(), config)
+        self.assertEqual((tuple(model.sensor_names), model.term_counts), (QUAD.sensors, (2, 3, 3, 2)))
+        self.assertEqual((QUAD.n_rules, QUAD.n_params), (36, 180))
+        self.assertEqual(set(QUAD.view_b_pairs), set(QUAD.tasks))
+        self.assertTrue(all(set(pair) <= set(QUAD.sensors) for pair in QUAD.view_b_pairs.values()))
+        self.assertEqual(QUAD.eval_episodes_csv.parent.name, "stage_a_s2_merged")
+        self.assertIsNone(QUAD.v2_reference)
+
+    def test_every_domain_fits_the_shared_parameter_layout_and_task_thresholds(self):
+        for spec in C.DOMAIN_SPECS.values():
+            self.assertEqual((spec.n_rules, spec.params_per_rule, len(spec.tasks)), (C.N_RULES, C.PARAMS_PER_RULE, len(C.TASKS)), spec.domain)
+
+    def test_path_overrides_drop_the_soft_fb_hash(self):
+        args = run.build_parser().parse_args(["--domain", "quadruped", "--soft-fb-ckpt", "/x.pt", "--latents-dir", "/lat"])
+        spec = run.effective_spec(args)
+        self.assertEqual((spec.soft_fb_ckpt, spec.soft_fb_sha256, spec.eval_episodes_csv), (Path("/x.pt"), None, Path("/lat/eval_episodes.csv")))
+        self.assertEqual(run.effective_spec(run.build_parser().parse_args(["--domain", "quadruped"])), QUAD)
+
+    def test_fb_checkpoint_with_the_wrong_hash_is_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            ckpt = Path(tmp) / "fb.pt"
+            ckpt.write_bytes(b"not the checkpoint")
+            with self.assertRaisesRegex(ValueError, "sha256 mismatch"):
+                R.load_fb_agent(replace(QUAD, fb_ckpt=ckpt))
+
+
+class VerifyReferenceTest(unittest.TestCase):
+    def test_without_a_v2_set_checks_shapes_finiteness_and_norms(self):
+        ref = quadruped_reference()
+        summary = R.verify_reference(ref, QUAD)
+        self.assertEqual(summary["n_states"], 200)
+        self.assertGreater(summary["backward_min_row_norm"], 0.0)
+        nan = ref.sensors.copy()
+        nan[3, 1] = np.nan
+        zero_row = ref.backward_soft.copy()
+        zero_row[0] = 0.0
+        for bad, message in (
+            (replace(ref, sensors=nan), "non-finite"),
+            (replace(ref, backward=ref.backward[:, :-1]), "shape"),
+            (replace(ref, sensors=ref.sensors[:-1]), "shape"),
+            (replace(ref, backward_soft=zero_row), "zero-norm"),
+        ):
+            with self.assertRaisesRegex(ValueError, message):
+                R.verify_reference(bad, QUAD)
+
+
+class DomainCliTest(unittest.TestCase):
+    def test_walker_dry_run_defaults(self):
+        plan = dry_run()
+        self.assertEqual((plan["domain"], plan["tasks"], plan["out_dir"]), ("walker", list(C.TASKS), str(C.OUT_DIR)))
+        self.assertEqual(plan["stages"], list(run.STAGES))
+        self.assertEqual(plan["planned_episodes"], {"rq1": 10800, "rq2a_learned_mf": 1200, "rq2a_dispersion": 800, "rq2b_upper_bound": 40800, "rq3_view_a_first_panel": 9000, "rq3_centroids": 320})
+
+    def test_quadruped_task_2_1_dry_run(self):
+        plan = dry_run("--domain", "quadruped", "--skip-rq2b", "--skip-view-a")
+        self.assertEqual((plan["tasks"], plan["out_dir"]), (list(QUAD.tasks), str(QUAD.default_out_dir)))
+        self.assertEqual(plan["stages"], ["linear", "rq1", "rq2", "plots"])
+        self.assertEqual(plan["planned_episodes"], {"rq1": 10800, "rq2a_learned_mf": 1200, "rq2a_dispersion": 800, "rq2b_upper_bound": 0, "rq3_view_a_first_panel": 0, "rq3_centroids": 0})
+        self.assertEqual(sum(plan["planned_episodes"].values()), 12800)
+
+    def test_tasks_are_validated_against_the_domain(self):
+        self.assertEqual(dry_run("--domain", "quadruped", "--tasks", "roll_fast")["tasks"], ["roll_fast"])
+        for argv in (["--domain", "quadruped", "--tasks", "walk"], ["--tasks", "jump"]):
+            with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+                run.build_parser().parse_args(argv)
+
+    def test_view_a_stage_alone_with_skip_view_a_does_nothing(self):
+        out = io.StringIO()
+        with mock.patch.object(run, "build_context", side_effect=AssertionError("must not load anything")), contextlib.redirect_stdout(out):
+            run.main(["--domain", "quadruped", "--stage", "rq3", "--skip-view-a"])
+        self.assertIn("nothing to do", out.getvalue())
+
+
+class StagePlotsTest(unittest.TestCase):
+    """``stage_plots`` with the plot functions faked: each figure file records what it was drawn from."""
+
+    def draw(self, out: Path, spec: C.DomainSpec, tasks, skip_view_a: bool = False) -> dict:
+        for name in ("linear_probe.csv", "null_linear.csv", "view_b_gradients.csv"):
+            (out / name).write_text("task\n")
+        ctx = SimpleNamespace(out=out, tasks=tasks, spec=spec, rho=lambda task: 1.0)
+        with (
+            mock.patch.object(plots, "plot_rq1_pareto", lambda *a, **k: a[3].write_text("rq1")),
+            mock.patch.object(plots, "plot_view_b", lambda *a, **k: a[2].write_text("view_b")),
+            mock.patch.object(plots, "plot_view_a", lambda task, panel, grid, *a: a[-1].write_text(str(grid["source"]))),
+            contextlib.redirect_stdout(io.StringIO()),
+        ):
+            run.stage_plots(ctx, SimpleNamespace(skip_rq2b=True, skip_view_a=skip_view_a))
+        return {p.name: p.read_text() for p in (out / "figures").iterdir()}
+
+    def write_grids(self, out: Path) -> None:
+        (out / "rq3").mkdir()
+        for stem in ("roll_A", "roll_fast_A"):
+            np.savez(out / "rq3" / f"{stem}.npz", source=stem)
+
+    def test_view_a_of_roll_never_reads_the_roll_fast_grid(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            self.write_grids(out)
+            figures = self.draw(out, QUAD, ("roll",))
+        self.assertEqual({n: v for n, v in figures.items() if "view_a" in n}, {"quadruped_view_a_roll_A.png": "roll_A"})
+
+    def test_skip_view_a_ignores_stale_grids(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp)
+            self.write_grids(out)
+            figures = self.draw(out, QUAD, ("roll", "roll_fast"), skip_view_a=True)
+        self.assertEqual(sorted(figures), ["quadruped_rq1_pareto.png", "quadruped_view_b.png"])
+
+    def test_only_non_walker_figures_carry_the_domain_prefix(self):
+        for domain, names in (("walker", ["rq1_pareto.png", "view_b.png"]), ("quadruped", ["quadruped_rq1_pareto.png", "quadruped_view_b.png"])):
+            with tempfile.TemporaryDirectory() as tmp:
+                self.assertEqual(sorted(self.draw(Path(tmp), C.get_domain_spec(domain), ("stand",))), names)
+
+
+class QuadrupedPipelineTest(unittest.TestCase):
+    """``main`` on a synthetic quadruped with real loaders; only the reference regeneration and the rollouts are faked."""
+
+    def write_inputs(self, root: Path) -> C.DomainSpec:
+        entries, latents, episodes = [], [], []
+        rng = np.random.default_rng(0)
+        for method in C.METHODS:
+            for task in QUAD.tasks:
+                for i in range(C.N_LATENTS):
+                    latent_id = f"ref{i}"
+                    entries.append({"domain": "quadruped", "group": "g", "method": method, "task": task, "latent_id": latent_id, "row_index": len(latents), "array_key": "Z__quadruped"})
+                    latents.append(S.sphere_samples(1, D, len(latents))[0])
+                    episodes += [{"domain": "quadruped", "method": method, "task": task, "latent_id": latent_id, "eval_seed": s, "episode_return": 500 + rng.standard_normal()} for s in C.EVAL_SEEDS]
+        np.savez(root / "latents.npz", Z__quadruped=np.stack(latents))
+        (root / "latents_index.json").write_text(json.dumps(entries))
+        pd.DataFrame(episodes).to_csv(root / "eval_episodes.csv", index=False)
+        manifest = []
+        sensors = synthetic_sensors()
+        for i in range(C.N_LATENTS):
+            torch.manual_seed(i)
+            model = ANFIS(**QUAD.anfis_config())
+            model.init_from_data(sensors)
+            set_consequent_theta(model, torch.randn(P))
+            ckpt = root / f"anfis{i}.pt"
+            model.save(ckpt)
+            manifest += [{"method": "ANFIS (sep-CMA-ES)", "run_id": f"ft{1000 + 10 * i}", "task": t, "source_type": "pt", "source_path": str(ckpt)} for t in QUAD.tasks]
+        (root / "manifest_in.json").write_text(json.dumps(manifest))
+        for name in ("fb.pt", "soft.pt"):
+            (root / name).write_bytes(name.encode())
+        return replace(QUAD, fb_ckpt=root / "fb.pt", soft_fb_ckpt=root / "soft.pt", manifests=(str(root / "manifest_in.json"),), latents_dir=root)
+
+    def test_task_2_1_stages_write_quadruped_outputs(self):
+        returns = np.random.default_rng(1)
+
+        def fake_eval(ctx, method, task, zs, chunk=10):
+            return 500 + returns.standard_normal((len(zs), len(C.EVAL_SEEDS)))
+
+        def fake_rollout(ctx, method, task, z):
+            return 500 + returns.standard_normal(len(C.EVAL_SEEDS)), synthetic_sensors(20).numpy()[None].repeat(len(C.EVAL_SEEDS), 0)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root, out = Path(tmp), Path(tmp) / "out"
+            spec = self.write_inputs(root)
+            fast_bootstrap = functools.partial(S.paired_bootstrap, n_boot=50)
+            log = io.StringIO()
+            with (
+                mock.patch.dict(C.DOMAIN_SPECS, {"quadruped": spec}),
+                mock.patch.object(R, "regenerate_reference", lambda s: quadruped_reference()),
+                mock.patch.object(run.Context, "eval_zs", fake_eval),
+                mock.patch.object(run, "rollout_sensors", fake_rollout),
+                mock.patch.object(run, "stage_rq2b", side_effect=AssertionError("RQ2B must be skipped")),
+                mock.patch.object(run, "stage_rq3", side_effect=AssertionError("View A must be skipped")),
+                mock.patch.object(S, "sparse_path", lambda *a, **k: {}),
+                mock.patch.object(S, "paired_bootstrap", fast_bootstrap),
+                mock.patch.object(C, "N_NULL", 4),
+                contextlib.redirect_stdout(log),
+            ):
+                run.main(["--domain", "quadruped", "--skip-rq2b", "--skip-view-a", "--device", "cpu", "--out-dir", str(out)])
+
+            for name in ("linear_probe.csv", "view_b_gradients.csv", "rq1_summary.csv", "rq2a_reach.csv"):
+                self.assertEqual(set(pd.read_csv(out / name)["task"]), set(QUAD.tasks), name)
+            self.assertTrue({f"g_{s}" for s in QUAD.sensors} <= set(pd.read_csv(out / "view_b_gradients.csv").columns))
+            skipped = {"verdict": "skipped", "eligible_tasks": [], "passing_tasks": []}
+            for name in ("verdicts_rq2.json", "verdicts.json"):
+                self.assertEqual(json.loads((out / name).read_text())["rq2b"], skipped, name)
+            self.assertIsNone(json.loads((out / "verdicts.json").read_text())["stage_b_gate"]["proceed_to_stage_b"])
+            self.assertNotIn("RQ2B eligible", log.getvalue())
+            notes = pd.read_csv(out / "rq2a_dispersion_summary.csv").query("method == @C.FROZEN")["note"]
+            self.assertTrue(notes.str.startswith("latents differ").all())
+            self.assertEqual(sorted(p.name for p in (out / "figures").iterdir()), ["quadruped_rq1_pareto.png", "quadruped_view_b.png"])
+            one_task = root / "one.png"
+            probe, null = pd.read_csv(out / "linear_probe.csv"), pd.read_csv(out / "null_linear.csv")
+            plots.plot_rq1_pareto(probe, null, {t: 100.0 for t in QUAD.tasks}, one_task, tasks=("stand",))
+            self.assertEqual(png_width(out / "figures" / "quadruped_rq1_pareto.png"), 4 * png_width(one_task))
+            plots.plot_view_b(pd.read_csv(out / "view_b_gradients.csv"), ("stand",), one_task, view_b_pairs=QUAD.view_b_pairs)
+            self.assertEqual(png_width(out / "figures" / "quadruped_view_b.png"), 4 * png_width(one_task))
+            manifest = json.loads((out / "manifest.json").read_text())
+            self.assertEqual((manifest["domain"], manifest["skip_rq2b"], manifest["skip_view_a"], manifest["latents_dir"]), ("quadruped", True, True, str(root)))
+            self.assertEqual(manifest["checkpoints"]["soft_fb"]["expected_sha256"], QUAD.soft_fb_sha256)
+
+    def build(self, out: Path, spec: C.DomainSpec, regenerate=lambda s: quadruped_reference()):
+        with mock.patch.object(R, "regenerate_reference", regenerate):
+            return run.build_context(out, True, torch.device("cpu"), spec.tasks, spec)
+
+    def test_an_out_dir_is_bound_to_the_inputs_of_its_cached_reference(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root, out = Path(tmp), Path(tmp) / "out"
+            spec = self.write_inputs(root)
+            self.build(out, spec)
+            self.build(out, spec)
+            for key, value in (("domain", "walker"), ("fb_ckpt", root / "other.pt"), ("soft_fb_ckpt", root / "other.pt"), ("rnd_dataset", root / "other.npz")):
+                with self.assertRaisesRegex(ValueError, rf"{key}.*--out-dir"):
+                    self.build(out, replace(spec, **{key: value}))
+
+    def test_an_out_dir_is_bound_to_the_inputs_of_its_manifest(self):
+        def no_work(spec):
+            raise AssertionError("must reject before regenerating the reference")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            spec = self.write_inputs(root)
+            recorded = {"domain": "quadruped", "rnd_dataset": str(spec.rnd_dataset), "checkpoints": {"fb": {"path": str(spec.fb_ckpt)}, "soft_fb": {"path": str(spec.soft_fb_ckpt)}}}
+            (root / "manifest.json").write_text(json.dumps(recorded))
+            for key, value, named in (("domain", "walker", "domain"), ("fb_ckpt", root / "other.pt", "fb_ckpt"), ("soft_fb_ckpt", root / "other.pt", "soft_fb_ckpt"), ("rnd_dataset", root / "other.npz", "rnd_dataset")):
+                with self.assertRaisesRegex(ValueError, rf"{named}.*--out-dir"):
+                    self.build(root, replace(spec, **{key: value}), no_work)
+
+    def test_manifest_never_keeps_the_path_of_another_checkpoint(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            spec = self.write_inputs(root)
+            stale = {name: {"path": f"/stale/{name}.pt", "sha256": "stale"} for name in ("fb", "soft_fb")}
+            (root / "manifest.json").write_text(json.dumps({"checkpoints": stale}))
+            ctx = SimpleNamespace(out=root, spec=spec, tasks=(), learned={}, device=torch.device("cpu"), reference_check={})
+            run.write_manifest(ctx, SimpleNamespace(skip_rq2b=True, skip_view_a=True, stage="all"), [])
+            written = json.loads((root / "manifest.json").read_text())["checkpoints"]
+            self.assertEqual((written["fb"]["path"], written["fb"]["sha256"]), (str(spec.fb_ckpt), sha256(spec.fb_ckpt)))
+            self.assertEqual((written["soft_fb"]["path"], written["soft_fb"]["sha256"]), (str(spec.soft_fb_ckpt), sha256(spec.soft_fb_ckpt)))
 
 
 if __name__ == "__main__":
