@@ -5,14 +5,14 @@
 - **Plan:** [task-2-1-plan.md](task-2-1-plan.md)
 - **Parent work:** [stage-a-report.md](stage-a-report.md) (Walker Stage A, frozen)
 - **Commit:** `408f884` on `feat/posthoc-anfis-projection` (`git_dirty = false`)
-- **Scope:** Clean `quadruped` (`stand`, `jump`, `roll`, `roll_fast`), 9 methods, 10 latent seeds per method (360 latents total), zero baseline retraining, 12,800 inference episodes on `idlab1` GPU0. RQ2B rule transplant and View A return grids are skipped by design.
+- **Scope:** Clean `quadruped` (`stand`, `jump`, `roll`, `roll_fast`), 8 valid methods in main figures (9 evaluated in raw CSVs, with `ReLA (z)` excluded from main figures because 35 of 40 T6.5 checkpoints fell back to step-0 `z_r` after online divergence), 10 latent seeds per method, zero baseline retraining, 12,800 inference episodes on `idlab1` GPU0. RQ2B rule transplant and View A return grids are skipped by design.
 - **Provenance and reproducibility:** see [Appendix D](#appendix-d-delivery-checklist-provenance-and-reproducibility) for checkpoint hashes, artifact paths, and exact commands.
 
 ## Summary
 
 **Core question.** Do the Walker Stage A structural findings generalize to Clean `quadruped`, namely that offline baselines and `ANFIS (sep-CMA-ES)` project inside a bounded-norm 4-sensor ANFIS basis while stronger direct-$z$ optimizers fail projection due to `basis_norm_limit`?
 
-**Verdict.** **Yes on the core RQ1 and RQ2A structural claim, with one important View B caveat.** All four offline and ANFIS baselines (`Frozen FB (z_r)`, `BLS`, `Soft FB (z_r)`, and `ANFIS (sep-CMA-ES)`) beat the random-$z$ null on 4 of 4 quadruped tasks at $\rho_{\text{task}}$ (cosine 0.987 to 0.999, $r^2$ above null 95th percentile on all 4 tasks). By contrast, both empirically stronger direct-$z$ optimizers (`LoLA (z)` and `CMA-ES (z)`) confirm RQ1 on 0 of 4 tasks and fall below the random-$z$ $r^2$ 95th percentile on 4 of 4 tasks (cosine 0.747 to 0.836, oracle $r^2$ 0.242 to 0.284). In RQ2A, **8 of 8 (100%) significant return gaps over online `ANFIS (sep-CMA-ES)` classify as `basis_norm_limit`** even inside each seed's own learned membership basis. `ReLA (z)` acts as an unplanned within-domain control because it stays near `Frozen FB (z_r)` on quadruped (centroid cosine 0.982 to 0.998), projects cleanly (4 of 4 beating null), and shows no significant gain over `ANFIS (sep-CMA-ES)` on any of the 4 tasks (trails on 3, non-significant +7.1 tie on `jump`). View B physical gradients align with task rewards for in-basis methods, but out-of-basis `LoLA (z)` and `CMA-ES (z)` scatter into negative `com_height` gradients while holding the highest returns.
+**Verdict.** **Yes on the core RQ1 and RQ2A structural claim, with one important View B caveat.** All four offline and ANFIS baselines (`Frozen FB (z_r)`, `BLS`, `Soft FB (z_r)`, and `ANFIS (sep-CMA-ES)`) beat the random-$z$ null on 4 of 4 quadruped tasks at $\rho_{\text{task}}$ (cosine 0.987 to 0.999, $r^2$ above null 95th percentile on all 4 tasks). By contrast, both empirically stronger direct-$z$ optimizers (`LoLA (z)` and `CMA-ES (z)`) confirm RQ1 on 0 of 4 tasks and fall below the random-$z$ $r^2$ 95th percentile on 4 of 4 tasks (cosine 0.747 to 0.836, oracle $r^2$ 0.242 to 0.284). In RQ2A, **8 of 8 (100%) significant return gaps over online `ANFIS (sep-CMA-ES)` classify as `basis_norm_limit`** even inside each seed's own learned membership basis. `ReLA (z)` is excluded from the Quadruped main figures because its T6.5 runs diverged by 40k steps and 35 of 40 stored `best.pt` checkpoints (produced on pre-`22d9b3d` commit `601c1e0`) fell back to step-0 `z_r`. All other 8 quadruped methods have 0 of 40 step-0 fallbacks (see [Appendix A.3](#a3-quadruped-rela-z-divergence-and-step-0-fallback-audit)). View B physical gradients align with task rewards for in-basis methods, but out-of-basis `LoLA (z)` and `CMA-ES (z)` scatter into negative `com_height` gradients while holding the highest returns.
 
 | Method | Backbone | Beats null (cos & $r^2$) | RQ1 confirmed (of 4) | Median $\cos$ at $\rho_{\text{task}}$ | Return retention at $\rho_{\text{task}}$ | Oracle $r^2$ range | Bottom line |
 |---|---|---|---|---|---|---|---|
@@ -20,11 +20,12 @@
 | `BLS` | Standard FB | 4 / 4 | 4 / 4 | 0.987 to 0.994 | 0.937 to 0.981 | 0.536 to 0.574 | Confirmed on all 4 tasks |
 | `ANFIS (sep-CMA-ES)` | Standard FB | 4 / 4 | 4 / 4 | 0.998 | 0.975 to 1.023 | 0.673 to 0.810 | Self-consistent in fixed basis |
 | `Soft FB (z_r)` | Soft FB S2 | 4 / 4 | 0 / 4 | 0.998 | 0.867 to 1.046 | 0.520 to 0.530 | Beats null 4/4, wide CIs (`roll` 0.867) |
-| `ReLA (z)` | Standard FB | 4 / 4 | 2 / 4 | 0.999 | 0.929 to 1.153 | 0.448 to 0.454 | Stays near $z_r$, no gain over ANFIS |
 | `OpTI-BFM (TS)` | Standard FB | 0 / 4 | 0 / 4 | 0.991 to 0.994 | 0.944 to 1.000 | 0.446 to 0.461 | High cosine, $r^2$ below null p95 |
 | `OpTI-BFM (UCB)` | Standard FB | 0 / 4 | 0 / 4 | 0.989 to 0.994 | 0.904 to 0.965 | 0.446 to 0.456 | High cosine, $r^2$ below null p95 |
 | `LoLA (z)` | Standard FB | 0 / 4 | 0 / 4 | 0.747 to 0.808 | 0.847 to 0.933 | 0.242 to 0.270 | Fails $r^2$ null 4/4, inconclusive 4/4 |
 | `CMA-ES (z)` | Standard FB | 0 / 4 | 0 / 4 | 0.763 to 0.836 | 0.738 to 0.871 | 0.254 to 0.284 | Fails $r^2$ null 4/4, falsified on `jump` |
+
+*`ReLA (z)` is omitted from the summary table and main figures because 35 of 40 quadruped checkpoints are step-0 `z_r` fallbacks after online divergence. Its raw rows remain in Appendix B and C for auditability.*
 
 All metrics use the pre-registered trust-region Ridge solver at $\rho_{\text{task}}$ (median scale-fixed norm of online ANFIS: 105.95 `stand`, 89.25 `jump`, 97.69 `roll`, 107.71 `roll_fast`) evaluated on paired env seeds 25 to 34.
 
@@ -45,7 +46,7 @@ All metrics use the pre-registered trust-region Ridge solver at $\rho_{\text{tas
 
 ![Quadruped RQ1 fidelity-norm Pareto curves vs random-z null](figures/quadruped_rq1_pareto.png)
 
-*Each column is one quadruped task (`stand`, `jump`, `roll`, `roll_fast`). Top row plots median cosine to $z_{\text{base}}$ and bottom row plots median reward-space Pearson $r^2$ against log scale-fixed parameter norm $\|\tilde{\theta}\|_2$. Shaded bands mark the 5th to 95th percentile of 100 random-$z$ null vectors (grey standard FB, orange Soft FB), and vertical dotted lines mark $\rho_{\text{task}}$ and $2\rho_{\text{task}}$. Offline baselines, `ANFIS`, and `ReLA` stay near $\cos = 1.0$ at low norm, whereas `LoLA (z)` and `CMA-ES (z)` stay far below 0.9 until norms exceed 1,000 and never rise above the random-$z$ $r^2$ band.*
+*Each column is one quadruped task (`stand`, `jump`, `roll`, `roll_fast`). Top row plots median cosine to $z_{\text{base}}$ and bottom row plots median reward-space Pearson $r^2$ against log scale-fixed parameter norm $\|\tilde{\theta}\|_2$ for the 8 valid methods (`ReLA (z)` excluded due to step-0 fallback after divergence). Shaded bands mark the 5th to 95th percentile of 100 random-$z$ null vectors (grey standard FB, orange Soft FB), and vertical dotted lines mark $\rho_{\text{task}}$ and $2\rho_{\text{task}}$. Offline baselines, `ANFIS`, and `OpTI-BFM` stay near $\cos = 1.0$ at low norm, whereas `LoLA (z)` and `CMA-ES (z)` stay far below 0.9 until norms exceed 1,000 and never rise above the random-$z$ $r^2$ band.*
 
 ### RQ2A: All 8 significant direct-$z$ gaps over ANFIS are `basis_norm_limit`
 
@@ -53,8 +54,7 @@ All metrics use the pre-registered trust-region Ridge solver at $\rho_{\text{tas
 
 **What happened.**
 
-- Across 12 `(task, target)` pairs, 4 pairs (`ReLA (z)` on all 4 tasks) have `no_significant_gap` because `ReLA (z)` trails or ties `ANFIS (sep-CMA-ES)` (baseline gaps $-132.4$ to $+7.1$).
-- **All 8 of 8 (100%) significant positive gaps (`LoLA (z)` and `CMA-ES (z)` across all 4 tasks, baseline gaps $+49.5$ to $+106.9$) classify as `basis_norm_limit`** in both fixed-quantile and learned-MF bases.
+- Across the 8 valid `(task, target)` pairs (`LoLA (z)` and `CMA-ES (z)` across all 4 tasks, baseline gaps $+49.5$ to $+106.9$), **all 8 of 8 (100%) significant positive gaps classify as `basis_norm_limit`** in both fixed-quantile and learned-MF bases. (`ReLA (z)` has `no_significant_gap` on all 4 tasks because 35 of 40 checkpoints reverted to step-0 `z_r`.)
 - Inside each seed's own learned MF basis at $\rho_{\text{task}}$, projected `CMA-ES (z)` scores below online `ANFIS` on all 4 tasks (recovery $-118.4\%$ to $-53.9\%$). Projected `LoLA (z)` recovers at most $+27.4\%$ on `stand` and $+14.4\%$ on `jump`, and falls below `ANFIS` on `roll` ($-64.8\%$) and `roll_fast` ($-0.5\%$).
 - Even at $\alpha = 10^{-5}$ (norm 1,582 to 2,139, 15 to 24 times $\rho_{\text{task}}$), projected `LoLA (z)` and `CMA-ES (z)` still lose 35 to 192 return points relative to unprojected baselines.
 - Seed dispersion replicates Walker verbatim. Cross-seed 50D cosine is low (0.509 to 0.636), Spearman correlation between 50D cosine and 4-sensor Wasserstein distance is weak ($-0.380$ to $+0.138$), and matched-return seed pairs stay closer in physical sensors than unmatched pairs on 8 of 8 `(task, method)` cells (for example, `jump` `LoLA (z)` 0.084 vs. 0.120, `roll_fast` `CMA-ES (z)` 0.121 vs. 0.167).
@@ -63,12 +63,12 @@ All metrics use the pre-registered trust-region Ridge solver at $\rho_{\text{tas
 
 ### View B: Physical gradients separate in-basis methods but break down on out-of-basis direct-$z$
 
-**Idea.** Standardize $r_{\tilde{\theta}}(s)$ at $\rho_{\text{task}}$ to unit variance on the 10k reference set and plot all 9 methods (including `Soft FB (z_r)`) on each task's two primary DMC reward axes colored by measured $J(z_{\text{base}})$. `[pre-registered]`
+**Idea.** Standardize $r_{\tilde{\theta}}(s)$ at $\rho_{\text{task}}$ to unit variance on the 10k reference set and plot the 8 valid methods (including `Soft FB (z_r)`, excluding diverged `ReLA (z)`) on each task's two primary DMC reward axes colored by measured $J(z_{\text{base}})$. `[pre-registered]`
 
 **What happened.**
 
 - The 4 offline and ANFIS baselines (`Frozen FB (z_r)`, `BLS`, `ANFIS (sep-CMA-ES)`, `Soft FB (z_r)`), together with high-cosine `OpTI-BFM`, cluster in positive `torso_upright` ($+0.708$ to $+1.177$) and track task physics: on `jump`, `ANFIS` ($+1.301$), `BLS` ($+1.597$), `OpTI-BFM` ($+1.461$ to $+1.514$), and `Soft FB` ($+1.064$) put strong positive weight on `com_height`, and on `roll_fast`, `BLS` ($+0.736$) and `OpTI-BFM` ($+0.722$ to $+0.735$) shift strongly positive on `torso_speed`.
-- However, the pre-registered View B alignment check fails across all 9 methods pooled ($n = 90$ latents per task). Out-of-basis `LoLA (z)` and `CMA-ES (z)` scatter into negative `com_height` ($-1.740$ to $-0.042$) and lower `torso_upright` ($+0.459$ to $+0.850$) while holding the highest $J(z_{\text{base}})$, producing negative pooled seed-level Spearman correlations with $J(z_{\text{base}})$ on `jump` (`com_height` $-0.176$, `torso_upright` $-0.365$), `roll` (`torso_speed` $-0.121$), and `roll_fast` (`torso_speed` $-0.154$). Restricting to the 4 null-beating offline and ANFIS baselines (`Frozen FB (z_r)`, `BLS`, `ANFIS (sep-CMA-ES)`, `Soft FB (z_r)`, $n = 40$ per task) flips `jump` `com_height` positive ($+0.343$), while `roll` and `roll_fast` stay flat ($-0.004$, $+0.049$) because `Soft FB (z_r)` carries positive `torso_speed` gradients on a weaker backbone. `(post-hoc / descriptive)`
+- However, the pre-registered View B alignment check fails across the 8 valid methods pooled ($n = 80$ latents per task). Out-of-basis `LoLA (z)` and `CMA-ES (z)` scatter into negative `com_height` ($-1.740$ to $-0.042$) and lower `torso_upright` ($+0.459$ to $+0.850$) while holding the highest $J(z_{\text{base}})$, producing negative pooled seed-level Spearman correlations with $J(z_{\text{base}})$ on `jump` (`com_height` $-0.183$, `torso_upright` $-0.393$), `roll` (`torso_speed` $-0.186$, `torso_upright` $-0.456$), and `roll_fast` (`torso_speed` $-0.232$, `torso_upright` $-0.347$). Restricting to the 4 null-beating offline and ANFIS baselines (`Frozen FB (z_r)`, `BLS`, `ANFIS (sep-CMA-ES)`, `Soft FB (z_r)`, $n = 40$ per task) flips `jump` `com_height` positive ($+0.343$), while `roll` and `roll_fast` stay flat ($-0.004$, $+0.049$) because `Soft FB (z_r)` carries positive `torso_speed` gradients on a weaker backbone. `(post-hoc / descriptive)`
 
 **Why / catch.** View B gradients are computed from the $\rho_{\text{task}}$-projected reward $r_{\tilde{\theta}}(s)$. When a method fails RQ1 ($r^2$ below random-$z$ null), its projected 4-sensor gradient is a poor proxy for its true policy reward and should not be read as a physical explanation of its return advantage. `(post-hoc / descriptive)`
 
@@ -81,7 +81,7 @@ All metrics use the pre-registered trust-region Ridge solver at $\rho_{\text{tas
 | Case | Measured numbers | What it shows |
 |---|---|---|
 | `Frozen FB (z_r)` across all 4 tasks | $\cos = 0.999$, retention 1.024 to 1.120 (`roll` 668.3 to 748.8) | Bounded 4-sensor projection confirms and denoises zero-shot FB latents |
-| `ReLA (z)` as within-domain control | Centroid $\cos(z_r, \text{ReLA}) = 0.982$ to $0.998$, beats null 4/4, no significant gain over ANFIS (0/4) | Staying inside the bounded ANFIS subspace preserves projection fidelity but forfeits direct-$z$ return gains |
+| `ReLA (z)` divergence (excluded from main figures) | 35 of 40 T6.5 checkpoints at `selected_step = 0` ($\cos(z, z_r) = 1.000$), and scratch-critic pilot on `jump` collapses 648.7 to 285.1 while predicted $Q$ stays $+18.3$ | Off-policy TD3 gradient into $z$ exploits critic blind spots in 12D quadruped, so stored `best.pt` reverted to step-0 `z_r` |
 | `CMA-ES (z)` on `jump` | $\cos = 0.763$, $r^2 = 0.104 < \text{null } 0.107$, $J: 687.9 \to 507.8$ (learned MF 503.2) | Direct-$z$ jump gain (+105.5 over ANFIS) disappears completely inside bounded-norm 4-sensor ANFIS |
 | `LoLA (z)` View B on `jump` | $J_{\text{base}} = 689.3$ (highest), projected $\bar{g}_{\text{com\_height}} = -1.296$ | Out-of-basis latents produce unfaithful View B gradients when forced through a 4-sensor projection |
 
@@ -117,6 +117,11 @@ Scale-fixed online ANFIS norm budgets $\rho_{\text{task}}$ (median across 10 T6.
 1. **Retention statistic (inherited from Stage A):** Paired return retention is computed as the ratio of paired env-seed means with 10,000-draw bootstrap over the 10 env seeds (`25..34`), averaging the 10 latent seeds per env seed first, matching `stage-a-report.md` verbatim.
 2. **RQ1 inconclusive vs. falsified threshold (inherited from Stage A):** Under `solvers.rq1_verdict`, a cell is `falsified` only when median cosine is at or below null p95 or median retention is below 0.75. Cells whose cosine exceeds null p95 and retention exceeds 0.75, but whose Pearson $r^2$ falls below null p95 (all 4 `LoLA (z)` tasks and 3 `CMA-ES (z)` tasks), are labeled `inconclusive` in `rq1_summary.csv` and fail `beats_null` (0/4) in `verdicts.json`.
 3. **Baseline return means on env seeds 25 to 34 vs. Appendix A of plan:** Plan Appendix A quoted 20-seed means (`25..44`) from `stability_per_task.csv`. All Task 2.1 paired metrics use the pre-registered 10 paired env seeds (`25..34`), matching Stage A.
+4. **Exclusion of `ReLA (z)` from main figures:** `quadruped_rq1_pareto.png` and `quadruped_view_b.png` were regenerated with `--exclude-plot-methods "ReLA (z)"` (commit `093a11b` on `feat/plot-exclude-methods`) so step-0 `z_r` fallbacks are not plotted as online-adapted policies. All 9 methods remain intact in raw CSV/JSON artifacts and Appendix B/C tables.
+
+### A.3 Quadruped `ReLA (z)` divergence and step-0 fallback audit
+
+An audit of `configs/latent-z-stability/manifests/` confirmed that all 5 remaining online quadruped methods (`ANFIS (sep-CMA-ES)`, `LoLA (z)`, `CMA-ES (z)`, `OpTI-BFM (TS)`, `OpTI-BFM (UCB)`) have **0 of 40** `selected_step = 0` checkpoints. By contrast, Quadruped `ReLA (z)` ran on DiCOS commit `601c1e0` (before commit `22d9b3d` excluded step 0 from `<task>_best.pt` selection) and collapsed by 40k steps (`ft1020` `table6.csv`: step 0 returns `874.9 / 610.1 / 782.5 / 534.6` dropped to `485.0 / 260.2 / 285.4 / 260.4` at 40k), causing **35 of 40** `best.pt` checkpoints (`stand` 10/10, `jump` 9/10, `roll` 7/10, `roll_fast` 9/10) to store step-0 `z_r` (`cos(z, z_r) = 1.000000`, `||z - z_r|| = 2.13e-7`). A 1-seed (`ft1000`, 120k env steps) diagnostic pilot on `quadruped/jump` (step-0 IQM 642.0) confirmed that collapse persists across all three remedies: residual critic with `utd = 1` and 20k actor warmup (`633.9 -> 517.4 -> 295.1`), residual critic with `utd = 4` and `actor_lr = 3e-5` (`462.8 -> 241.7 -> 266.8`), and a 1024-wide scratch critic removing frozen `q_base` entirely (`648.7 -> 381.0 -> 285.1`, while critic-predicted $Q$ remained $+18.1$ to $+18.3$). This points to off-policy TD3 critic exploitation in 78D-state / 12D-action quadruped rather than a frozen-critic offset.
 
 ## Appendix B: Pre-registered diagnostic tables
 
