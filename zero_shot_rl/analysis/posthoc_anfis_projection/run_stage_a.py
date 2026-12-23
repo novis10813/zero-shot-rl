@@ -722,16 +722,29 @@ def transplant_paths(ctx: Context) -> List[dict]:
 # ---------------------------------------------------------------------------------------------
 
 
-def stage_plots(ctx: Context, args) -> None:
+def validate_plot_methods(exclude_plot_methods: Sequence[str]) -> Tuple[str, ...]:
+    excluded = tuple(exclude_plot_methods)
+    unknown = [m for m in excluded if m not in C.METHODS]
+    if unknown:
+        raise ValueError(f"Unknown method(s) in --exclude-plot-methods: {unknown}; expected subset of {list(C.METHODS)}")
+    return excluded
+
+
+def stage_plots(ctx: Context, args, exclude_plot_methods: Sequence[str] = ()) -> None:
+    excluded = validate_plot_methods(exclude_plot_methods or getattr(args, "exclude_plot_methods", ()))
     fig = ctx.out / "figures"
     rho = {t: ctx.rho(t) for t in ctx.tasks}
     rec, points, cents, paths = (read_optional(ctx.out / name) for name in ("rq2b_recovery.csv", "rq3_points.csv", "rq3_centroids.csv", "rq3_paths.csv"))
     if args.skip_rq2b:
         rec = pd.DataFrame()
     prefix = "" if ctx.spec.domain == "walker" else f"{ctx.spec.domain}_"
+
+    def filter_methods(df: pd.DataFrame) -> pd.DataFrame:
+        return df[~df["method"].isin(excluded)] if excluded else df
+
     outputs = {
-        "rq1_pareto.png": lambda p: plots.plot_rq1_pareto(pd.read_csv(ctx.out / "linear_probe.csv"), pd.read_csv(ctx.out / "null_linear.csv"), rho, p, tasks=ctx.tasks),
-        "view_b.png": lambda p: plots.plot_view_b(pd.read_csv(ctx.out / "view_b_gradients.csv"), ctx.tasks, p, view_b_pairs=ctx.spec.view_b_pairs),
+        "rq1_pareto.png": lambda p: plots.plot_rq1_pareto(filter_methods(pd.read_csv(ctx.out / "linear_probe.csv")), pd.read_csv(ctx.out / "null_linear.csv"), rho, p, tasks=ctx.tasks),
+        "view_b.png": lambda p: plots.plot_view_b(filter_methods(pd.read_csv(ctx.out / "view_b_gradients.csv")), ctx.tasks, p, view_b_pairs=ctx.spec.view_b_pairs),
     }
     if len(rec):
         outputs["rq2b_recovery.png"] = lambda p: plots.plot_rq2b_recovery(rec, p, tasks=ctx.tasks)
@@ -819,6 +832,7 @@ def build_parser() -> argparse.ArgumentParser:
     ap.add_argument("--tasks", nargs="*", help="default: all tasks of the domain")
     ap.add_argument("--latents-dir", type=Path, help="default: the domain's merged latents directory")
     ap.add_argument("--soft-fb-ckpt", type=Path, help="default: the domain's Soft FB checkpoint; an override is not hash-checked")
+    ap.add_argument("--exclude-plot-methods", nargs="*", default=(), help="method names to omit from RQ1 Pareto and View B plots")
     return ap
 
 
@@ -835,6 +849,7 @@ def effective_spec(args) -> C.DomainSpec:
 def main(argv: Optional[Sequence[str]] = None) -> None:
     argv = list(sys.argv[1:] if argv is None else argv)
     args = build_parser().parse_args(argv)
+    validate_plot_methods(args.exclude_plot_methods)
     spec = effective_spec(args)
     stages = STAGES if args.stage == "all" else (args.stage,)
     if args.skip_view_a:
@@ -851,7 +866,13 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
         return
     device = torch.device(args.device)
     ctx = build_context(args.out_dir, args.resume, device, args.tasks, spec)
-    run = {"linear": stage_linear, "rq1": stage_rq1, "rq2": stage_rq2, "rq3": stage_rq3, "plots": stage_plots}
+    run = {
+        "linear": stage_linear,
+        "rq1": stage_rq1,
+        "rq2": stage_rq2,
+        "rq3": stage_rq3,
+        "plots": lambda c, a: stage_plots(c, a, exclude_plot_methods=a.exclude_plot_methods),
+    }
     for stage in stages:
         run[stage](ctx, args)
     write_manifest(ctx, args, argv)

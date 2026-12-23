@@ -35,6 +35,8 @@ def plot_rq1_pareto(probe: pd.DataFrame, null: pd.DataFrame, rho: Dict[str, floa
             ridge = probe[(probe["task"] == task) & (probe["solver"] == "ridge")]
             for method in C.METHODS:
                 g = ridge[ridge["method"] == method].groupby("alpha")[["norm", metric]].median().sort_index()
+                if len(g) == 0:
+                    continue
                 color, marker = METHOD_STYLE[method]
                 ax.plot(g["norm"], g[metric], marker=marker, ms=4, lw=1.2, color=color, label=method, ls="--" if method == C.SOFT_METHOD else "-")
             for backbone, shade in (("null:standard", "0.55"), ("null:soft", "tab:orange")):
@@ -125,10 +127,14 @@ def plot_view_b(grad: pd.DataFrame, tasks: Sequence[str], path: Path, view_b_pai
         sx, sy = pairs[task]
         sub = grad[grad["task"] == task]
         vmin, vmax = sub["J_base"].min(), sub["J_base"].max()
+        sc = None
         for method in C.METHODS:
             g = sub[sub["method"] == method]
+            if len(g) == 0:
+                continue
             sc = ax.scatter(g[f"g_{sx}"], g[f"g_{sy}"], c=g["J_base"], cmap="viridis", vmin=vmin, vmax=vmax, marker=METHOD_STYLE[method][1], s=30, edgecolors="k", linewidths=0.4, label=method)
-        fig.colorbar(sc, ax=ax, label="measured J(z_base)")
+        if sc is not None:
+            fig.colorbar(sc, ax=ax, label="measured J(z_base)")
         ax.axhline(0, color="0.7", lw=0.6)
         ax.axvline(0, color="0.7", lw=0.6)
         ax.set_xlabel(f"standardized E[dr/d {sx}]")
