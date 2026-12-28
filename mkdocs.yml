@@ -10,6 +10,7 @@ theme:
 
 markdown_extensions:
   - tables
+  - md_in_html
   - fenced_code
   - toc:
       permalink: true

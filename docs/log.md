@@ -61,3 +61,11 @@ Chronological log of experiments, proposals, and milestones for `zero-shot-rl`.
 ## 2026-12-28
 
 - Added an opt-in `constrained_gaussian` ANFIS membership (ordered centers with `delta_min`, bounded or spacing-coupled sigma), an opt-in per-coordinate initial scale for CMA-ES (`cmaes.mf_init_scale`, membership coordinates only) and `zero_shot_rl.latent.mf_audit.audit_anfis_mf`. Defaults are unchanged: `gaussian` checkpoints and the adaptation goldens reproduce as before, so no reported number changes. No training or evaluation was run.
+
+## 2026-12-28
+
+- Ran the `anfis-mf-constraints` study on `idlab1` (95 sep-CMA-ES runs, CUDA, clean only): Stage 2 compares 7 membership-function arms on Walker `3,2,3,2` (commits `d8162b3`, `8c44ef2`, `d9412c5`), D3 extends `constrained_bounded` and `unconstrained_gaussian` to 10 seeds, and Stage 3 runs uniform 2 and 3 term grids on reward sensors for Walker, Quadruped and Point Mass Maze (commit `7858abc`).
+- At 3 seeds `constrained_bounded` led the baseline (final IQM 608.5 vs 587.4). At 10 seeds it is level (595.2 vs 586.5, seed-paired +8.7, 95% CI -6.3 to +22.8). The gain is in membership health: swapped term pairs 40/240 to 0/240, dead rules 23.4% to 1.5%.
+- Published `docs/anfis-mf-constraints/report.md` with 6 figures and physical IF-THEN rule tables, rebuilt by `zero_shot_rl.analysis.anfis_mf_constraints.build_report` on CPU. Enabled `md_in_html` in `mkdocs.yml` so collapsed tables render.
+- Zero-shot numbers of these runs differ from legacy T6.5 (random-stream change of 2026-12-10, CPU vs CUDA): all-task IQM Walker 325.3 vs 306.8, Quadruped 745.7 vs 538.8. Do not compare adapted returns across the two.
+- Adopted for the paper (post-hoc): `constrained_bounded` with a uniform 3 terms per sensor on the exact reward sensors (Walker 81 rules, Quadruped 27, Maze 9). The 4-sensor Quadruped and Maze sets move to a later sensor-expansion ablation, not yet run.
