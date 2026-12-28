@@ -34,7 +34,7 @@ from zero_shot_rl.analysis.anfis_safety_v2.run_stage_a import TaskCtx, Trace, _g
 from zero_shot_rl.analysis.anfis_semantic_viz.loaders import load_fb_agent
 from zero_shot_rl.analysis.anfis_semantic_viz.paths import FB_CKPT, FB_SHA256, anfis_ckpt
 from zero_shot_rl.inference.video import write_video
-from zero_shot_rl.latent.anfis import ANFIS, GaussianMembership, load_anfis, weighted_z
+from zero_shot_rl.latent.anfis import ANFIS, ConstrainedGaussianMembership, GaussianMembership, load_anfis, weighted_z
 from zero_shot_rl.provenance import sha256
 
 BANNERS = {"rule_zero": "RULE ZERO (alpha=0)", "rule_neg": "RULE NEG (alpha=-1)"}
@@ -50,7 +50,7 @@ def mf_audit(model: ANFIS, sensors: torch.Tensor, task: str, seed: int) -> List[
     with torch.no_grad():
         memberships = model.sensor_memberships(sensors)
     for d, (name, mem) in enumerate(zip(model.sensor_names, model.memberships)):
-        if not isinstance(mem, GaussianMembership):
+        if not isinstance(mem, (GaussianMembership, ConstrainedGaussianMembership)):
             raise ValueError(f"MF audit expects Gaussian memberships, got {type(mem).__name__} for {name}")
         mu, sigma = mem.centers.detach(), mem.sigma.detach()
         dominant = torch.bincount(memberships[d].argmax(-1), minlength=mem.num_terms).float() / sensors.shape[0]

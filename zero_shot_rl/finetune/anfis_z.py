@@ -194,6 +194,7 @@ DEFAULT_CONFIG: Dict[str, Any] = {
         "max_sigma": 5.0,
         "diagonal": False,
         "param_scope": "all",
+        "mf_init_scale": None,
         "train_episodes_per_z": 1,
         "episode_steps": None,
         "horizon": None,
