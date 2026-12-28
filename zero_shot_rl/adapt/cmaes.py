@@ -28,6 +28,7 @@ class CmaEsOptimizer:
         diagonal: bool = False,
         min_sigma: float = 1e-6,
         max_sigma: float = 10.0,
+        init_D: Optional[torch.Tensor] = None,
     ):
         mean_1d = init_mean.detach().reshape(-1)
         self.dim = int(mean_1d.numel())
@@ -78,10 +79,15 @@ class CmaEsOptimizer:
         self.sigma = float(init_sigma)
         self.p_sigma = torch.zeros(n, device=self.device, dtype=torch.float64)
         self.p_c = torch.zeros(n, device=self.device, dtype=torch.float64)
-        self.D = torch.ones(n, device=self.device, dtype=torch.float64)
+        if init_D is None:
+            self.D = torch.ones(n, device=self.device, dtype=torch.float64)
+        else:
+            self.D = init_D.detach().to(device=self.device, dtype=torch.float64).clone()
+            if self.D.shape != (n,) or not (torch.isfinite(self.D).all() and (self.D > 0).all()):
+                raise ValueError(f"init_D must hold {n} positive finite values, got shape {tuple(self.D.shape)}")
         if not self.diagonal:
             self.B = torch.eye(n, device=self.device, dtype=torch.float64)
-            self.C = torch.eye(n, device=self.device, dtype=torch.float64)
+            self.C = torch.diag(self.D ** 2)
         else:
             self.B = None
             self.C = None
@@ -202,6 +208,7 @@ class CmaEsUpdater:
             diagonal=bool(c.get("diagonal", False)),
             min_sigma=float(c.get("min_sigma", 1e-4)),
             max_sigma=float(c.get("max_sigma", 5.0)),
+            init_D=latent_param.param_init_scales(param_scope, c.get("mf_init_scale")),
         )
 
         evaluator = CandidateEvaluator(

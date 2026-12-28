@@ -30,6 +30,10 @@ class LatentParam(nn.Module):
             raise ValueError(f"Unknown param_scope {scope!r}; expected one of {PARAM_SCOPES}")
         return list(self.parameters())
 
+    def param_init_scales(self, scope: str = "all", mf_scale: Optional[float] = None) -> Optional[torch.Tensor]:
+        """Per-coordinate initial search scale matching ``get_flat_params(scope)``; ``None`` means uniform."""
+        return None
+
     @torch.no_grad()
     def get_flat_params(self, scope: str = "all") -> torch.Tensor:
         """Return a 1D detached clone of parameters in ``scope``."""
@@ -99,6 +103,21 @@ class ANFISLatent(LatentParam):
         if scope == "consequent":
             return list(self.model.consequent.parameters())
         raise ValueError(f"Unknown param_scope {scope!r}; expected one of {PARAM_SCOPES}")
+
+    def param_init_scales(self, scope: str = "all", mf_scale: Optional[float] = None) -> Optional[torch.Tensor]:
+        """``mf_scale`` on membership coordinates and 1 on consequent ones; ``None`` for ``scope='consequent'``."""
+        if mf_scale is None:
+            return None
+        scale = float(mf_scale)
+        if not (math.isfinite(scale) and scale > 0):
+            raise ValueError(f"mf_init_scale must be positive and finite, got {mf_scale}")
+        tensors = self.param_tensors(scope)
+        if scope == "consequent":
+            return None
+        mf_ids = {id(p) for p in self.model.memberships.parameters()}
+        return torch.cat(
+            [torch.full((p.numel(),), scale if id(p) in mf_ids else 1.0, dtype=torch.float64) for p in tensors]
+        )
 
     def snapshot_state(self) -> Dict[str, torch.Tensor]:
         return {k: v.detach().cpu().clone() for k, v in self.model.state_dict().items()}

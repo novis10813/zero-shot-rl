@@ -1,4 +1,4 @@
-"""Component tests for the constrained Gaussian membership."""
+"""Component tests for the constrained Gaussian membership, per-coordinate CMA-ES scale and MF audit."""
 
 import itertools
 import tempfile
@@ -7,6 +7,8 @@ from pathlib import Path
 
 import torch
 
+from zero_shot_rl.adapt.cmaes import CmaEsOptimizer
+from zero_shot_rl.adapt.latents import ANFISLatent, DirectZLatent
 from zero_shot_rl.latent.anfis import ANFIS, ConstrainedGaussianMembership, load_anfis
 from zero_shot_rl.latent.anfis_setup import warmstart_anfis
 
@@ -165,6 +167,62 @@ class ConstrainedGaussianTest(unittest.TestCase):
         for kwargs in bad:
             with self.subTest(**kwargs), self.assertRaises(ValueError):
                 ConstrainedGaussianMembership(**kwargs)
+
+
+class CmaEsInitScaleTest(unittest.TestCase):
+    def test_init_D_scales_each_coordinate_of_the_first_sample(self):
+        scale = torch.tensor([0.1, 1.0, 3.0, 0.5])
+        for diagonal in (True, False):
+            with self.subTest(diagonal=diagonal):
+                plain = CmaEsOptimizer(torch.zeros(4), init_sigma=0.3, pop_size=64, seed=5, diagonal=diagonal)
+                scaled = CmaEsOptimizer(
+                    torch.zeros(4), init_sigma=0.3, pop_size=64, seed=5, diagonal=diagonal, init_D=scale
+                )
+                torch.testing.assert_close(scaled.ask(), plain.ask() * scale, atol=1e-6, rtol=0)
+
+    def test_full_covariance_keeps_init_D_after_an_update(self):
+        scale = torch.tensor([0.01, 1.0, 1.0, 1.0])
+        opt = CmaEsOptimizer(torch.zeros(4), pop_size=8, seed=5, init_D=scale)
+        opt.tell(opt.ask(), torch.arange(8.0))
+        self.assertLess(float(opt.C[0, 0] / opt.C[1, 1]), 0.01)
+
+    def test_default_and_unit_init_D_are_bit_for_bit_identical(self):
+        for diagonal in (True, False):
+            with self.subTest(diagonal=diagonal):
+                runs = []
+                for kwargs in ({}, {"init_D": None}, {"init_D": torch.ones(6)}):
+                    opt = CmaEsOptimizer(torch.zeros(6), seed=3, diagonal=diagonal, **kwargs)
+                    for _ in range(5):
+                        xs = opt.ask()
+                        opt.tell(xs, -(xs - 1.0).pow(2).sum(-1))
+                    runs.append((opt.ask(), opt.mean, opt.D, opt.sigma))
+                for other in runs[1:]:
+                    for a, b in zip(runs[0][:3], other[:3]):
+                        torch.testing.assert_close(a, b, atol=0, rtol=0)
+                    self.assertEqual(runs[0][3], other[3])
+
+    def test_invalid_init_D_raises(self):
+        for bad in (torch.ones(3), torch.ones(4, 1), torch.tensor([1.0, 0.0, 1.0, 1.0]), torch.full((4,), float("nan"))):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                CmaEsOptimizer(torch.zeros(4), init_D=bad)
+
+    def test_anfis_latent_scales_membership_coordinates_only(self):
+        torch.manual_seed(4)
+        model = _constrained_anfis((3, 2))
+        latent = ANFISLatent(model, torch.randn(16, 2), torch.randn(16, 4))
+        scales = latent.param_init_scales("all", 0.2)
+        flat = latent.get_flat_params("all")
+        self.assertEqual(scales.shape, flat.shape)
+        latent.set_flat_params(torch.where(scales == 0.2, flat + 1.0, flat))
+        for name, p in model.named_parameters():
+            moved = not torch.equal(p.detach().reshape(-1), flat[:p.numel()])
+            flat = flat[p.numel():]
+            self.assertEqual(moved, name.startswith("memberships."), name)
+        self.assertIsNone(latent.param_init_scales("all", None))
+        self.assertIsNone(latent.param_init_scales("consequent", 0.2))
+        self.assertIsNone(DirectZLatent(z_dim=4).param_init_scales("all", 0.2))
+        with self.assertRaises(ValueError):
+            latent.param_init_scales("all", 0.0)
 
 
 if __name__ == "__main__":
