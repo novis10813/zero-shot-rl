@@ -1,27 +1,36 @@
 # Stability of Zero-Shot vs. Finetuned Latent $z$: Stage A Results
 
-**Date:** 2026-12-08 (updated 2026-12-21 for tuned BLS and Soft FB S2, and 2026-12-24 for $z_r$-initialized OpTI-BFM) · **Plan:** [Pre-Registration Plan](stability-plan.md) · **Branch:** `main`
-**Commits:** `c20c748` (`walker` + partial `quadruped/stand`), `fbe8abf` (5-way parallel `quadruped` + `point_mass_maze` shards), `f6d4e8e` (`--mode merge` + `--mode analyze` with heterogeneous $d_z$), `8bb4f95` (OpTI-BFM `init=z_r` refresh)
-**Provenance:** Every metric and figure below is generated directly from `artifacts/latent-z-stability/stage_a_s2_optibfm_merged/summary/stability_report_tables.md`, `stability_domain_summary.csv`, and `stability_per_task.csv` (1,080 latents / 21,600 episodes evaluated on `idlab1` GPU0 with strict `M=1` batching on held-out test seeds 25..44). See [Appendix A](#appendix-a-run-status-operational-notes-and-stage-a-to-stage-b-gate) and [Appendix C](#appendix-c-reproducible-commands) for run provenance and regeneration commands.
+**Date:** 2026-12-08 (updated 2026-12-21 for tuned BLS and Soft FB S2, 2026-12-24 for $z_r$-initialized OpTI-BFM, and 2026-12-28 for `constrained_bounded` ANFIS) · **Plan:** [Pre-Registration Plan](stability-plan.md) · **Branch:** `main`
+**Commits:** `c20c748` (`walker` + partial `quadruped/stand`), `fbe8abf` (5-way parallel `quadruped` + `point_mass_maze` shards), `f6d4e8e` (`--mode merge` + `--mode analyze` with heterogeneous $d_z$), `8bb4f95` (OpTI-BFM `init=z_r` refresh), `7858abc` (Stage 3 ANFIS configs), `f8e4733` (`constrained_anfis_t3` manifests + `--mode replace`)
+**Provenance:** Every metric and figure below is generated directly from `artifacts/latent-z-stability/stage_a_s2_optibfm_anfis_merged/summary/stability_report_tables.md`, `stability_domain_summary.csv`, and `stability_per_task.csv` (1,080 latents / 21,600 episodes evaluated on `idlab1` GPU0 with strict `M=1` batching on held-out test seeds 25..44). See [Appendix A](#appendix-a-run-status-operational-notes-and-stage-a-to-stage-b-gate) and [Appendix C](#appendix-c-reproducible-commands) for run provenance and regeneration commands.
 
 ---
 
 ## 0. Answer in Brief (BLUF)
 
 - **Core Question:** Does online latent finetuning produce more stable latent vectors $z$ than zero-shot $z_r$ or offline BLS?
-- **Verdict:** **Conditional (split between rollout/tail stability vs. latent/semantic stability).** Online finetuning dramatically raises the worst-case return floor (CVaR-20%) and cuts within-$z$ rollout noise $\hat{\sigma}_e$, **but** direct-$z$ search (`CMA-ES (z)`, `LoLA (z)`, `ReLA (z)`) *increases* between-$z$ return variance $\hat{\sigma}_z$ and causes large geometric and semantic divergence ($\overline{\cos} \approx 0.48\text{–}0.64$, angular std $34^\circ\text{–}43^\circ$, implied-$r$ corr $0.10\text{–}0.63$). By contrast, **`ANFIS (sep-CMA-ES)` confirms the pre-registered secondary hypothesis**, preserving high geometric and semantic consistency ($\overline{\cos} = 0.800 / 0.920 / 0.617$, implied-$r$ corr $= 0.804 / 0.915 / 0.604$) while achieving the lowest $\hat{\sigma}_e$ (84.9) and lowest $\hat{\sigma}_z$ (12.3) among high-return online optimizers on `walker`. Re-running `OpTI-BFM` with strong $z_r$ prior anchoring (`init: z_r`) makes both UCB and TS geometrically tight ($\overline{\cos} = 0.990\text{–}1.000$) and yields the lowest overall $\hat{\sigma}_z$ on `walker` (3.5 for UCB), though at lower mean returns (373.1 / 369.9).
+- **Verdict:** **Conditional (split between rollout/tail stability vs. latent/semantic stability).** Online finetuning dramatically raises the worst-case return floor (CVaR-20%) and cuts within-$z$ rollout noise $\hat{\sigma}_e$, **but** direct-$z$ search (`CMA-ES (z)`, `LoLA (z)`, `ReLA (z)`) *increases* between-$z$ return variance $\hat{\sigma}_z$ and causes large geometric and semantic divergence ($\overline{\cos} \approx 0.48\text{–}0.64$, angular std $34^\circ\text{–}43^\circ$, implied-$r$ corr $0.10\text{–}0.63$, with `ReLA (z)` on `quadruped` as an exception explained under RQ3). **`ANFIS (sep-CMA-ES)` only partially confirms the pre-registered secondary check.** Its implied-reward correlation ($0.698 / 0.917 / 0.528$ on `walker / quadruped / point_mass_maze`) beats all three direct-$z$ arms on every domain. No domain has it ahead of all three on both latent cosine and $\hat{\sigma}_z$. The ANFIS arm now comes from a different training setup than the other online arms (Appendix A, note 6). Re-running `OpTI-BFM` with strong $z_r$ prior anchoring (`init: z_r`) makes both UCB and TS geometrically tight ($\overline{\cos} = 0.990\text{–}1.000$) and yields the lowest overall $\hat{\sigma}_z$ on `walker` (3.5 for UCB), though at lower mean returns (373.1 / 369.9).
 
 ### Key Takeaways by Research Question
 
-- **RQ1 (`[pre-registered]` Return variance decomposition, between-$z$ $\hat{\sigma}_z$ vs. within-$z$ $\hat{\sigma}_e$): Mixed (falsified on $\hat{\sigma}_z$ for direct-$z$ search, confirmed on $\hat{\sigma}_e$).** `Frozen FB (z_r)` exhibits low 10k data-seed variance across all three domains ($\hat{\sigma}_z = 11.8 / 7.3 / 3.8$ on `walker / quadruped / point_mass_maze`). Per-task tuned `BLS` achieves $\hat{\sigma}_z = 5.0 / 20.1 / 13.6$ while lifting zero-shot returns over `Frozen FB (z_r)` on `walker` (333.1 vs. 326.2) and `quadruped` (709.2 vs. 638.1). Direct-$z$ online finetuning increases $\hat{\sigma}_z$ (`CMA-ES (z)` 26.4 / 9.6 / 109.3, `LoLA (z)` 30.1 / 13.4 / 69.0, `ReLA (z)` 47.3 / 14.3 / 71.4), while reducing within-$z$ rollout std $\hat{\sigma}_e$ on `walker` (141.2 $\to$ 84.9 for ANFIS, 93.1 for ReLA, 96.9 for LoLA) and `quadruped` (200.7 $\to$ 83.1 for LoLA, 114.2 for CMA-ES). Strong $z_r$-anchored `OpTI-BFM (UCB)` achieves $\hat{\sigma}_z = 3.5 / 19.3 / 1.2$ (`OpTI-BFM (TS)`: 16.7 / 18.0 / 1.3).
-- **RQ2 (`[pre-registered]` Tail robustness, CVaR-20% and worst-seed return): Yes.** Top online finetuning arms substantially lift the worst-20% latent floor on every domain: `CMA-ES (z)` reaches CVaR-20% 551.9 / 719.5 / 497.0 vs. `Frozen FB (z_r)` 279.7 / 584.4 / 225.3, and `ANFIS (sep-CMA-ES)` reaches 507.7 / 636.4 / 405.5. Even the worst single finetune seed (`Min-z`) of `CMA-ES (z)`, `LoLA (z)`, and `ANFIS (sep-CMA-ES)` consistently exceeds the *mean* return of `Frozen FB (z_r)` on `walker` and `point_mass_maze`.
-- **RQ3 (`[pre-registered]` Latent geometry & semantic consistency, ANFIS vs. direct-$z$ secondary check): Confirmed for ANFIS, falsified for direct-$z$.** Across 10 finetune seeds, direct-$z$ search converges to geometrically and semantically distant optima (`CMA-ES (z)` $\overline{\cos} = 0.564 / 0.595 / 0.484$, angular std $38.8^\circ / 37.2^\circ / 43.0^\circ$, implied-$r$ corr 0.427 / 0.281 / 0.100, and `LoLA (z)` $\overline{\cos} = 0.559 / 0.530 / 0.551$). `ANFIS (sep-CMA-ES)` constrains search to a structured sensor-weighted subspace, yielding strictly tighter latent and implied-reward consistency than unconstrained direct-$z$ on all 3 domains ($\overline{\cos} = 0.800 / 0.920 / 0.617$, implied-$r$ corr $= 0.804 / 0.915 / 0.604$) with low $\hat{\sigma}_z$ (12.3) and the lowest $\hat{\sigma}_e$ (84.9) on `walker`.
+- **RQ1 (`[pre-registered]` Return variance decomposition, between-$z$ $\hat{\sigma}_z$ vs. within-$z$ $\hat{\sigma}_e$): Mixed (falsified on $\hat{\sigma}_z$ for direct-$z$ search, confirmed on $\hat{\sigma}_e$).** `Frozen FB (z_r)` exhibits low 10k data-seed variance across all three domains ($\hat{\sigma}_z = 11.8 / 7.3 / 3.8$ on `walker / quadruped / point_mass_maze`). Per-task tuned `BLS` achieves $\hat{\sigma}_z = 5.0 / 20.1 / 13.6$ while lifting zero-shot returns over `Frozen FB (z_r)` on `walker` (333.1 vs. 326.2) and `quadruped` (709.2 vs. 638.1). Direct-$z$ online finetuning increases $\hat{\sigma}_z$ (`CMA-ES (z)` 26.4 / 9.6 / 109.3, `LoLA (z)` 30.1 / 13.4 / 69.0, `ReLA (z)` 47.3 / 14.3 / 71.4), while reducing within-$z$ rollout std $\hat{\sigma}_e$ on `walker` (141.2 $\to$ 93.1 for ReLA, 96.9 for LoLA, 103.4 for ANFIS) and `quadruped` (200.7 $\to$ 83.1 for LoLA, 114.2 for CMA-ES, 118.1 for ANFIS). `ANFIS (sep-CMA-ES)` has $\hat{\sigma}_z = 33.9 / 7.3 / 99.5$. Strong $z_r$-anchored `OpTI-BFM (UCB)` achieves $\hat{\sigma}_z = 3.5 / 19.3 / 1.2$ (`OpTI-BFM (TS)`: 16.7 / 18.0 / 1.3).
+- **RQ2 (`[pre-registered]` Tail robustness, CVaR-20% and worst-seed return): Yes.** Top online finetuning arms substantially lift the worst-20% latent floor on every domain: `CMA-ES (z)` reaches CVaR-20% 551.9 / 719.5 / 497.0 vs. `Frozen FB (z_r)` 279.7 / 584.4 / 225.3, and `ANFIS (sep-CMA-ES)` reaches 482.4 / 700.6 / 306.3. At domain level, even the worst single finetune seed (`Min-z`, averaged over tasks) of `CMA-ES (z)`, `LoLA (z)`, and `ANFIS (sep-CMA-ES)` consistently exceeds the *mean* return of `Frozen FB (z_r)` on `walker` and `point_mass_maze`.
+- **RQ3 (`[pre-registered]` Latent geometry & semantic consistency, ANFIS vs. direct-$z$ secondary check): Partially confirmed for ANFIS.** The plan asks whether ANFIS has higher $\overline{\cos}$ and lower $\hat{\sigma}_z$ than direct-$z$ search. Direct-$z$ search mostly reaches distant optima (`CMA-ES (z)` $\overline{\cos} = 0.564 / 0.595 / 0.484$, `LoLA (z)` $0.559 / 0.530 / 0.551$).
+    - Implied-$r$ corr: **yes on all 3 domains**. ANFIS has $0.698 / 0.917 / 0.528$, above `CMA-ES (z)`, `LoLA (z)` and `ReLA (z)`.
+    - $\overline{\cos}$: ANFIS has $0.686 / 0.926 / 0.525$. It beats all three on `walker` (next best `ReLA (z)` 0.622). `ReLA (z)` is higher on `quadruped` (0.944). `ReLA (z)` (0.644) and `LoLA (z)` (0.551) are higher on `point_mass_maze`.
+    - $\hat{\sigma}_z$: ANFIS beats all three only on `quadruped` (7.3). Its 33.9 on `walker` exceeds `CMA-ES (z)` 26.4 and `LoLA (z)` 30.1. Its 99.5 on `point_mass_maze` exceeds `LoLA (z)` 69.0 and `ReLA (z)` 71.4.
+    - `(post-hoc / descriptive)` Some direct-$z$ cosines include checkpoints that never left the shared start. The T6.5 manifests record `selected_step` 0 for 35/40 `ReLA (z)` checkpoints on `quadruped`, and for 27/40 `ReLA (z)` and 17/40 `LoLA (z)` checkpoints on `point_mass_maze`. The new ANFIS manifests have none.
+    - This replaces the earlier "Confirmed" verdict, which overlooked the higher `ReLA (z)` cosine on `quadruped` and `point_mass_maze`.
 - **RQ4 (`[pre-registered]` Stage A $\to$ Stage B gate & Secondary backbone reference): Stage B waived.** `Frozen FB (z_r)` on `walker` yields $\hat{\sigma}_z = 44.39 / 0.00 / 3.00 / 0.00$ (`stand / walk / run / flip`, domain mean $11.85 < 30.0$, $\overline{\cos} = 0.994$), and 11/12 tasks across all 3 domains fall below 30.0. Because 10k `ref_seed` subsampling is already insensitive on 11/12 tasks, Stage B (20 paired finetuning runs) was waived (Option A). Reported separately as `Secondary (Backbone Reference)`, the shared-hyperparameter Soft FB S2 (`q_aggregation=min`, `batch_size=512`, `uniform_volume`) remains geometrically tight ($\overline{\cos} = 0.996 / 0.996 / 0.953$) and improves `walker` (377.0 vs. `Frozen FB` 326.2) and `quadruped` (538.7 vs. prior Soft FB 421.7), though with higher rollout noise $\hat{\sigma}_e$ (161.3 on `walker`, 267.1 on `quadruped`) and higher `quadruped` $\hat{\sigma}_z$ (51.7). On `point_mass_maze`, under `weighted_z` (10k sparse offline rewards), `s3@820k` drops to Mean 15.0 / IQM 13.3 even though under the official goal-state `infer_z` protocol (seeds 25..44) it improves from 209.2 (prior Soft FB `s4@840k`) to 241.6 (`reach_top_left=727.2`, `reach_top_right=237.0`, `reach_bottom_left=2.3`, `reach_bottom_right=0.0`).
 
 ### Exploratory Observations `(post-hoc / descriptive)`
 
 - **Many-to-one policy redundancy on `quadruped` `(post-hoc / descriptive)`:** `CMA-ES (z)` and `LoLA (z)` achieve very small between-$z$ return variance ($\hat{\sigma}_z = 9.6 / 13.4$, CVaR-20% 719.5 / 731.8) despite large latent and implied-reward divergence ($\overline{\cos} = 0.595 / 0.530$, implied-$r$ corr 0.281 / 0.268). Distinct points on the $\sqrt{d_z}$-sphere induce distinct implied rewards yet nearly identical high-return quadruped behaviors.
-- **Per-task tuned `BLS` eliminates the `quadruped` policy cliff `(post-hoc / descriptive)`:** Tightening `target_cos` from 0.95 to 0.98–0.995 with per-task `lr` and `top_frac` keeps `BLS` geometrically tight ($\overline{\cos} = 0.994 / 0.997$, angular std $4.1^\circ / 2.7^\circ$) while raising `quadruped` mean return to 709.2 (CVaR-20% 663.2, matching `ANFIS (sep-CMA-ES)` 709.8) and cutting `quadruped` $\hat{\sigma}_z$ to 20.1 and `walker` $\hat{\sigma}_z$ to 5.0 (lowest among offline methods on `walker`).
+- **Per-task tuned `BLS` eliminates the `quadruped` policy cliff `(post-hoc / descriptive)`:** Tightening `target_cos` from 0.95 to 0.98–0.995 with per-task `lr` and `top_frac` keeps `BLS` geometrically tight ($\overline{\cos} = 0.994 / 0.997$, angular std $4.1^\circ / 2.7^\circ$) while raising `quadruped` mean return to 709.2 (CVaR-20% 663.2, below the refreshed `ANFIS (sep-CMA-ES)` at 738.8) and cutting `quadruped` $\hat{\sigma}_z$ to 20.1 and `walker` $\hat{\sigma}_z$ to 5.0 (lowest among offline methods on `walker`).
+- **The `ANFIS (sep-CMA-ES)` refresh moves each domain differently `(post-hoc / descriptive)`:** Arrows read legacy T6.5 model $\to$ `constrained_bounded` model with 3 terms per reward sensor. Several things changed at once, so no delta isolates one cause (Appendix A, note 6).
+    - `quadruped` (3 sensors, 27 rules, up from 4 sensors and 36 rules with `torso_vel_x` dropped) improves. Mean 709.8 $\to$ 738.8, IQM 718.6 $\to$ 740.0, CVaR-20% 636.4 $\to$ 700.6, $\hat{\sigma}_z$ 28.6 $\to$ 7.3, $\hat{\sigma}_e$ 152.4 $\to$ 118.1, $\overline{\cos}$ 0.920 $\to$ 0.926, implied-$r$ corr 0.915 $\to$ 0.917. Its $\hat{\sigma}_z$ now matches `Frozen FB (z_r)` (7.3) and is the lowest among online methods.
+    - `walker` (4 sensors, 81 rules, 429 parameters, up from 36 rules and 200) has similar return but less stability. Mean 539.4 $\to$ 542.5 and IQM 540.7 $\to$ 546.9 (`stand` 780.9 $\to$ 798.1, `flip` 465.5 $\to$ 501.8). CVaR-20% drops 507.7 $\to$ 482.4, $\hat{\sigma}_z$ rises 12.3 $\to$ 33.9 (`walk` 18.6 $\to$ 63.7), $\overline{\cos}$ falls 0.800 $\to$ 0.686, and implied-$r$ corr falls 0.804 $\to$ 0.698. ANFIS no longer has the lowest $\hat{\sigma}_z$ among online methods (`OpTI-BFM (UCB)` 3.5, `CMA-ES (z)` 26.4) or the lowest $\hat{\sigma}_e$ (`ReLA (z)` 93.1, `LoLA (z)` 96.9, ANFIS 103.4).
+    - `point_mass_maze` (`pos_x`, `pos_y` only, 9 rules, 39 parameters, velocity sensors dropped) gets worse. Mean 500.0 $\to$ 413.2, IQM 505.6 $\to$ 408.6, CVaR-20% 405.5 $\to$ 306.3, $\hat{\sigma}_z$ 65.4 $\to$ 99.5, $\overline{\cos}$ 0.617 $\to$ 0.525. `reach_top_right` falls 757.2 $\to$ 517.9, and 4 of 10 seeds score near 0 on `reach_bottom_right`. `reach_top_left` stays strong (919.5 $\to$ 906.0) with much tighter latents ($\overline{\cos}$ 0.358 $\to$ 0.825).
 - **Prior-anchored `OpTI-BFM` (`init: z_r`) lifts `walker` stability and removes sparse-maze drift `(post-hoc / descriptive)`:** Replacing the legacy T6.5 `init: prior, lam: 1.0` runs with `init: z_r, lam: 1000.0, sigma: 1.0` on `walker` eliminates the previous `walker/run` bimodality ($\hat{\sigma}_z$: 44.9 / 44.6 $\to$ 0.0 / 7.5) and delivers major domain-wide gains (`OpTI-BFM (UCB)` Mean 336.0 $\to$ 373.1, $\hat{\sigma}_z$ 30.9 $\to$ 3.5, $\overline{\cos}$ 0.884 $\to$ 0.991, and `OpTI-BFM (TS)` Mean 347.6 $\to$ 369.9, $\hat{\sigma}_z$ 30.2 $\to$ 16.7, $\overline{\cos}$ 0.896 $\to$ 0.990). On `point_mass_maze` (`init: z_r, lam: 10000.0, sigma: 1.0`), `reach_top_left` no longer collapses online (0/10 step-0 fallbacks vs. 10/10 previously, Mean 894.3 / 892.2 vs. 926.6 / 923.8 due to the post-12/10 reference-set RNG stream), while the 3 zero-start sparse tasks (`reach_top_right`, `reach_bottom_left`, `reach_bottom_right`) stay at 0.0 because zero observed rollout rewards keep the strongly regularized posterior anchored at the zero-return $z_r$ prior ($\overline{\cos} = 0.999\text{–}1.000$, $\hat{\sigma}_z = 0.0$).
 
 ---
@@ -45,7 +54,7 @@
 | Primary (Zero-shot / Offline) | Frozen FB (z_r) | 326.2 | 326.9 | 279.7 | 267.4 | 54.2 | 11.8 | 141.2 | 36.0 | 0.020 | 0.026 | 0.994 | 4.4 | 0.984 |
 | Primary (Zero-shot / Offline) | BLS | 333.1 | 332.8 | 303.4 | 295.6 | 33.6 | 5.0 | 125.7 | 23.8 | 0.012 | 0.029 | 0.994 | 4.1 | 0.988 |
 | Primary (Online Finetuned) | CMA-ES (z) | 610.3 | 614.2 | 551.9 | 540.1 | 48.1 | 26.4 | 139.0 | 41.0 | 0.036 | 0.044 | 0.564 | 38.8 | 0.427 |
-| Primary (Online Finetuned) | ANFIS (sep-CMA-ES) | 539.4 | 540.7 | 507.7 | 498.1 | 27.0 | 12.3 | 84.9 | 22.7 | 0.052 | 0.037 | 0.800 | 22.6 | 0.804 |
+| Primary (Online Finetuned) | ANFIS (sep-CMA-ES) | 542.5 | 546.9 | 482.4 | 469.0 | 56.1 | 33.9 | 103.4 | 41.8 | 0.129 | 0.075 | 0.686 | 31.1 | 0.698 |
 | Primary (Online Finetuned) | LoLA (z) | 593.7 | 595.7 | 542.7 | 523.3 | 42.2 | 30.1 | 96.9 | 37.2 | 0.089 | 0.053 | 0.559 | 39.1 | 0.505 |
 | Primary (Online Finetuned) | ReLA (z) | 607.0 | 612.1 | 529.4 | 507.5 | 77.1 | 47.3 | 93.1 | 54.8 | 0.184 | 0.076 | 0.622 | 35.8 | 0.633 |
 | Primary (Online Finetuned) | OpTI-BFM (UCB) | 373.1 | 371.5 | 341.9 | 335.4 | 30.4 | 3.5 | 123.2 | 25.8 | 0.001 | 0.008 | 0.991 | 5.1 | 0.979 |
@@ -59,7 +68,7 @@
 | Primary (Zero-shot / Offline) | Frozen FB (z_r) | 638.1 | 636.3 | 584.4 | 568.9 | 48.4 | 7.3 | 200.7 | 42.6 | 0.007 | 0.013 | 0.997 | 2.8 | 0.972 |
 | Primary (Zero-shot / Offline) | BLS | 709.2 | 712.3 | 663.2 | 645.8 | 36.5 | 20.1 | 117.4 | 32.6 | 0.038 | 0.026 | 0.997 | 2.7 | 0.984 |
 | Primary (Online Finetuned) | CMA-ES (z) | 759.9 | 762.3 | 719.5 | 712.0 | 32.7 | 9.6 | 114.2 | 27.5 | 0.016 | 0.013 | 0.595 | 37.2 | 0.281 |
-| Primary (Online Finetuned) | ANFIS (sep-CMA-ES) | 709.8 | 718.6 | 636.4 | 608.8 | 37.2 | 28.6 | 152.4 | 47.2 | 0.048 | 0.033 | 0.920 | 15.6 | 0.915 |
+| Primary (Online Finetuned) | ANFIS (sep-CMA-ES) | 738.8 | 740.0 | 700.6 | 690.4 | 22.4 | 7.3 | 118.1 | 27.3 | 0.007 | 0.008 | 0.926 | 14.9 | 0.917 |
 | Primary (Online Finetuned) | LoLA (z) | 765.1 | 766.9 | 731.8 | 725.8 | 20.8 | 13.4 | 83.1 | 23.0 | 0.036 | 0.016 | 0.530 | 40.7 | 0.268 |
 | Primary (Online Finetuned) | ReLA (z) | 654.1 | 658.3 | 615.6 | 605.2 | 39.8 | 14.3 | 164.5 | 29.3 | 0.013 | 0.020 | 0.944 | 10.9 | 0.851 |
 | Primary (Online Finetuned) | OpTI-BFM (UCB) | 699.7 | 702.7 | 652.0 | 639.2 | 37.5 | 19.3 | 113.6 | 33.1 | 0.067 | 0.032 | 0.999 | 1.7 | 0.992 |
@@ -73,7 +82,7 @@
 | Primary (Zero-shot / Offline) | Frozen FB (z_r) | 230.3 | 230.3 | 225.3 | 223.2 | 2.8 | 3.8 | 9.0 | 4.3 | 0.122 | 1.038 | 0.964 | 10.2 | 0.932 |
 | Primary (Zero-shot / Offline) | BLS | 5.4 | 0.6 | 0.0 | 0.0 | 1.7 | 13.6 | 1.2 | 13.6 | 0.323 | 2.410 | 0.937 | 13.8 | 0.821 |
 | Primary (Online Finetuned) | CMA-ES (z) | 681.2 | 710.6 | 497.0 | 427.2 | 74.6 | 109.3 | 125.2 | 115.4 | 0.299 | 0.222 | 0.484 | 43.0 | 0.100 |
-| Primary (Online Finetuned) | ANFIS (sep-CMA-ES) | 500.0 | 505.6 | 405.5 | 399.3 | 100.0 | 65.4 | 75.4 | 67.8 | 0.274 | 0.226 | 0.617 | 35.7 | 0.604 |
+| Primary (Online Finetuned) | ANFIS (sep-CMA-ES) | 413.2 | 408.6 | 306.3 | 293.9 | 138.3 | 99.5 | 108.5 | 102.8 | 0.422 | 0.814 | 0.525 | 41.8 | 0.528 |
 | Primary (Online Finetuned) | LoLA (z) | 468.5 | 438.5 | 433.3 | 432.4 | 10.6 | 69.0 | 42.5 | 70.7 | 0.218 | 0.716 | 0.551 | 39.7 | 0.418 |
 | Primary (Online Finetuned) | ReLA (z) | 255.6 | 232.9 | 228.1 | 228.1 | 13.1 | 71.4 | 12.6 | 71.7 | 0.579 | 1.964 | 0.644 | 34.2 | 0.300 |
 | Primary (Online Finetuned) | OpTI-BFM (UCB) | 223.6 | 223.7 | 221.2 | 221.1 | 2.9 | 1.2 | 5.8 | 1.8 | 0.010 | 0.005 | 1.000 | 0.0 | 1.000 |
@@ -111,6 +120,9 @@ All 9 arms completed 100% of planned evaluations (10 latents $\times$ 20 held-ou
    - Tuned `BLS` (`quadruped`): `stand` 0.99/0.03/0.20, `jump` 0.98/0.03/0.05, `roll` 0.99/0.03/0.20, `roll_fast` 0.98/0.003/0.05.
    - Soft FB S2 checkpoints: `walker` `artifacts/runs/soft_fb/walker-softfb-min-b512-s4/checkpoints/900000.pt` (sha256 `dbe0712a4613cea8...`), `quadruped` `artifacts/runs/soft_fb/quadruped-softfb-min-b512-s3/checkpoints/300000.pt` (sha256 `8afc04d8ec761ea3...`), `point_mass_maze` `artifacts/runs/soft_fb/point_mass_maze-softfb-min-b512-s3/checkpoints/820000.pt` (sha256 `d096e3d548b227ef...`).
 5. **2026-12-24 refresh (`OpTI-BFM` `init: z_r` rerun):** Re-ran `OpTI-BFM (UCB)` and `OpTI-BFM (TS)` at commit `8bb4f95` on `walker` (20 runs on `idlab1`, `init: z_r`, `lam: 1000.0`, `sigma: 1.0`) and `point_mass_maze` (20 runs on DiCOS Slurm array 8842870, `init: z_r`, `lam: 10000.0`, `sigma: 1.0`, synced to `idlab1`; outputs in `artifacts/optibfm-zr-rerun/{walker,maze}/`), replacing legacy T6.5 `init: prior, lam: 1.0` runs that collapsed online or fell back to step 0. Incrementally evaluated 3,200 new inference episodes on `idlab1` GPU0 (eval seeds 25..44) and merged on top of `stage_a_s2_merged` into `artifacts/latent-z-stability/stage_a_s2_optibfm_merged/`. All other methods and all of `quadruped` are byte-for-byte unchanged.
+6. **2026-12-28 refresh (`ANFIS (sep-CMA-ES)` with `constrained_bounded`, 3 terms per reward sensor):** Replaced all ANFIS latents (finetune seeds 1000..1090 on 12 tasks) with Stage 3 checkpoints of the [`anfis-mf-constraints` study](../anfis-mf-constraints/report.md) (`walker_4d_t3`, `quadruped_3d_t3`, `maze_2d_t3`, configs at `7858abc`, 800k steps, CUDA). Checkpoints were selected on eval seeds 5..24, disjoint from test seeds 25..44. They are listed in `configs/latent-z-stability/manifests/constrained_anfis_t3/`. The 2,400 re-evaluated episodes (seeds 25..44) were spliced over `stage_a_s2_optibfm_merged` with `--mode replace` into `artifacts/latent-z-stability/stage_a_s2_optibfm_anfis_merged/`. Every non-ANFIS table row is identical to the previous version.
+    - **What changed against the legacy T6.5 ANFIS:** MF parameterization (unconstrained to bounded and ordered), rule grid and sensor set (36 rules per domain to 81 / 27 / 9), training device (CPU to CUDA), and the reference-set random stream (changed on 2026-12-10). The before and after numbers are therefore not an ablation of any single change.
+    - **Deviation from the plan:** The plan takes online latents from T6.5 artifacts. The refreshed ANFIS arm does not come from them, and its configuration was chosen after seeing `anfis-mf-constraints` results (post-hoc). Its warm-start $z_r$ differs from the one behind the other T6.5 online arms, so ANFIS against direct-$z$ is no longer a same-start comparison.
 
 ### A.3 Stage A -> Stage B Gate (`Frozen FB (z_r)` on `walker` clean, threshold $\hat{\sigma}_z > 30.0$)
 
@@ -142,10 +154,10 @@ All 9 arms completed 100% of planned evaluations (10 latents $\times$ 20 held-ou
 | `walker` | primary_online | CMA-ES (z) | `walk` | 763.6 | 777.4 | 663.5 | 651.7 | 42.7 | 189.9 | 0.048 | 0.587 | 0.468 |
 | `walker` | primary_online | CMA-ES (z) | `run` | 276.0 | 278.5 | 243.5 | 239.5 | 13.0 | 79.8 | 0.026 | 0.580 | 0.434 |
 | `walker` | primary_online | CMA-ES (z) | `flip` | 556.8 | 563.7 | 508.3 | 481.0 | 22.0 | 99.9 | 0.046 | 0.556 | 0.448 |
-| `walker` | primary_online | ANFIS (sep-CMA-ES) | `stand` | 780.9 | 780.9 | 757.1 | 755.7 | 0.0 | 112.1 | 0.000 | 0.950 | 0.948 |
-| `walker` | primary_online | ANFIS (sep-CMA-ES) | `walk` | 691.1 | 693.8 | 646.0 | 640.4 | 18.6 | 103.7 | 0.031 | 0.945 | 0.946 |
-| `walker` | primary_online | ANFIS (sep-CMA-ES) | `run` | 220.2 | 221.6 | 187.0 | 171.0 | 22.7 | 50.7 | 0.168 | 0.396 | 0.413 |
-| `walker` | primary_online | ANFIS (sep-CMA-ES) | `flip` | 465.5 | 466.5 | 440.7 | 425.3 | 7.7 | 73.1 | 0.011 | 0.908 | 0.908 |
+| `walker` | primary_online | ANFIS (sep-CMA-ES) | `stand` | 798.1 | 805.4 | 745.0 | 730.1 | 19.5 | 119.6 | 0.026 | 0.917 | 0.918 |
+| `walker` | primary_online | ANFIS (sep-CMA-ES) | `walk` | 649.7 | 656.9 | 542.7 | 528.8 | 63.7 | 182.2 | 0.109 | 0.653 | 0.732 |
+| `walker` | primary_online | ANFIS (sep-CMA-ES) | `run` | 220.5 | 222.2 | 178.6 | 156.6 | 29.4 | 49.8 | 0.259 | 0.352 | 0.308 |
+| `walker` | primary_online | ANFIS (sep-CMA-ES) | `flip` | 501.8 | 503.1 | 463.2 | 460.5 | 23.0 | 62.2 | 0.120 | 0.821 | 0.836 |
 | `walker` | primary_online | LoLA (z) | `stand` | 801.5 | 802.9 | 745.9 | 733.2 | 32.8 | 108.2 | 0.084 | 0.535 | 0.485 |
 | `walker` | primary_online | LoLA (z) | `walk` | 780.0 | 781.3 | 712.9 | 682.4 | 38.0 | 130.1 | 0.079 | 0.609 | 0.539 |
 | `walker` | primary_online | LoLA (z) | `run` | 290.0 | 290.4 | 263.1 | 262.9 | 16.8 | 62.6 | 0.067 | 0.617 | 0.566 |
@@ -178,10 +190,10 @@ All 9 arms completed 100% of planned evaluations (10 latents $\times$ 20 held-ou
 | `quadruped` | primary_online | CMA-ES (z) | `jump` | 704.1 | 706.8 | 657.6 | 655.5 | 20.6 | 96.8 | 0.043 | 0.530 | 0.249 |
 | `quadruped` | primary_online | CMA-ES (z) | `roll` | 877.9 | 880.9 | 834.3 | 830.6 | 15.2 | 107.9 | 0.019 | 0.636 | 0.244 |
 | `quadruped` | primary_online | CMA-ES (z) | `roll_fast` | 557.6 | 557.9 | 533.1 | 528.9 | 2.5 | 87.0 | 0.001 | 0.619 | 0.326 |
-| `quadruped` | primary_online | ANFIS (sep-CMA-ES) | `stand` | 875.6 | 891.0 | 757.5 | 721.7 | 56.3 | 219.3 | 0.062 | 0.913 | 0.928 |
-| `quadruped` | primary_online | ANFIS (sep-CMA-ES) | `jump` | 613.9 | 616.1 | 562.0 | 558.8 | 0.0 | 149.6 | 0.000 | 0.931 | 0.892 |
-| `quadruped` | primary_online | ANFIS (sep-CMA-ES) | `roll` | 835.1 | 853.3 | 728.7 | 658.2 | 58.1 | 150.5 | 0.130 | 0.915 | 0.919 |
-| `quadruped` | primary_online | ANFIS (sep-CMA-ES) | `roll_fast` | 514.6 | 514.0 | 497.3 | 496.3 | 0.0 | 90.0 | 0.000 | 0.919 | 0.920 |
+| `quadruped` | primary_online | ANFIS (sep-CMA-ES) | `stand` | 907.0 | 910.5 | 848.3 | 845.0 | 17.6 | 149.6 | 0.014 | 0.904 | 0.920 |
+| `quadruped` | primary_online | ANFIS (sep-CMA-ES) | `jump` | 662.3 | 658.4 | 635.5 | 633.1 | 0.0 | 123.0 | 0.000 | 0.950 | 0.910 |
+| `quadruped` | primary_online | ANFIS (sep-CMA-ES) | `roll` | 867.2 | 869.8 | 832.2 | 805.0 | 11.5 | 101.1 | 0.013 | 0.932 | 0.930 |
+| `quadruped` | primary_online | ANFIS (sep-CMA-ES) | `roll_fast` | 518.7 | 521.3 | 486.3 | 478.4 | 0.0 | 98.7 | 0.000 | 0.920 | 0.906 |
 | `quadruped` | primary_online | LoLA (z) | `stand` | 916.6 | 917.2 | 874.4 | 872.0 | 11.5 | 122.0 | 0.009 | 0.549 | 0.238 |
 | `quadruped` | primary_online | LoLA (z) | `jump` | 708.3 | 705.2 | 676.6 | 674.0 | 20.2 | 77.8 | 0.063 | 0.509 | 0.284 |
 | `quadruped` | primary_online | LoLA (z) | `roll` | 891.7 | 900.9 | 842.4 | 828.8 | 21.8 | 77.8 | 0.073 | 0.540 | 0.251 |
@@ -214,10 +226,10 @@ All 9 arms completed 100% of planned evaluations (10 latents $\times$ 20 held-ou
 | `point_mass_maze` | primary_online | CMA-ES (z) | `reach_top_right` | 797.4 | 803.1 | 765.7 | 736.0 | 13.6 | 79.1 | 0.029 | 0.501 | 0.044 |
 | `point_mass_maze` | primary_online | CMA-ES (z) | `reach_bottom_left` | 456.0 | 513.9 | 40.1 | 38.8 | 233.3 | 300.4 | 0.376 | 0.499 | 0.391 |
 | `point_mass_maze` | primary_online | CMA-ES (z) | `reach_bottom_right` | 527.4 | 580.9 | 244.8 | 0.0 | 190.4 | 97.4 | 0.793 | 0.428 | -0.010 |
-| `point_mass_maze` | primary_online | ANFIS (sep-CMA-ES) | `reach_top_left` | 919.5 | 921.6 | 887.2 | 885.0 | 19.6 | 36.6 | 0.223 | 0.358 | 0.393 |
-| `point_mass_maze` | primary_online | ANFIS (sep-CMA-ES) | `reach_top_right` | 757.2 | 762.8 | 715.7 | 699.6 | 24.1 | 48.5 | 0.198 | 0.804 | 0.737 |
-| `point_mass_maze` | primary_online | ANFIS (sep-CMA-ES) | `reach_bottom_left` | 18.6 | 19.4 | 13.5 | 12.5 | 2.7 | 6.0 | 0.166 | 0.823 | 0.818 |
-| `point_mass_maze` | primary_online | ANFIS (sep-CMA-ES) | `reach_bottom_right` | 304.6 | 318.6 | 5.4 | 0.0 | 215.3 | 210.6 | 0.511 | 0.482 | 0.469 |
+| `point_mass_maze` | primary_online | ANFIS (sep-CMA-ES) | `reach_top_left` | 906.0 | 915.1 | 845.6 | 819.9 | 32.7 | 69.6 | 0.180 | 0.825 | 0.852 |
+| `point_mass_maze` | primary_online | ANFIS (sep-CMA-ES) | `reach_top_right` | 517.9 | 518.9 | 370.3 | 346.7 | 108.8 | 156.0 | 0.327 | 0.231 | 0.250 |
+| `point_mass_maze` | primary_online | ANFIS (sep-CMA-ES) | `reach_bottom_left` | 41.1 | 13.6 | 9.4 | 9.1 | 86.5 | 77.9 | 0.552 | 0.863 | 0.905 |
+| `point_mass_maze` | primary_online | ANFIS (sep-CMA-ES) | `reach_bottom_right` | 187.8 | 186.8 | 0.0 | 0.0 | 170.0 | 130.5 | 0.629 | 0.181 | 0.105 |
 | `point_mass_maze` | primary_online | LoLA (z) | `reach_top_left` | 942.7 | 942.9 | 933.8 | 932.7 | 4.1 | 22.0 | 0.034 | 0.456 | 0.206 |
 | `point_mass_maze` | primary_online | LoLA (z) | `reach_top_right` | 805.8 | 805.0 | 799.3 | 797.0 | 2.9 | 22.7 | 0.017 | 0.390 | 0.270 |
 | `point_mass_maze` | primary_online | LoLA (z) | `reach_bottom_left` | 125.6 | 5.9 | 0.0 | 0.0 | 269.0 | 125.3 | 0.822 | 0.710 | 0.470 |
@@ -254,9 +266,26 @@ MUJOCO_GL=egl uv run python -m zero_shot_rl.analysis.latent_z_stability \
     --out-dir artifacts/latent-z-stability/stage_a \
     --resume
 
-# Pure-CPU statistical analysis, tables, and figures (stage_a_s2_optibfm_merged)
+# ANFIS refresh: re-evaluate the constrained_t3 checkpoints, then splice them in
+M=configs/latent-z-stability/manifests/constrained_anfis_t3
+MUJOCO_GL=egl uv run python -m zero_shot_rl.analysis.latent_z_stability \
+    --mode eval --methods "ANFIS (sep-CMA-ES)" \
+    --domains walker quadruped point_mass_maze \
+    --manifest-overrides walker=$M/walker_clean_fb.json \
+        quadruped=$M/quadruped_clean_fb.json \
+        point_mass_maze=$M/point_mass_maze_clean_fb.json \
+    --eval-seeds-start 25 --num-eval-seeds 20 \
+    --device cuda:0 \
+    --out-dir <anfis_shard>
+uv run python -m zero_shot_rl.analysis.latent_z_stability \
+    --mode replace \
+    --base-dir artifacts/latent-z-stability/stage_a_s2_optibfm_merged \
+    --override-dir <anfis_shard> \
+    --out-dir artifacts/latent-z-stability/stage_a_s2_optibfm_anfis_merged
+
+# Pure-CPU statistical analysis, tables, and figures (stage_a_s2_optibfm_anfis_merged)
 uv run python -m zero_shot_rl.analysis.latent_z_stability \
     --mode analyze \
-    --in-dir artifacts/latent-z-stability/stage_a_s2_optibfm_merged \
-    --out-dir artifacts/latent-z-stability/stage_a_s2_optibfm_merged/summary
+    --in-dir artifacts/latent-z-stability/stage_a_s2_optibfm_anfis_merged \
+    --out-dir artifacts/latent-z-stability/stage_a_s2_optibfm_anfis_merged/summary
 ```
