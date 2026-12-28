@@ -21,9 +21,10 @@ def audit_anfis_mf(
 
     Terms are taken in index order, so a swapped pair counts as an order violation. Metrics over adjacent
     pairs are NaN when no sensor has two terms. `coverage_min` / `coverage_p05` are the minimum and 5th
-    percentile over states of the worst sensor's best membership. A rule is dead when its normalised firing
-    stays below `dead_rule_threshold` on every state. `effective_rules_per_state` is the mean over states of
-    the firing perplexity exp(H); `effective_rules_dataset` is the perplexity of the mean firing.
+    percentile over states of the worst sensor's best membership. A rule is dead when the firing the model
+    uses (`model.firing_weights`, normalised only if `normalize_firing`) stays below `dead_rule_threshold` on
+    every state; `top1_rule_mass` reads the same weights. `effective_rules_per_state` is the mean over states
+    of the perplexity exp(H) of the normalised firing; `effective_rules_dataset` is the perplexity of its mean.
     """
     per_sensor = []
     gaps, overlaps, sigmas = [], [], []
@@ -72,17 +73,19 @@ def audit_anfis_mf(
         entry["coverage_min"] = float(column.min())
     coverage = best.min(dim=1).values
 
-    log_w = torch.log_softmax(model.log_firing_strengths(model.normalize(x)).double(), dim=-1)
-    w = log_w.exp()
-    entropy = -(w * log_w).sum(dim=-1)
-    mean_w = w.mean(dim=0)
+    fired = model.firing_weights(x).double()
+    # normalised in log space: a state where every unnormalised weight underflows to 0 stays finite
+    log_p = torch.log_softmax(model.log_firing_strengths(model.normalize(x)).double(), dim=-1)
+    p = log_p.exp()
+    entropy = -(p * log_p).sum(dim=-1)
+    mean_p = p.mean(dim=0)
     report.update({
         "coverage_min": float(coverage.min()),
         "coverage_p05": float(torch.quantile(coverage, 0.05)),
-        "dead_rule_frac": float((w.max(dim=0).values < dead_rule_threshold).double().mean()),
-        "top1_rule_mass": float(w.max(dim=-1).values.mean()),
+        "dead_rule_frac": float((fired.max(dim=0).values < dead_rule_threshold).double().mean()),
+        "top1_rule_mass": float(fired.max(dim=-1).values.mean()),
         "effective_rules_per_state": float(entropy.exp().mean()),
-        "effective_rules_dataset": float(torch.exp(-torch.special.xlogy(mean_w, mean_w).sum())),
+        "effective_rules_dataset": float(torch.exp(-torch.special.xlogy(mean_p, mean_p).sum())),
         "norm_firing_entropy": float(entropy.mean()) / math.log(model.num_rules) if model.num_rules > 1 else 0.0,
     })
     return report

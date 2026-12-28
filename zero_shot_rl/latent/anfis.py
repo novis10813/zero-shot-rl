@@ -139,7 +139,8 @@ class ConstrainedGaussianMembership(torch.nn.Module):
     Centers satisfy `c_k - c_{k-1} >= delta_min`. ``center_mode="cumulative"`` learns the first center and
     softplus gaps; ``"bounded"`` additionally keeps every center inside `[bounds_low, bounds_high]`.
     ``sigma_mode="bounded"`` keeps sigma in `[min_sigma, max_sigma]`; ``"spacing_coupled"`` learns
-    `alpha in [alpha_min, alpha_max]` with `sigma = alpha * local center spacing`, clamped to the same range.
+    `alpha in [alpha_min, alpha_max]` with `sigma = alpha * local center spacing`; where either end of that
+    interval leaves `[min_sigma, max_sigma]`, the end is clipped and `alpha` interpolates between the ends.
     """
 
     CENTER_MODES = ("cumulative", "bounded")
@@ -179,8 +180,11 @@ class ConstrainedGaussianMembership(torch.nn.Module):
             raise ValueError(f"alpha_min must be positive, got {alpha_min}")
         if not alpha_max > alpha_min:
             raise ValueError(f"alpha_max ({alpha_max}) must exceed alpha_min ({alpha_min})")
-        if not (init_sigma > 0 and init_alpha > 0):
-            raise ValueError(f"init_sigma ({init_sigma}) and init_alpha ({init_alpha}) must be positive")
+        if sigma_mode == "spacing_coupled" and num_terms >= 2:
+            if not alpha_min < init_alpha < alpha_max:
+                raise ValueError(f"init_alpha ({init_alpha}) must lie inside ({alpha_min}, {alpha_max})")
+        elif not min_sigma < init_sigma < max_sigma:
+            raise ValueError(f"init_sigma ({init_sigma}) must lie inside ({min_sigma}, {max_sigma})")
         if not center_margin >= 0:
             raise ValueError(f"center_margin must be non-negative, got {center_margin}")
         if center_mode == "bounded" and not center_high - center_low > (num_terms - 1) * delta_min:
@@ -199,6 +203,21 @@ class ConstrainedGaussianMembership(torch.nn.Module):
         self.alpha_max = float(alpha_max)
         self.init_alpha = float(init_alpha)
         self._spacing_coupled = sigma_mode == "spacing_coupled" and self.num_terms >= 2
+        self._config: Dict[str, Any] = {
+            "center_mode": center_mode,
+            "delta_min": self.delta_min,
+            "center_low": float(center_low),
+            "center_high": float(center_high),
+            "center_bounds_from_data": self.center_bounds_from_data,
+            "center_margin": self.center_margin,
+            "sigma_mode": sigma_mode,
+            "min_sigma": self.min_sigma,
+            "max_sigma": self.max_sigma,
+            "alpha_min": self.alpha_min,
+            "alpha_max": self.alpha_max,
+            "init_sigma": float(init_sigma),
+            "init_alpha": self.init_alpha,
+        }
 
         if center_mode == "cumulative":
             self.c0 = torch.nn.Parameter(torch.zeros(1))
@@ -209,12 +228,14 @@ class ConstrainedGaussianMembership(torch.nn.Module):
             self.raw_center_logits = torch.nn.Parameter(torch.zeros(self.num_terms))
         self.raw_sigma_logit = torch.nn.Parameter(torch.zeros(self.num_terms))
 
-        centers = _spread_centers(_default_centers(self.num_terms), self.delta_min + 1e-2)
-        if self._spacing_coupled:
-            sigma = self.init_alpha * _neighbor_spacing(centers)
-        else:
-            sigma = torch.full_like(centers, float(init_sigma))
-        self.set_params(centers, sigma)
+        # zero logits already space bounded centers evenly inside the bounds
+        if center_mode == "cumulative":
+            self._set_centers(_spread_centers(_default_centers(self.num_terms), self.delta_min + 1e-2))
+        self._set_initial_sigma(float(init_sigma))
+
+    def export_config(self) -> Dict[str, Any]:
+        """Resolved constructor kwargs (without `num_terms`), so a checkpoint does not depend on defaults."""
+        return dict(self._config)
 
     @property
     def centers(self) -> torch.Tensor:
@@ -234,8 +255,15 @@ class ConstrainedGaussianMembership(torch.nn.Module):
         unit = torch.sigmoid(self.raw_sigma_logit)
         if not self._spacing_coupled:
             return self.min_sigma + (self.max_sigma - self.min_sigma) * unit
-        alpha = self.alpha_min + (self.alpha_max - self.alpha_min) * unit
-        return (alpha * _neighbor_spacing(self.centers)).clamp(min=self.min_sigma, max=self.max_sigma)
+        lo, hi = self._spacing_sigma_bounds()
+        return lo + (hi - lo) * unit
+
+    def _spacing_sigma_bounds(self) -> Tuple[torch.Tensor, torch.Tensor]:
+        """Per-term sigma interval `[alpha_min, alpha_max] * spacing`, clipped to `[min_sigma, max_sigma]`."""
+        spacing = _neighbor_spacing(self.centers)
+        lo = (self.alpha_min * spacing).clamp(min=self.min_sigma, max=self.max_sigma)
+        hi = (self.alpha_max * spacing).clamp(min=self.min_sigma, max=self.max_sigma)
+        return lo, hi
 
     def log_membership(self, x: torch.Tensor) -> torch.Tensor:
         """x: [...] -> [..., num_terms]."""
@@ -248,9 +276,30 @@ class ConstrainedGaussianMembership(torch.nn.Module):
     @torch.no_grad()
     def set_params(self, centers: torch.Tensor, sigma: torch.Tensor) -> None:
         """Set the raw parameters to reproduce `centers` and `sigma`; unreachable targets are clamped."""
+        sigma = sigma.to(self.raw_sigma_logit).broadcast_to((self.num_terms,))
+        self._set_centers(centers)
+        if self._spacing_coupled:
+            lo, hi = self._spacing_sigma_bounds()
+            # a closed interval fixes sigma; keep its logit at 0 so it can still move once the interval opens
+            frac = torch.where(hi > lo + 1e-6, (sigma - lo) / (hi - lo), 0.5)
+        else:
+            frac = (sigma - self.min_sigma) / (self.max_sigma - self.min_sigma)
+        self.raw_sigma_logit.copy_(torch.logit(frac.clamp(1e-4, 1.0 - 1e-4)))
+
+    @torch.no_grad()
+    def _set_initial_sigma(self, sigma: float) -> None:
+        """Start at `init_alpha` when spacing-coupled (independent of the centers' scale), else at `sigma`."""
+        if self._spacing_coupled:
+            frac = (self.init_alpha - self.alpha_min) / (self.alpha_max - self.alpha_min)
+        else:
+            frac = (sigma - self.min_sigma) / (self.max_sigma - self.min_sigma)
+        frac = min(max(frac, 1e-4), 1.0 - 1e-4)
+        self.raw_sigma_logit.fill_(math.log(frac / (1.0 - frac)))
+
+    @torch.no_grad()
+    def _set_centers(self, centers: torch.Tensor) -> None:
         eps = 1e-4
         centers = centers.to(self.raw_sigma_logit).broadcast_to((self.num_terms,))
-        sigma = sigma.to(self.raw_sigma_logit).broadcast_to((self.num_terms,))
         if self.center_mode == "cumulative":
             self.c0.copy_(centers[:1])
             excess = (torch.diff(centers) - self.delta_min).clamp_min(eps)
@@ -260,29 +309,24 @@ class ConstrainedGaussianMembership(torch.nn.Module):
             slack = (self.bounds_high - self.bounds_low) - (self.num_terms - 1) * self.delta_min
             offsets = torch.arange(self.num_terms).to(centers) * self.delta_min
             filled = centers - self.bounds_low - offsets
+            # clamp each target on its own, so one unreachable center cannot make softmax rescale the others
+            filled = torch.minimum(filled.clamp_min(0.0), slack).cummax(0).values
             parts = torch.diff(filled, prepend=filled.new_zeros(1), append=slack).clamp_min(eps)
             self.raw_center_logits.copy_(torch.log(parts[:-1]) - torch.log(parts[-1]))
-        if self._spacing_coupled:
-            value, low, high = sigma / _neighbor_spacing(self.centers), self.alpha_min, self.alpha_max
-        else:
-            value, low, high = sigma, self.min_sigma, self.max_sigma
-        self.raw_sigma_logit.copy_(torch.logit(((value - low) / (high - low)).clamp(eps, 1.0 - eps)))
 
     @torch.no_grad()
     def init_from_1d(self, x_1d: torch.Tensor) -> None:
         centers, spacing = _quantile_centers_and_spacing(x_1d, self.num_terms)
         if (torch.diff(centers) < self.delta_min + 1e-3).any():
             centers = _spread_centers(centers, self.delta_min + 1e-2)
+        if self.num_terms >= 2:
+            spacing = float((centers[-1] - centers[0]) / (self.num_terms - 1))
         if self.center_mode == "bounded" and self.center_bounds_from_data:
             # the 0.5 pad around the outer centers also guarantees room for every delta_min gap
             self.bounds_low.fill_(min(float(x_1d.min()) - self.center_margin, float(centers[0]) - 0.5))
             self.bounds_high.fill_(max(float(x_1d.max()) + self.center_margin, float(centers[-1]) + 0.5))
-        if self._spacing_coupled:
-            sigma = (self.init_alpha * _neighbor_spacing(centers)).clamp(self.min_sigma, self.max_sigma)
-        else:
-            width = min(max(0.6 * spacing, self.min_sigma + 1e-3), self.max_sigma - 1e-3)
-            sigma = torch.full_like(centers, width)
-        self.set_params(centers, sigma)
+        self._set_centers(centers)
+        self._set_initial_sigma(min(max(0.6 * spacing, self.min_sigma + 1e-3), self.max_sigma - 1e-3))
 
 
 class BellMembership(torch.nn.Module):
@@ -740,7 +784,10 @@ def _build_sensor_membership(spec, num_terms: int):
     if kind not in MEMBERSHIP_REGISTRY:
         raise ValueError(f"membership must be one of {tuple(MEMBERSHIP_REGISTRY)}, got {kind!r}")
     kwargs = {k: v for k, v in cfg.items() if k != "type"}
-    return MEMBERSHIP_REGISTRY[kind](num_terms=num_terms, **kwargs), {"type": kind, **kwargs}
+    membership = MEMBERSHIP_REGISTRY[kind](num_terms=num_terms, **kwargs)
+    if hasattr(membership, "export_config"):
+        kwargs = membership.export_config()
+    return membership, {"type": kind, **kwargs}
 
 
 def _build_consequent(spec, in_dim: int, out_dim: int, num_rules: int):

@@ -5,11 +5,13 @@ import math
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
+import numpy as np
 import torch
 
-from zero_shot_rl.adapt.cmaes import CmaEsOptimizer
-from zero_shot_rl.adapt.latents import ANFISLatent, DirectZLatent
+from zero_shot_rl.adapt.cmaes import CmaEsOptimizer, CmaEsUpdater
+from zero_shot_rl.adapt.latents import ANFISLatent, DirectZLatent, WhitenedANFISLatent
 from zero_shot_rl.latent.anfis import ANFIS, ConstrainedGaussianMembership, load_anfis
 from zero_shot_rl.latent.anfis_setup import warmstart_anfis
 from zero_shot_rl.latent.mf_audit import audit_anfis_mf
@@ -165,10 +167,67 @@ class ConstrainedGaussianTest(unittest.TestCase):
             {"num_terms": 2, "alpha_min": 0.0},
             {"num_terms": 2, "alpha_min": 0.5, "alpha_max": 0.5},
             {"num_terms": 4, "center_mode": "bounded", "center_low": 0.0, "center_high": 0.75},
+            {"num_terms": 2, "init_alpha": 0.35},
+            {"num_terms": 2, "init_alpha": 0.85},
+            {"num_terms": 1, "init_sigma": 4.0},
+            {"num_terms": 2, "sigma_mode": "bounded", "init_sigma": 0.15},
         )
         for kwargs in bad:
             with self.subTest(**kwargs), self.assertRaises(ValueError):
                 ConstrainedGaussianMembership(**kwargs)
+
+
+    def test_set_params_keeps_reachable_centers_when_another_is_out_of_bounds(self):
+        mem = ConstrainedGaussianMembership(num_terms=3, center_mode="bounded")
+        for targets, expected in (([0.0, 1.0, 5.0], [0.0, 1.0, 3.5]), ([-5.0, 0.0, 1.0], [-3.5, 0.0, 1.0])):
+            with self.subTest(targets=targets):
+                mem.set_params(torch.tensor(targets), torch.full((3,), 0.6))
+                torch.testing.assert_close(mem.centers.detach(), torch.tensor(expected), atol=1e-2, rtol=0)
+
+    def test_default_bounded_centers_are_spread_inside_shifted_bounds(self):
+        for num_terms, expected in ((1, [15.0]), (3, [12.375, 15.0, 17.625])):
+            with self.subTest(num_terms=num_terms):
+                mem = ConstrainedGaussianMembership(
+                    num_terms, center_mode="bounded", center_low=10.0, center_high=20.0
+                )
+                torch.testing.assert_close(mem.centers.detach(), torch.tensor(expected), atol=1e-4, rtol=0)
+
+    def test_sigma_still_learns_when_one_end_of_its_spacing_interval_is_clipped(self):
+        mem = ConstrainedGaussianMembership(num_terms=2)
+        # spacing 0.3: alpha_min * spacing is below min_sigma, alpha_max * spacing is not
+        mem.set_params(torch.tensor([0.0, 0.3]), torch.full((2,), 0.16))
+        with torch.no_grad():
+            mem.raw_sigma_logit.fill_(-2.0)
+        sigma = mem.sigma
+        self.assertTrue(((sigma > mem.min_sigma) & (sigma < 0.85 * 0.3)).all(), sigma)
+        sigma.sum().backward()
+        self.assertTrue((mem.raw_sigma_logit.grad > 0).all())
+
+    def test_init_from_1d_keeps_init_alpha_for_wide_data(self):
+        torch.manual_seed(5)
+        mem = ConstrainedGaussianMembership(num_terms=3)
+        mem.init_from_1d(500.0 * torch.randn(512))
+        with torch.no_grad():
+            mem.raw_deltas.fill_(math.log(math.expm1(1.0 - mem.delta_min)))
+        torch.testing.assert_close(mem.sigma.detach(), torch.full((3,), 0.6), atol=1e-5, rtol=0)
+
+    def test_init_from_1d_scales_bounded_sigma_to_the_widened_spacing(self):
+        torch.manual_seed(6)
+        mem = ConstrainedGaussianMembership(num_terms=3, sigma_mode="bounded", delta_min=1.0)
+        mem.init_from_1d(1e-3 * torch.randn(512))
+        torch.testing.assert_close(mem.sigma.detach(), torch.full((3,), 0.6 * 1.01), atol=1e-4, rtol=0)
+
+    def test_checkpoint_does_not_depend_on_constructor_defaults(self):
+        torch.manual_seed(8)
+        x = torch.randn(64, 2)
+        model = _constrained_anfis((3, 1))
+        model.init_from_data(x)
+        with tempfile.TemporaryDirectory() as tmp, torch.no_grad():
+            model.save(Path(tmp) / "anfis.pt")
+            changed = ("bounded", 0.5, -1.0, 1.0, False, 0.1, "bounded", 0.3, 2.0, 0.4, 0.7, 0.5, 0.5)
+            with mock.patch.object(ConstrainedGaussianMembership.__init__, "__defaults__", changed):
+                loaded, _ = load_anfis(Path(tmp) / "anfis.pt")
+            torch.testing.assert_close(loaded(x), model(x), atol=0, rtol=0)
 
 
 class CmaEsInitScaleTest(unittest.TestCase):
@@ -220,11 +279,50 @@ class CmaEsInitScaleTest(unittest.TestCase):
             moved = not torch.equal(p.detach().reshape(-1), flat[:p.numel()])
             flat = flat[p.numel():]
             self.assertEqual(moved, name.startswith("memberships."), name)
-        self.assertIsNone(latent.param_init_scales("all", None))
-        self.assertIsNone(latent.param_init_scales("consequent", 0.2))
-        self.assertIsNone(DirectZLatent(z_dim=4).param_init_scales("all", 0.2))
         with self.assertRaises(ValueError):
             latent.param_init_scales("all", 0.0)
+        without_memberships = (
+            (latent, "consequent"),
+            (DirectZLatent(z_dim=4), "all"),
+            (WhitenedANFISLatent(latent, ridge_lambda=1e-2), "consequent"),
+        )
+        for param, scope in without_memberships:
+            with self.subTest(param=type(param).__name__, scope=scope):
+                self.assertIsNone(param.param_init_scales(scope, None))
+                with self.assertRaises(ValueError):
+                    param.param_init_scales(scope, 0.2)
+
+    def test_updater_applies_mf_init_scale_to_its_first_candidates(self):
+        def first_candidates(cmaes_cfg):
+            torch.manual_seed(9)
+            latent = ANFISLatent(_constrained_anfis((3, 2)), torch.randn(16, 2), torch.randn(16, 4))
+            start = latent.get_flat_params("all")
+            seen = []
+            to_zs = latent.eval_candidates_to_zs
+
+            def record(candidates, scope="all"):
+                seen.append(candidates.clone())
+                return to_zs(candidates, scope=scope)
+
+            latent.eval_candidates_to_zs = record
+            with mock.patch("zero_shot_rl.adapt.cmaes.CandidateEvaluator") as evaluator:
+                evaluator.return_value.evaluate.return_value = (np.arange(6.0), 1)
+                CmaEsUpdater({"pop_size": 6, "diagonal": True, **cmaes_cfg}).run(
+                    task="stand", domain="walker", agent=None, latent_param=latent, z_r=torch.ones(4),
+                    w_r=torch.ones(4), reward_fn=None, dynamics=None, seed=0, eval_callback=lambda steps: None,
+                    budget_cfg={"max_env_steps": 1}, device=torch.device("cpu"),
+                )
+            is_mf = torch.cat([
+                torch.full((p.numel(),), name.startswith("memberships.")) for name, p in latent.model.named_parameters()
+            ])
+            return seen[0] - start, is_mf
+
+        plain, is_mf = first_candidates({})
+        unset, _ = first_candidates({"mf_init_scale": None})
+        scaled, _ = first_candidates({"mf_init_scale": 0.2})
+        torch.testing.assert_close(unset, plain, atol=0, rtol=0)
+        torch.testing.assert_close(scaled[:, is_mf], 0.2 * plain[:, is_mf], atol=1e-6, rtol=0)
+        torch.testing.assert_close(scaled[:, ~is_mf], plain[:, ~is_mf], atol=0, rtol=0)
 
 
 class MfAuditTest(unittest.TestCase):
@@ -265,6 +363,21 @@ class MfAuditTest(unittest.TestCase):
         dead = audit_anfis_mf(self._model([0.0, 50.0], [0.1, 0.1]), torch.zeros(4, 1))
         self.assertEqual(dead["dead_rule_frac"], 0.5)
 
+    def test_unnormalized_firing_reports_the_weights_the_model_uses(self):
+        model = self._model([-1.0, 1.0], [1.0, 1.0], normalize_firing=False)
+        near = audit_anfis_mf(model, torch.tensor([[-1.0]]))
+        self.assertAlmostEqual(near["top1_rule_mass"], 1.0, places=6)
+        share = 1.0 / (1.0 + math.exp(-2.0))
+        perplexity = math.exp(-(share * math.log(share) + (1 - share) * math.log(1 - share)))
+        self.assertAlmostEqual(near["effective_rules_per_state"], perplexity, places=5)
+        far = audit_anfis_mf(model, torch.tensor([[10.0]]))
+        self.assertEqual(far["dead_rule_frac"], 1.0)
+        self.assertAlmostEqual(far["top1_rule_mass"], math.exp(-40.5), delta=1e-22)
+        silent = audit_anfis_mf(model, torch.tensor([[100.0]]))
+        self.assertEqual((silent["dead_rule_frac"], silent["top1_rule_mass"]), (1.0, 0.0))
+        self.assertTrue(math.isfinite(silent["effective_rules_per_state"]))
+        self.assertTrue(math.isfinite(silent["effective_rules_dataset"]))
+
     def test_without_features_single_term_and_unsupported_membership(self):
         report = audit_anfis_mf(_constrained_anfis((1, 1)))
         self.assertNotIn("coverage_min", report)
@@ -276,24 +389,32 @@ class MfAuditTest(unittest.TestCase):
 
 
 class NullFitnessSearchTest(unittest.TestCase):
-    def test_random_walk_of_sep_cmaes_keeps_memberships_healthy(self):
+    def _random_walk(self, membership, mf_init_scale):
         torch.manual_seed(7)
         features = torch.randn(512, 4)
-        model = _constrained_anfis((3, 2, 3, 2))
+        sensors = [{"name": f"s{i}", "num_terms": m, "membership": membership} for i, m in enumerate((3, 2, 3, 2))]
+        model = ANFIS(sensors=sensors, out_dim=1)
         model.init_from_data(features)
         latent = ANFISLatent(model, features, torch.randn(512, 8))
         start = latent.get_flat_params("all")
-        opt = CmaEsOptimizer(start, init_sigma=0.3, seed=0, diagonal=True, init_D=latent.param_init_scales("all", 0.2))
+        init_D = latent.param_init_scales("all", mf_init_scale)
+        opt = CmaEsOptimizer(start, init_sigma=0.5, seed=0, diagonal=True, init_D=init_D)
         noise = torch.Generator().manual_seed(1)
         for _ in range(50):
             candidates = opt.ask()
             opt.tell(candidates, torch.rand(opt.pop_size, generator=noise))
             latent.set_flat_params(opt.mean_tensor())
         self.assertFalse(torch.equal(latent.get_flat_params("all"), start))
-        report = audit_anfis_mf(model, features)
-        self.assertEqual(report["order_violations"], 0)
-        self.assertEqual(report["sigma_collapse_frac"], 0.0)
-        self.assertLess(report["dead_rule_frac"], 0.1)
+        return audit_anfis_mf(model, features)
+
+    def test_random_walk_of_sep_cmaes_keeps_only_constrained_memberships_healthy(self):
+        unconstrained = self._random_walk("gaussian", None)
+        constrained = self._random_walk("constrained_gaussian", 0.2)
+        self.assertGreater(unconstrained["order_violations"], 0)
+        self.assertEqual(constrained["order_violations"], 0)
+        self.assertEqual(constrained["sigma_collapse_frac"], 0.0)
+        self.assertLess(constrained["dead_rule_frac"], 0.1)
+        self.assertLessEqual(constrained["dead_rule_frac"], unconstrained["dead_rule_frac"])
 
 
 if __name__ == "__main__":

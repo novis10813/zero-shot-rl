@@ -31,8 +31,13 @@ class LatentParam(nn.Module):
         return list(self.parameters())
 
     def param_init_scales(self, scope: str = "all", mf_scale: Optional[float] = None) -> Optional[torch.Tensor]:
-        """Per-coordinate initial search scale matching ``get_flat_params(scope)``; ``None`` means uniform."""
-        return None
+        """Per-coordinate initial search scale matching ``get_flat_params(scope)``; ``None`` means uniform.
+
+        Raises ``ValueError`` for a ``mf_scale`` when ``scope`` holds no membership coordinates.
+        """
+        if mf_scale is None:
+            return None
+        raise ValueError(f"mf_init_scale needs membership parameters, and {type(self).__name__} trains none")
 
     @torch.no_grad()
     def get_flat_params(self, scope: str = "all") -> torch.Tensor:
@@ -105,7 +110,7 @@ class ANFISLatent(LatentParam):
         raise ValueError(f"Unknown param_scope {scope!r}; expected one of {PARAM_SCOPES}")
 
     def param_init_scales(self, scope: str = "all", mf_scale: Optional[float] = None) -> Optional[torch.Tensor]:
-        """``mf_scale`` on membership coordinates and 1 on consequent ones; ``None`` for ``scope='consequent'``."""
+        """``mf_scale`` on membership coordinates and 1 on consequent ones."""
         if mf_scale is None:
             return None
         scale = float(mf_scale)
@@ -113,7 +118,7 @@ class ANFISLatent(LatentParam):
             raise ValueError(f"mf_init_scale must be positive and finite, got {mf_scale}")
         tensors = self.param_tensors(scope)
         if scope == "consequent":
-            return None
+            raise ValueError("mf_init_scale needs membership parameters, and param_scope='consequent' has none")
         mf_ids = {id(p) for p in self.model.memberships.parameters()}
         return torch.cat(
             [torch.full((p.numel(),), scale if id(p) in mf_ids else 1.0, dtype=torch.float64) for p in tensors]
