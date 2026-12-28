@@ -16,3 +16,18 @@ The seven arms use the T6.5 Clean Walker sep-CMA-ES protocol (`cmaes_anfis_walke
 - Dataset: `datasets/walker/rnd/dataset.npz`
 - Run: `uv run python -m zero_shot_rl.finetune anfis_z --config <yaml> --checkpoint <fb> --dataset_path <npz> --out_dir <new dir>`
 - To pair with T6.5 `ft<N>` (N = 1000..1090), add `--seed <N> --train_seed_offset <N*100>`.
+
+## Stage 3: multi-domain, reward sensors only
+
+The six configs in `stage3/` use the arm 2 protocol (`constrained_bounded`) with the exact reward-function sensors and 2 or 3 terms per sensor. Params are MF + consequent.
+
+| Config | Domain | Sensors | Rules | Params | FB checkpoint | Dataset |
+|---|---|---|---|---|---|---|
+| `stage3/cmaes_walker_4d_t2.yaml` | walker | `torso_height`, `torso_upright`, `horizontal_velocity`, `angmomentum` | 16 | 96 = 16 + 80 | `artifacts/runs/fb/walker-T4.1.3.1-zsrl-297/checkpoints/660000.pt` | `datasets/walker/rnd/dataset.npz` |
+| `stage3/cmaes_walker_4d_t3.yaml` | walker | `torso_height`, `torso_upright`, `horizontal_velocity`, `angmomentum` | 81 | 429 = 24 + 405 | `artifacts/runs/fb/walker-T4.1.3.1-zsrl-297/checkpoints/660000.pt` | `datasets/walker/rnd/dataset.npz` |
+| `stage3/cmaes_quadruped_3d_t2.yaml` | quadruped | `torso_upright`, `com_height`, `torso_speed` | 8 | 44 = 12 + 32 | `artifacts/runs/fb/quadruped-T6.5-zsrl-155/checkpoints/220000.pt` | `/home/sam/zsrl-datasets/quadruped/rnd/dataset.npz` |
+| `stage3/cmaes_quadruped_3d_t3.yaml` | quadruped | `torso_upright`, `com_height`, `torso_speed` | 27 | 126 = 18 + 108 | `artifacts/runs/fb/quadruped-T6.5-zsrl-155/checkpoints/220000.pt` | `/home/sam/zsrl-datasets/quadruped/rnd/dataset.npz` |
+| `stage3/cmaes_maze_2d_t2.yaml` | point_mass_maze | `pos_x`, `pos_y` | 4 | 20 = 8 + 12 | `artifacts/runs/fb/point_mass_maze-T6.5-zsrl-159/checkpoints/840000.pt` | `datasets/point_mass_maze/rnd/dataset.npz` |
+| `stage3/cmaes_maze_2d_t3.yaml` | point_mass_maze | `pos_x`, `pos_y` | 9 | 39 = 12 + 27 | `artifacts/runs/fb/point_mass_maze-T6.5-zsrl-159/checkpoints/840000.pt` | `datasets/point_mass_maze/rnd/dataset.npz` |
+
+The quadruped dataset is outside the repo on `idlab1`. The run command above applies.
