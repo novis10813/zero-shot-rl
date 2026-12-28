@@ -3,7 +3,7 @@
 - **Author:** Chih-Chung, Chang
 - **Date:** 2026-12-28 (refresh of the 2026-12-23 report)
 - **Plan:** [task-2-1-plan.md](task-2-1-plan.md)
-- **Parent work:** [stage-a-report.md](stage-a-report.md) (Walker Stage A, earlier unconstrained basis)
+- **Parent work:** [stage-a-report.md](stage-a-report.md) (Walker Stage A, matched constrained_t3 basis: 4 sensors, grid 3,3,3,3)
 - **Commit:** `a18ac11` on `feat/refresh-constrained-anfis` (`git_dirty = false`), preset `constrained_t3`
 - **Scope:** Clean `quadruped` (`stand`, `jump`, `roll`, `roll_fast`), 9 methods, 10 latents per method and task, env seeds 25 to 34, no baseline retraining, 12,800 inference episodes on `idlab1` GPU0. RQ2B rule transplant and View A return grids are skipped by design.
 - **Provenance and reproducibility:** see [Appendix D](#appendix-d-delivery-checklist-provenance-and-reproducibility).
@@ -110,7 +110,6 @@ These changes happened together, so this report does not attribute any differenc
 
 - **Larger bases.** It covers one basis: 3 reward sensors, grid 3,3,3, at the online `ANFIS` norm. It does not test joint, IMU, or contact sensors.
 - **Cause of the change from the earlier run.** Sensors, membership family, `ANFIS` checkpoints, and `ReLA (z)` checkpoints all changed at once.
-- **A matched Walker comparison.** [stage-a-report.md](stage-a-report.md) still uses the earlier basis.
 - **Tight margins.** Several $r^2$ results sit close to the null threshold, which rests on 100 random vectors. Return statistics use 10 env seeds.
 - **Other domains, OOD dynamics, rule transplant, and return surfaces.** None were run.
 
