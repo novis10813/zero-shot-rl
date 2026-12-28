@@ -1,6 +1,7 @@
 """Component tests for the constrained Gaussian membership, per-coordinate CMA-ES scale and MF audit."""
 
 import itertools
+import math
 import tempfile
 import unittest
 from pathlib import Path
@@ -11,6 +12,7 @@ from zero_shot_rl.adapt.cmaes import CmaEsOptimizer
 from zero_shot_rl.adapt.latents import ANFISLatent, DirectZLatent
 from zero_shot_rl.latent.anfis import ANFIS, ConstrainedGaussianMembership, load_anfis
 from zero_shot_rl.latent.anfis_setup import warmstart_anfis
+from zero_shot_rl.latent.mf_audit import audit_anfis_mf
 
 MODES = tuple(itertools.product(("cumulative", "bounded"), ("bounded", "spacing_coupled")))
 NUM_TERMS = (1, 2, 3, 4)
@@ -223,6 +225,75 @@ class CmaEsInitScaleTest(unittest.TestCase):
         self.assertIsNone(DirectZLatent(z_dim=4).param_init_scales("all", 0.2))
         with self.assertRaises(ValueError):
             latent.param_init_scales("all", 0.0)
+
+
+class MfAuditTest(unittest.TestCase):
+    def _model(self, centers, sigma, **kwargs):
+        model = ANFIS(sensors=[{"name": "h", "num_terms": len(centers), "membership": "gaussian"}], **kwargs)
+        model.memberships[0].set_params(torch.tensor(centers), torch.tensor(sigma))
+        return model
+
+    def test_healthy_model(self):
+        report = audit_anfis_mf(self._model([-1.0, 1.0], [1.0, 1.0]), torch.tensor([[-1.0], [1.0]]))
+        self.assertEqual(
+            (report["num_sensors"], report["num_terms_total"], report["num_rules"], report["order_violations"]),
+            (1, 2, 2, 0),
+        )
+        self.assertEqual(report["order_violation_rate"], 0.0)
+        self.assertEqual((report["sigma_collapse_frac"], report["sigma_blowup_frac"]), (0.0, 0.0))
+        self.assertAlmostEqual(report["min_center_gap"], 2.0, places=5)
+        self.assertAlmostEqual(report["min_adj_overlap"], math.exp(-0.5), places=5)
+        self.assertAlmostEqual(report["max_adj_overlap"], math.exp(-0.5), places=5)
+        self.assertEqual((report["coverage_min"], report["coverage_p05"], report["dead_rule_frac"]), (1.0, 1.0, 0.0))
+        top = 1.0 / (1.0 + math.exp(-2.0))
+        perplexity = math.exp(-(top * math.log(top) + (1 - top) * math.log(1 - top)))
+        self.assertAlmostEqual(report["top1_rule_mass"], top, places=5)
+        self.assertAlmostEqual(report["effective_rules_per_state"], perplexity, places=5)
+        self.assertAlmostEqual(report["effective_rules_dataset"], 2.0, places=5)
+        self.assertAlmostEqual(report["norm_firing_entropy"], math.log(perplexity) / math.log(2), places=5)
+
+    def test_collapsed_model(self):
+        model = self._model([1.0, -1.0, 8.0], [0.1, 0.1, 5.0])
+        report = audit_anfis_mf(model, torch.tensor([[1.0], [-1.0], [0.0]]))
+        self.assertEqual(report["order_violations"], 1)
+        self.assertEqual(report["order_violation_rate"], 0.5)
+        self.assertAlmostEqual(report["min_center_gap"], -2.0, places=5)
+        self.assertAlmostEqual(report["sigma_collapse_frac"], 2 / 3, places=5)
+        self.assertAlmostEqual(report["sigma_blowup_frac"], 1 / 3, places=5)
+        self.assertAlmostEqual(report["min_adj_overlap"], math.exp(-50.0), delta=1e-25)
+        self.assertAlmostEqual(report["coverage_min"], math.exp(-0.5 * (8.0 / 5.0) ** 2), places=5)
+        dead = audit_anfis_mf(self._model([0.0, 50.0], [0.1, 0.1]), torch.zeros(4, 1))
+        self.assertEqual(dead["dead_rule_frac"], 0.5)
+
+    def test_without_features_single_term_and_unsupported_membership(self):
+        report = audit_anfis_mf(_constrained_anfis((1, 1)))
+        self.assertNotIn("coverage_min", report)
+        self.assertEqual(report["order_violation_rate"], 0.0)
+        self.assertTrue(math.isnan(report["min_center_gap"]) and math.isnan(report["max_adj_overlap"]))
+        self.assertEqual(audit_anfis_mf(_constrained_anfis((1, 1)), torch.zeros(3, 2))["norm_firing_entropy"], 0.0)
+        with self.assertRaises(ValueError):
+            audit_anfis_mf(ANFIS(sensors=[{"num_terms": 2, "membership": "bell"}]))
+
+
+class NullFitnessSearchTest(unittest.TestCase):
+    def test_random_walk_of_sep_cmaes_keeps_memberships_healthy(self):
+        torch.manual_seed(7)
+        features = torch.randn(512, 4)
+        model = _constrained_anfis((3, 2, 3, 2))
+        model.init_from_data(features)
+        latent = ANFISLatent(model, features, torch.randn(512, 8))
+        start = latent.get_flat_params("all")
+        opt = CmaEsOptimizer(start, init_sigma=0.3, seed=0, diagonal=True, init_D=latent.param_init_scales("all", 0.2))
+        noise = torch.Generator().manual_seed(1)
+        for _ in range(50):
+            candidates = opt.ask()
+            opt.tell(candidates, torch.rand(opt.pop_size, generator=noise))
+            latent.set_flat_params(opt.mean_tensor())
+        self.assertFalse(torch.equal(latent.get_flat_params("all"), start))
+        report = audit_anfis_mf(model, features)
+        self.assertEqual(report["order_violations"], 0)
+        self.assertEqual(report["sigma_collapse_frac"], 0.0)
+        self.assertLess(report["dead_rule_frac"], 0.1)
 
 
 if __name__ == "__main__":
