@@ -1,10 +1,15 @@
 # ANFIS MF constraints: Stage 2 Clean Walker pilot
 
-The three arms use the T6.5 Clean Walker sep-CMA-ES protocol (`cmaes_anfis_walker_clean`) and 4 reward sensors (36 rules).
+The six arms use the T6.5 Clean Walker sep-CMA-ES protocol (`cmaes_anfis_walker_clean`) and 4 reward sensors (36 rules).
 
-- `cmaes_walker_constrained_cumulative.yaml`: arm 1 (primary), constrained Gaussian, cumulative centers, all 200 parameters.
-- `cmaes_walker_constrained_bounded.yaml`: arm 2, as arm 1 with bounded centers.
-- `cmaes_walker_frozen_mf.yaml`: arm 3 (control), Gaussian MFs frozen after warm start, 180 consequent parameters.
+| Arm | Config | Centers | Sigma | `param_scope` | `mf_init_scale` |
+|---|---|---|---|---|---|
+| 1 (primary) | `cmaes_walker_constrained_cumulative.yaml` | cumulative | spacing-coupled | all (200) | 0.2 |
+| 2 | `cmaes_walker_constrained_bounded.yaml` | bounded | spacing-coupled | all (200) | 0.2 |
+| 3 (control) | `cmaes_walker_frozen_mf.yaml` | Gaussian, frozen after warm start | Gaussian, frozen after warm start | consequent (180) | null |
+| 4 | `cmaes_walker_constrained_cumulative_sigbound.yaml` | cumulative | bounded | all (200) | 0.2 |
+| 5 | `cmaes_walker_constrained_bounded_sigbound.yaml` | bounded | bounded | all (200) | 0.2 |
+| 6 | `cmaes_walker_constrained_cumulative_noscale.yaml` | cumulative | spacing-coupled | all (200) | null |
 
 - FB checkpoint: `artifacts/runs/fb/walker-T4.1.3.1-zsrl-297/checkpoints/660000.pt`
 - Dataset: `datasets/walker/rnd/dataset.npz`
