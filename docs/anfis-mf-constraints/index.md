@@ -4,6 +4,8 @@
 
 **Answer:** Yes. Bounded ordered centers with spacing-coupled widths stop terms from crossing and nearly remove dead rules. Walker return is level with the unconstrained model at 10 seeds. Full account: [report.md](report.md).
 
+**Adopted for the paper:** `constrained_bounded` with a uniform 3 terms per sensor on the exact reward sensors ([details](report.md#adopted-configuration-for-the-paper)).
+
 ## Progression
 
 | Stage | What was run | Runs | Outcome |

@@ -10,7 +10,7 @@ Scope: 95 sep-CMA-ES runs on `idlab1` (RTX 5090, CUDA), clean environments only.
 
 **Core question.** Can we constrain the membership functions (MFs) of the ANFIS task-weight model so that its rules stay readable, without losing return?
 
-**Verdict: yes.** Use bounded ordered centers with spacing-coupled widths and a smaller CMA-ES step on MF parameters (`constrained_bounded`). Terms never cross and very few rules die. Return is on par with the unconstrained model. It is not clearly higher: the 3-seed gain shrinks to +8.7 points at 10 seeds, with a 95% interval of -6.3 to +22.8.
+**Verdict: yes.** Use bounded ordered centers with spacing-coupled widths and a smaller CMA-ES step on MF parameters (`constrained_bounded`). Terms never cross and very few rules die. Return is on par with the unconstrained model. It is not clearly higher: the 3-seed gain shrinks to +8.7 points at 10 seeds, with a 95% interval of -6.3 to +22.8. The paper adopts `constrained_bounded` with 3 terms on every reward state input ([details](#adopted-configuration-for-the-paper)).
 
 ### Stage 2: seven arms on Walker (grid 3,2,3,2, 3 seeds)
 
@@ -143,6 +143,38 @@ Each rule reads "IF the sensors match these terms THEN the state weight is $f_k(
 <!-- END generated: main_rules_maze -->
 
 Term words are rank names, so always read the center. For example, the lowest velocity term of constrained Walker walk has a median center of about +0.04 m/s across seeds, although it is named Backward. All rule tables are in Appendix C.
+
+## Adopted configuration for the paper
+
+This is the pick for the paper, made after seeing the results above (post-hoc / descriptive).
+
+**MF parameterization (`constrained_bounded`).** Use it for every main run and as the reference row of every ablation.
+
+- `constrained_gaussian` with `center_mode` = `bounded`, `center_bounds_from_data` = true, `center_margin` = 0.5 and `delta_min` = 0.25.
+- `sigma_mode` = `spacing_coupled`, `alpha_min` = 0.35, `alpha_max` = 0.85, `init_alpha` = 0.6, `min_sigma` = 0.15, `max_sigma` = 4.0.
+- `param_scope` = `all` and `mf_init_scale` = 0.2.
+
+**Why.** None of its 280 models has a swapped pair. Dead rules on Walker 3,2,3,2 fall from 23.4% to 1.5%, and return is level with the unconstrained model. A width not tied to spacing gave more overlap and lower 3-seed return (594.3 against 608.5). Removing `mf_init_scale` was tested only on cumulative centers, where it cost 47 points.
+
+**Main tables use 3 terms on every reward state input.**
+
+| Domain | Sensors | Grid | Rules / params | Config in `configs/anfis-mf-constraints/stage3/` | Role in paper |
+|---|---|---|---|---|---|
+| Walker | `torso_height`, `torso_upright`, `horizontal_velocity`, `angmomentum` | 3,3,3,3 | 81 / 429 | `cmaes_walker_4d_t3.yaml` | Main table (10 seeds, CUDA) |
+| Quadruped | `torso_upright`, `com_height`, `torso_speed` | 3,3,3 | 27 / 126 | `cmaes_quadruped_3d_t3.yaml` | Main table (10 seeds, CUDA) |
+| Point Mass Maze | `pos_x`, `pos_y` | 3,3 | 9 / 39 | `cmaes_maze_2d_t3.yaml` | Main table (10 seeds, CUDA) |
+
+One rule for all domains avoids hand-tuned term counts such as 3,2,3,2, 2,3,3,2 or 3,3,2,2.
+
+- **Maze:** 3 terms beat 2 by 123.4 points per seed (9 of 10 seeds). This is the only clear return gain.
+- **Quadruped:** the seed std halves (17.5 against 34.8) and all four final task scores rise. The mean gain of 15.6 points is within noise.
+- **Walker:** return is within noise of 2 terms and of 3,2,3,2. The catch is rule health. Dead rules reach 9.1% (0.0% at 16 rules, 1.5% at 36) and the seed std is 43.2.
+
+**Ablation tables.**
+
+1. **Rule resolution (run).** 2 against 3 terms on all three domains, plus Walker 3,2,3,2. It shows 16 Walker rules already match 81 with no dead rules, Quadruped varies less across seeds at 27 rules, and Maze gains from 3 terms.
+2. **MF constraints (run, 3 seeds).** The seven Stage 2 arms on Walker 3,2,3,2: unconstrained, frozen MF, bounded or cumulative centers, coupled or untied width, and cumulative centers without `mf_init_scale`.
+3. **Sensor expansion (not yet run).** Add `torso_vel_x` on Quadruped, and `vel_x` and `vel_y` on Maze, as defined in `configs/anfis/`. Run them on CUDA with `constrained_bounded`, so every row shares the zero-shot latent $z_r$ from after the 2026-12-10 random-stream change.
 
 ## What this report does not prove
 
