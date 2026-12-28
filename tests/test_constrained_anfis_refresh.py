@@ -151,6 +151,19 @@ class ManifestTest(unittest.TestCase):
                 self.assertEqual(sp.source_path.parts[-4:], (condition, sp.latent_id, "models", f"{sp.task}_best.pt"))
                 self.assertGreater(sp.selected_step, 0)
 
+    def test_each_domain_lists_40_final_rela_checkpoints(self):
+        for domain in lzs.DOMAIN_CONFIGS:
+            path = MANIFESTS.parent / "rela_final" / f"{domain}_clean_fb.json"
+            specs = lzs.load_online_manifest_specs(domain, manifest_paths=[path])
+            tasks = lzs.DOMAIN_CONFIGS[domain]["tasks"]
+            self.assertEqual({(sp.task, sp.latent_id) for sp in specs},
+                             {(t, f"ft{s}") for t in tasks for s in range(1000, 1100, 10)})
+            self.assertEqual(len(specs), 40)
+            for sp in specs:
+                self.assertEqual(sp.method, "ReLA (z)")
+                self.assertEqual(sp.source_path.name, f"{sp.task}_final.pt")
+                self.assertEqual(sp.selected_step, 800000)
+
     @unittest.skipUnless(Path("/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts").exists(), "idlab1 artifacts only")
     def test_every_checkpoint_exists(self):
         for path in sorted(MANIFESTS.glob("*.json")):
