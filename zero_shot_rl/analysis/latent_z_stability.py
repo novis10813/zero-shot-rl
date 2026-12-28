@@ -6,6 +6,8 @@ Implements the pre-registered Stage A protocol in ``docs/latent-z-stability/stab
     (ft1000..ft1090) from T6.5 clean manifests on held-out test seeds (25..44) on a single
     uniform device. Saves per-episode returns, all latent vectors, and implied-reward
     correlation matrices on a fixed 10k reference set (ref_seed=42).
+  - ``--mode replace``: Copies a merged directory (``--base-dir``) and swaps in the
+    ``(domain, method)`` entries of a partial eval shard (``--override-dir``).
   - ``--mode analyze``: Pure CPU/NumPy/SciPy/Matplotlib analysis computing one-way
     random-effects ANOVA variance decomposition, tail robustness, spherical latent geometry,
     semantic implied-reward consistency, the Stage A -> Stage B gate table, markdown report
@@ -14,6 +16,13 @@ Implements the pre-registered Stage A protocol in ``docs/latent-z-stability/stab
 Usage (repo root on idlab1):
     MUJOCO_GL=egl uv run python -m zero_shot_rl.analysis.latent_z_stability \
         --mode eval --device cuda:0 --out-dir artifacts/latent-z-stability/stage_a
+
+    # Re-evaluate one method from other manifests, then splice it into a merged directory
+    MUJOCO_GL=egl uv run python -m zero_shot_rl.analysis.latent_z_stability \
+        --mode eval --methods "ANFIS (sep-CMA-ES)" --manifest-overrides walker=<manifest.json> \
+        --domains walker --out-dir <shard>
+    uv run python -m zero_shot_rl.analysis.latent_z_stability \
+        --mode replace --base-dir <merged> --override-dir <shard> --out-dir <new_merged>
 
     uv run python -m zero_shot_rl.analysis.latent_z_stability \
         --mode analyze --in-dir artifacts/latent-z-stability/stage_a \
@@ -66,6 +75,9 @@ METHOD_NAME_MAP: Dict[str, str] = {
     "BLS": "BLS",
     "Soft FB (z_r)": "Soft FB (z_r)",
 }
+
+OFFLINE_METHODS: Tuple[str, ...] = ("Frozen FB (z_r)", "BLS")
+SOFT_METHOD = "Soft FB (z_r)"
 
 METHOD_ORDER: Tuple[str, ...] = (
     "Frozen FB (z_r)",
@@ -194,6 +206,20 @@ def normalize_method_name(raw_name: str) -> str:
     """Map raw manifest method labels to clean English display names."""
     cleaned = str(raw_name).strip()
     return METHOD_NAME_MAP.get(cleaned, cleaned)
+
+
+def parse_manifest_overrides(
+    entries: Sequence[str], domains: Sequence[str], repo_root: Path
+) -> Dict[str, List[Path]]:
+    """``domain=path`` strings to ``{domain: [path]}``; relative paths are taken from ``repo_root``."""
+    out: Dict[str, List[Path]] = {}
+    for entry in entries:
+        domain, sep, raw = entry.partition("=")
+        if not sep or domain not in domains or not raw:
+            raise ValueError(f"--manifest-overrides {entry!r}: expected DOMAIN=PATH with DOMAIN in {list(domains)}")
+        path = Path(raw)
+        out.setdefault(domain, []).append(path if path.is_absolute() else repo_root / path)
+    return out
 
 
 def method_sort_key(method: str) -> Tuple[int, str]:
@@ -806,6 +832,9 @@ def run_eval(args: argparse.Namespace) -> None:
     from zero_shot_rl.latent.bls import bls_infer_z
 
     repo_root = Path(args.repo_root).resolve() if args.repo_root else default_repo_root()
+    methods = set(args.methods or METHOD_ORDER)
+    overrides = parse_manifest_overrides(args.manifest_overrides or (), args.domains, repo_root)
+    want_refs = bool(methods & {*OFFLINE_METHODS, SOFT_METHOD})
     out_dir = Path(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
 
@@ -840,6 +869,8 @@ def run_eval(args: argparse.Namespace) -> None:
     for domain in args.domains:
         cfg = DOMAIN_CONFIGS[domain]
         for ckpt_key in ("fb_checkpoint", "softfb_checkpoint"):
+            if ckpt_key == "softfb_checkpoint" and SOFT_METHOD not in methods:
+                continue
             ckpt_path = Path(cfg[ckpt_key])
             if not ckpt_path.exists():
                 raise FileNotFoundError(f"Missing checkpoint for {domain} ({ckpt_key}): {ckpt_path}")
@@ -855,6 +886,8 @@ def run_eval(args: argparse.Namespace) -> None:
         ),
         "domains": list(args.domains),
         "tasks": list(args.tasks) if args.tasks is not None else None,
+        "methods": list(args.methods) if args.methods else None,
+        "manifest_overrides": {d: [str(p) for p in ps] for d, ps in overrides.items()},
         "ref_seeds": ref_seeds,
         "implied_ref_seed": int(args.implied_ref_seed),
         "eval_seeds": eval_seeds,
@@ -902,7 +935,7 @@ def run_eval(args: argparse.Namespace) -> None:
 
         # Sample all ref_seed subsets once on CPU (~30-50 MB total) and reuse for FB, BLS, and Soft FB.
         ref_subsets: Dict[int, Tuple[np.ndarray, Dict[str, np.ndarray]]] = {}
-        for rseed in ref_seeds:
+        for rseed in ref_seeds if want_refs else []:
             print(f"[{domain}] Sampling 10k reference set for ref_seed={rseed}...", flush=True)
             ref_subsets[rseed] = _sample_reference_subset_from_pool(
                 physics=physics,
@@ -945,7 +978,7 @@ def run_eval(args: argparse.Namespace) -> None:
             )
 
         fb_pending: List[Tuple[Tuple[str, str, str, str, str], np.ndarray]] = []
-        for rseed in ref_seeds:
+        for rseed in ref_seeds if methods & set(OFFLINE_METHODS) else []:
             obs_np, rews_np = ref_subsets[rseed]
             obs_t = torch.as_tensor(obs_np, dtype=torch.float32, device=device)
             with torch.no_grad():
@@ -954,10 +987,13 @@ def run_eval(args: argparse.Namespace) -> None:
             for task in tasks:
                 rew_t = torch.as_tensor(rews_np[task], dtype=torch.float32, device=device)
                 z_r = weighted_z(rew_t, b_repr).detach()
-                z_r_np = z_r.cpu().numpy().astype(np.float32)
-                key_zr = (domain, GROUP_PRIMARY_OFFLINE, "Frozen FB (z_r)", task, lid)
-                latents_map[key_zr] = z_r_np
-                fb_pending.append((key_zr, z_r_np))
+                if "Frozen FB (z_r)" in methods:
+                    z_r_np = z_r.cpu().numpy().astype(np.float32)
+                    key_zr = (domain, GROUP_PRIMARY_OFFLINE, "Frozen FB (z_r)", task, lid)
+                    latents_map[key_zr] = z_r_np
+                    fb_pending.append((key_zr, z_r_np))
+                if "BLS" not in methods:
+                    continue
 
                 bls_res = bls_infer_z(
                     features=b_repr,
@@ -982,8 +1018,18 @@ def run_eval(args: argparse.Namespace) -> None:
             del obs_t, b_repr
 
         # Online finetuned checkpoints from T6.5 clean manifests
-        online_specs = load_online_manifest_specs(domain, repo_root=repo_root, tasks=tasks)
-        print(f"[{domain}] Loaded {len(online_specs)} online finetuned latent specs from T6.5 manifests", flush=True)
+        online_specs = [
+            sp
+            for sp in load_online_manifest_specs(
+                domain, repo_root=repo_root, manifest_paths=overrides.get(domain), tasks=tasks
+            )
+            if sp.method in methods
+        ]
+        if args.methods:
+            absent = methods - {*OFFLINE_METHODS, SOFT_METHOD} - {sp.method for sp in online_specs}
+            if absent:
+                raise ValueError(f"{domain}: no manifest entries for requested methods {sorted(absent)}")
+        print(f"[{domain}] Loaded {len(online_specs)} online finetuned latent specs from manifests", flush=True)
         for sp in online_specs:
             z_pt = _load_z_from_pt(sp.source_path, device=device)
             z_pt_np = z_pt.detach().cpu().numpy().astype(np.float32)
@@ -1032,6 +1078,9 @@ def run_eval(args: argparse.Namespace) -> None:
         if device.type == "cuda":
             torch.cuda.empty_cache()
         gc.collect()
+
+        if SOFT_METHOD not in methods:
+            continue
 
         # ---- 2) Secondary Backbone Reference: Soft FB (z_r) ----
         print(f"[{domain}] Loading Soft FB checkpoint: {softfb_ckpt}", flush=True)
@@ -1675,8 +1724,101 @@ def run_merge(args: argparse.Namespace) -> Dict[str, Any]:
     }
 
 
+def _read_eval_dir(
+    directory: Path,
+) -> Tuple[Dict[Tuple[str, ...], Dict[str, str]], Dict[Tuple[str, str, str, str, str], np.ndarray], Dict[str, Any]]:
+    """Rows keyed by ``(domain, method, group, task, latent_id, eval_seed)`` (CSV text kept), latents and corr entries."""
+    for name in ("eval_episodes.csv", "latents.npz", "latents_index.json", "implied_rewards_corr.json"):
+        if not (directory / name).exists():
+            raise FileNotFoundError(f"Missing {name} in {directory}")
+    rows: Dict[Tuple[str, ...], Dict[str, str]] = {}
+    with open(directory / "eval_episodes.csv", newline="", encoding="utf-8") as f:
+        for row in csv.DictReader(f):
+            key = tuple(row[c] for c in ("domain", "method", "group", "task", "latent_id", "eval_seed"))
+            if key in rows:
+                raise ValueError(f"{directory}: duplicate episode row {key}")
+            rows[key] = row
+    corr = json.loads((directory / "implied_rewards_corr.json").read_text(encoding="utf-8"))
+    return rows, load_latents_bundle(directory), corr
+
+
+def run_replace(args: argparse.Namespace) -> Dict[str, Any]:
+    """Splice the ``(domain, method)`` entries of ``--override-dir`` into a copy of ``--base-dir``.
+
+    The override must cover exactly the episode, latent and implied-correlation keys the base holds for
+    every ``(domain, method)`` it contains, so a partial or mismatched shard is refused.
+    """
+    if args.base_dir is None or args.override_dir is None or args.out_dir is None:
+        raise ValueError("--mode replace needs --base-dir, --override-dir and --out-dir")
+    base_dir, override_dir, out_dir = Path(args.base_dir), Path(args.override_dir), Path(args.out_dir)
+    if (out_dir / "eval_episodes.csv").exists():
+        raise FileExistsError(f"Refusing to overwrite {out_dir / 'eval_episodes.csv'}")
+
+    base_rows, base_latents, base_corr = _read_eval_dir(base_dir)
+    new_rows, new_latents, new_corr = _read_eval_dir(override_dir)
+    targets = sorted({(k[0], k[1]) for k in new_rows})
+    if not targets:
+        raise ValueError(f"{override_dir}: eval_episodes.csv has no rows")
+
+    for domain, method in targets:
+        checks = (
+            ("episode rows", {k for k in base_rows if k[:2] == (domain, method)},
+             {k for k in new_rows if k[:2] == (domain, method)}),
+            ("latents", {k for k in base_latents if (k[0], k[2]) == (domain, method)},
+             {k for k in new_latents if (k[0], k[2]) == (domain, method)}),
+            ("implied correlations",
+             {k for k, v in base_corr.items() if (v["domain"], v["method"]) == (domain, method)},
+             {k for k, v in new_corr.items() if (v["domain"], v["method"]) == (domain, method)}),
+        )
+        for what, old, new in checks:
+            if old != new:
+                raise ValueError(
+                    f"{domain}/{method}: override {what} differ from base "
+                    f"({len(new)} vs {len(old)}; {len(old - new)} missing, {len(new - old)} extra)"
+                )
+
+    merged_rows = {**base_rows, **new_rows}
+    ordered_rows = [
+        merged_rows[k]
+        for k in sorted(merged_rows, key=lambda k: (k[0], k[2], method_sort_key(k[1]), k[3], k[4], int(k[5])))
+    ]
+    merged_latents = {**base_latents, **{k: v for k, v in new_latents.items() if (k[0], k[2]) in targets}}
+    merged_corr = {**base_corr, **{k: v for k, v in new_corr.items() if (v["domain"], v["method"]) in targets}}
+
+    out_dir.mkdir(parents=True, exist_ok=True)
+    atomic_write_csv(out_dir / "eval_episodes.csv", EVAL_EPISODE_FIELDS, ordered_rows)
+    save_latents_bundle(out_dir, merged_latents)
+    atomic_write_text(out_dir / "implied_rewards_corr.json", json.dumps(merged_corr, indent=2) + "\n")
+
+    replaced: Dict[str, List[str]] = {}
+    for domain, method in targets:
+        replaced.setdefault(method, []).append(domain)
+    override_meta_path = override_dir / "metadata.json"
+    metadata = {
+        "created_at_utc": datetime.now(timezone.utc).isoformat(),
+        "git_head": git_head_sha(default_repo_root()),
+        "command": " ".join(sys.argv),
+        "base_dir": str(base_dir.resolve()),
+        "override_dir": str(override_dir.resolve()),
+        "replaced": replaced,
+        "override_metadata": (
+            json.loads(override_meta_path.read_text(encoding="utf-8")) if override_meta_path.exists() else {}
+        ),
+        "n_episode_rows": len(ordered_rows),
+        "n_latents": len(merged_latents),
+        "n_implied_corr_entries": len(merged_corr),
+    }
+    atomic_write_text(out_dir / "metadata.json", json.dumps(metadata, indent=2) + "\n")
+    print(
+        f"Replaced {replaced} -> {out_dir} ({len(ordered_rows)} episode rows, "
+        f"{len(merged_latents)} latents, {len(merged_corr)} implied-reward entries)",
+        flush=True,
+    )
+    return metadata
+
+
 def build_parser() -> argparse.ArgumentParser:
-    """Build CLI argument parser for Stage A eval and analyze modes."""
+    """Build CLI argument parser for Stage A eval, merge, replace and analyze modes."""
     parser = argparse.ArgumentParser(
         description="Stage A latent-z stability evaluation and analysis"
     )
@@ -1684,8 +1826,8 @@ def build_parser() -> argparse.ArgumentParser:
         "--mode",
         type=str,
         required=True,
-        choices=("eval", "merge", "analyze"),
-        help="Run GPU evaluation ('eval'), shard merge ('merge'), or CPU analysis ('analyze')",
+        choices=("eval", "merge", "replace", "analyze"),
+        help="Run GPU evaluation ('eval'), shard merge ('merge'), method splice ('replace'), or CPU analysis ('analyze')",
     )
     # Eval arguments
     parser.add_argument(
@@ -1702,6 +1844,22 @@ def build_parser() -> argparse.ArgumentParser:
         nargs="+",
         default=None,
         help="Optional subset of task names to evaluate in --mode eval (default: all tasks for domain)",
+    )
+    parser.add_argument(
+        "--methods",
+        type=str,
+        nargs="+",
+        default=None,
+        choices=METHOD_ORDER,
+        help="Only evaluate these methods in --mode eval (default: all)",
+    )
+    parser.add_argument(
+        "--manifest-overrides",
+        type=str,
+        nargs="+",
+        default=None,
+        metavar="DOMAIN=PATH",
+        help="In --mode eval, read these manifests for DOMAIN instead of its defaults (repeat DOMAIN for several)",
     )
     parser.add_argument(
         "--ref-seeds",
@@ -1752,6 +1910,8 @@ def build_parser() -> argparse.ArgumentParser:
         default=None,
         help="Input shard directories to merge (required for --mode merge)",
     )
+    parser.add_argument("--base-dir", type=Path, default=None, help="Merged directory to copy (--mode replace)")
+    parser.add_argument("--override-dir", type=Path, default=None, help="Eval shard to splice in (--mode replace)")
 
     # Analyze arguments
     parser.add_argument(
@@ -1779,6 +1939,8 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
         run_eval(args)
     elif args.mode == "merge":
         run_merge(args)
+    elif args.mode == "replace":
+        run_replace(args)
     elif args.mode == "analyze":
         run_analyze(args)
     else:

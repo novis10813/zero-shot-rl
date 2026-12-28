@@ -1,0 +1,322 @@
+[
+  {
+    "method": "ANFIS (sep-CMA-ES)",
+    "run_id": "ft1000",
+    "task": "reach_top_left",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/anfis-mf-constraints/stage3-multidomain/maze_2d_t3/ft1000/models/reach_top_left_best.pt",
+    "selected_step": 560000
+  },
+  {
+    "method": "ANFIS (sep-CMA-ES)",
+    "run_id": "ft1010",
+    "task": "reach_top_left",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/anfis-mf-constraints/stage3-multidomain/maze_2d_t3/ft1010/models/reach_top_left_best.pt",
+    "selected_step": 360000
+  },
+  {
+    "method": "ANFIS (sep-CMA-ES)",
+    "run_id": "ft1020",
+    "task": "reach_top_left",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/anfis-mf-constraints/stage3-multidomain/maze_2d_t3/ft1020/models/reach_top_left_best.pt",
+    "selected_step": 560000
+  },
+  {
+    "method": "ANFIS (sep-CMA-ES)",
+    "run_id": "ft1030",
+    "task": "reach_top_left",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/anfis-mf-constraints/stage3-multidomain/maze_2d_t3/ft1030/models/reach_top_left_best.pt",
+    "selected_step": 160000
+  },
+  {
+    "method": "ANFIS (sep-CMA-ES)",
+    "run_id": "ft1040",
+    "task": "reach_top_left",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/anfis-mf-constraints/stage3-multidomain/maze_2d_t3/ft1040/models/reach_top_left_best.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "ANFIS (sep-CMA-ES)",
+    "run_id": "ft1050",
+    "task": "reach_top_left",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/anfis-mf-constraints/stage3-multidomain/maze_2d_t3/ft1050/models/reach_top_left_best.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "ANFIS (sep-CMA-ES)",
+    "run_id": "ft1060",
+    "task": "reach_top_left",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/anfis-mf-constraints/stage3-multidomain/maze_2d_t3/ft1060/models/reach_top_left_best.pt",
+    "selected_step": 640000
+  },
+  {
+    "method": "ANFIS (sep-CMA-ES)",
+    "run_id": "ft1070",
+    "task": "reach_top_left",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/anfis-mf-constraints/stage3-multidomain/maze_2d_t3/ft1070/models/reach_top_left_best.pt",
+    "selected_step": 360000
+  },
+  {
+    "method": "ANFIS (sep-CMA-ES)",
+    "run_id": "ft1080",
+    "task": "reach_top_left",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/anfis-mf-constraints/stage3-multidomain/maze_2d_t3/ft1080/models/reach_top_left_best.pt",
+    "selected_step": 360000
+  },
+  {
+    "method": "ANFIS (sep-CMA-ES)",
+    "run_id": "ft1090",
+    "task": "reach_top_left",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/anfis-mf-constraints/stage3-multidomain/maze_2d_t3/ft1090/models/reach_top_left_best.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "ANFIS (sep-CMA-ES)",
+    "run_id": "ft1000",
+    "task": "reach_top_right",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/anfis-mf-constraints/stage3-multidomain/maze_2d_t3/ft1000/models/reach_top_right_best.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "ANFIS (sep-CMA-ES)",
+    "run_id": "ft1010",
+    "task": "reach_top_right",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/anfis-mf-constraints/stage3-multidomain/maze_2d_t3/ft1010/models/reach_top_right_best.pt",
+    "selected_step": 640000
+  },
+  {
+    "method": "ANFIS (sep-CMA-ES)",
+    "run_id": "ft1020",
+    "task": "reach_top_right",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/anfis-mf-constraints/stage3-multidomain/maze_2d_t3/ft1020/models/reach_top_right_best.pt",
+    "selected_step": 520000
+  },
+  {
+    "method": "ANFIS (sep-CMA-ES)",
+    "run_id": "ft1030",
+    "task": "reach_top_right",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/anfis-mf-constraints/stage3-multidomain/maze_2d_t3/ft1030/models/reach_top_right_best.pt",
+    "selected_step": 680000
+  },
+  {
+    "method": "ANFIS (sep-CMA-ES)",
+    "run_id": "ft1040",
+    "task": "reach_top_right",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/anfis-mf-constraints/stage3-multidomain/maze_2d_t3/ft1040/models/reach_top_right_best.pt",
+    "selected_step": 120000
+  },
+  {
+    "method": "ANFIS (sep-CMA-ES)",
+    "run_id": "ft1050",
+    "task": "reach_top_right",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/anfis-mf-constraints/stage3-multidomain/maze_2d_t3/ft1050/models/reach_top_right_best.pt",
+    "selected_step": 680000
+  },
+  {
+    "method": "ANFIS (sep-CMA-ES)",
+    "run_id": "ft1060",
+    "task": "reach_top_right",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/anfis-mf-constraints/stage3-multidomain/maze_2d_t3/ft1060/models/reach_top_right_best.pt",
+    "selected_step": 360000
+  },
+  {
+    "method": "ANFIS (sep-CMA-ES)",
+    "run_id": "ft1070",
+    "task": "reach_top_right",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/anfis-mf-constraints/stage3-multidomain/maze_2d_t3/ft1070/models/reach_top_right_best.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "ANFIS (sep-CMA-ES)",
+    "run_id": "ft1080",
+    "task": "reach_top_right",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/anfis-mf-constraints/stage3-multidomain/maze_2d_t3/ft1080/models/reach_top_right_best.pt",
+    "selected_step": 440000
+  },
+  {
+    "method": "ANFIS (sep-CMA-ES)",
+    "run_id": "ft1090",
+    "task": "reach_top_right",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/anfis-mf-constraints/stage3-multidomain/maze_2d_t3/ft1090/models/reach_top_right_best.pt",
+    "selected_step": 440000
+  },
+  {
+    "method": "ANFIS (sep-CMA-ES)",
+    "run_id": "ft1000",
+    "task": "reach_bottom_left",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/anfis-mf-constraints/stage3-multidomain/maze_2d_t3/ft1000/models/reach_bottom_left_best.pt",
+    "selected_step": 720000
+  },
+  {
+    "method": "ANFIS (sep-CMA-ES)",
+    "run_id": "ft1010",
+    "task": "reach_bottom_left",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/anfis-mf-constraints/stage3-multidomain/maze_2d_t3/ft1010/models/reach_bottom_left_best.pt",
+    "selected_step": 760000
+  },
+  {
+    "method": "ANFIS (sep-CMA-ES)",
+    "run_id": "ft1020",
+    "task": "reach_bottom_left",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/anfis-mf-constraints/stage3-multidomain/maze_2d_t3/ft1020/models/reach_bottom_left_best.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "ANFIS (sep-CMA-ES)",
+    "run_id": "ft1030",
+    "task": "reach_bottom_left",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/anfis-mf-constraints/stage3-multidomain/maze_2d_t3/ft1030/models/reach_bottom_left_best.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "ANFIS (sep-CMA-ES)",
+    "run_id": "ft1040",
+    "task": "reach_bottom_left",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/anfis-mf-constraints/stage3-multidomain/maze_2d_t3/ft1040/models/reach_bottom_left_best.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "ANFIS (sep-CMA-ES)",
+    "run_id": "ft1050",
+    "task": "reach_bottom_left",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/anfis-mf-constraints/stage3-multidomain/maze_2d_t3/ft1050/models/reach_bottom_left_best.pt",
+    "selected_step": 720000
+  },
+  {
+    "method": "ANFIS (sep-CMA-ES)",
+    "run_id": "ft1060",
+    "task": "reach_bottom_left",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/anfis-mf-constraints/stage3-multidomain/maze_2d_t3/ft1060/models/reach_bottom_left_best.pt",
+    "selected_step": 720000
+  },
+  {
+    "method": "ANFIS (sep-CMA-ES)",
+    "run_id": "ft1070",
+    "task": "reach_bottom_left",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/anfis-mf-constraints/stage3-multidomain/maze_2d_t3/ft1070/models/reach_bottom_left_best.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "ANFIS (sep-CMA-ES)",
+    "run_id": "ft1080",
+    "task": "reach_bottom_left",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/anfis-mf-constraints/stage3-multidomain/maze_2d_t3/ft1080/models/reach_bottom_left_best.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "ANFIS (sep-CMA-ES)",
+    "run_id": "ft1090",
+    "task": "reach_bottom_left",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/anfis-mf-constraints/stage3-multidomain/maze_2d_t3/ft1090/models/reach_bottom_left_best.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "ANFIS (sep-CMA-ES)",
+    "run_id": "ft1000",
+    "task": "reach_bottom_right",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/anfis-mf-constraints/stage3-multidomain/maze_2d_t3/ft1000/models/reach_bottom_right_best.pt",
+    "selected_step": 640000
+  },
+  {
+    "method": "ANFIS (sep-CMA-ES)",
+    "run_id": "ft1010",
+    "task": "reach_bottom_right",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/anfis-mf-constraints/stage3-multidomain/maze_2d_t3/ft1010/models/reach_bottom_right_best.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "ANFIS (sep-CMA-ES)",
+    "run_id": "ft1020",
+    "task": "reach_bottom_right",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/anfis-mf-constraints/stage3-multidomain/maze_2d_t3/ft1020/models/reach_bottom_right_best.pt",
+    "selected_step": 640000
+  },
+  {
+    "method": "ANFIS (sep-CMA-ES)",
+    "run_id": "ft1030",
+    "task": "reach_bottom_right",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/anfis-mf-constraints/stage3-multidomain/maze_2d_t3/ft1030/models/reach_bottom_right_best.pt",
+    "selected_step": 680000
+  },
+  {
+    "method": "ANFIS (sep-CMA-ES)",
+    "run_id": "ft1040",
+    "task": "reach_bottom_right",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/anfis-mf-constraints/stage3-multidomain/maze_2d_t3/ft1040/models/reach_bottom_right_best.pt",
+    "selected_step": 40000
+  },
+  {
+    "method": "ANFIS (sep-CMA-ES)",
+    "run_id": "ft1050",
+    "task": "reach_bottom_right",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/anfis-mf-constraints/stage3-multidomain/maze_2d_t3/ft1050/models/reach_bottom_right_best.pt",
+    "selected_step": 680000
+  },
+  {
+    "method": "ANFIS (sep-CMA-ES)",
+    "run_id": "ft1060",
+    "task": "reach_bottom_right",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/anfis-mf-constraints/stage3-multidomain/maze_2d_t3/ft1060/models/reach_bottom_right_best.pt",
+    "selected_step": 560000
+  },
+  {
+    "method": "ANFIS (sep-CMA-ES)",
+    "run_id": "ft1070",
+    "task": "reach_bottom_right",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/anfis-mf-constraints/stage3-multidomain/maze_2d_t3/ft1070/models/reach_bottom_right_best.pt",
+    "selected_step": 480000
+  },
+  {
+    "method": "ANFIS (sep-CMA-ES)",
+    "run_id": "ft1080",
+    "task": "reach_bottom_right",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/anfis-mf-constraints/stage3-multidomain/maze_2d_t3/ft1080/models/reach_bottom_right_best.pt",
+    "selected_step": 760000
+  },
+  {
+    "method": "ANFIS (sep-CMA-ES)",
+    "run_id": "ft1090",
+    "task": "reach_bottom_right",
+    "source_type": "pt",
+    "source_path": "/mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/anfis-mf-constraints/stage3-multidomain/maze_2d_t3/ft1090/models/reach_bottom_right_best.pt",
+    "selected_step": 80000
+  }
+]

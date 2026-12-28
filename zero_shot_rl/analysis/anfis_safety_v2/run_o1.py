@@ -3,7 +3,8 @@
     MUJOCO_GL=egl uv run python -m zero_shot_rl.analysis.anfis_safety_v2.run_o1 \
         --v2-dir artifacts/anfis-semantic-viz/v2 --out artifacts/anfis-semantic-viz/v2-o1 --device cuda:0
 
-The FB policy only runs inference; nothing is trained. ``full`` and ``channel_zero`` are imported from the v2 1A outputs.
+The FB policy only runs inference; nothing is trained. ``full`` and ``channel_zero`` are imported from the v2 1A outputs,
+so ``--anfis-root`` and ``--anfis-seeds`` must match the ones that produced ``--v2-dir``.
 """
 
 from __future__ import annotations
@@ -30,9 +31,18 @@ from zero_shot_rl.analysis.anfis_safety_v2.decomposition import (
     switch_latent,
     switch_rule_latent,
 )
-from zero_shot_rl.analysis.anfis_safety_v2.run_stage_a import TaskCtx, Trace, _git, _run, _timed, _write_md
+from zero_shot_rl.analysis.anfis_safety_v2.run_stage_a import (
+    TaskCtx,
+    Trace,
+    _git,
+    _run,
+    _timed,
+    _write_md,
+    add_anfis_args,
+    anfis_checkpoint,
+)
 from zero_shot_rl.analysis.anfis_semantic_viz.loaders import load_fb_agent
-from zero_shot_rl.analysis.anfis_semantic_viz.paths import FB_CKPT, FB_SHA256, anfis_ckpt
+from zero_shot_rl.analysis.anfis_semantic_viz.paths import FB_CKPT, FB_SHA256
 from zero_shot_rl.inference.video import write_video
 from zero_shot_rl.latent.anfis import ANFIS, ConstrainedGaussianMembership, GaussianMembership, load_anfis, weighted_z
 from zero_shot_rl.provenance import sha256
@@ -203,6 +213,7 @@ def main() -> None:
     ap.add_argument("--out", type=Path, default=Path("artifacts/anfis-semantic-viz/v2-o1"))
     ap.add_argument("--device", default="cuda:0")
     ap.add_argument("--tasks", nargs="*", default=list(C.TASKS))
+    add_anfis_args(ap)
     args = ap.parse_args()
     out, device = args.out, torch.device(args.device)
     for sub in ("figures", "videos"):
@@ -220,9 +231,11 @@ def main() -> None:
 
     audit_rows, table_rows, arm_sensors, task_info, recon_errs = [], [], {}, {}, {}
     ctxs, dicts = {}, {}
+    v2_anfis = json.loads((args.v2_dir / "manifest.json").read_text())["anfis"]
     for task in args.tasks:
-        seed = C.ANFIS_SEEDS[task]
-        path = anfis_ckpt(task, seed)
+        seed, path = anfis_checkpoint(args, task)
+        if sha256(path) != v2_anfis[task]["sha256"]:
+            raise RuntimeError(f"{task}: {path} is not the checkpoint that produced {args.v2_dir}")
         model, _ = load_anfis(path)
         u_ch, u_b, u_task = sensor_channel_dictionary(model, sensors, backward)
         u_rules, u_rules_task, x_bar, w_sum = rule_dictionary(model, sensors, backward)

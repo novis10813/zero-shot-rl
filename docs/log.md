@@ -69,3 +69,7 @@ Chronological log of experiments, proposals, and milestones for `zero-shot-rl`.
 - Published `docs/anfis-mf-constraints/report.md` with 6 figures and physical IF-THEN rule tables, rebuilt by `zero_shot_rl.analysis.anfis_mf_constraints.build_report` on CPU. Enabled `md_in_html` in `mkdocs.yml` so collapsed tables render.
 - Zero-shot numbers of these runs differ from legacy T6.5 (random-stream change of 2026-12-10, CPU vs CUDA): all-task IQM Walker 325.3 vs 306.8, Quadruped 745.7 vs 538.8. Do not compare adapted returns across the two.
 - Adopted for the paper (post-hoc): `constrained_bounded` with a uniform 3 terms per sensor on the exact reward sensors (Walker 81 rules, Quadruped 27, Maze 9). The 4-sensor Quadruped and Maze sets move to a later sensor-expansion ablation, not yet run.
+
+## 2026-12-28
+
+- Prepared the `latent-z-stability`, `anfis-semantic-viz` and `posthoc-anfis-projection` pipelines to refresh their reports with the adopted uniform-3 `constrained_bounded` checkpoints (no reported number changes yet): `latent_z_stability --methods/--manifest-overrides/--mode replace` with `manifests/constrained_anfis_t3/`, `--anfis-root` in `anfis_safety_v2` and `anfis_p1` (new `point_mass_maze_2d` domain), and `run_stage_a --preset constrained_t3`. The preset uses Soft FB `walker-softfb-min-b512-s4/900000.pt`, which produced the S2 `Soft FB (z_r)` latents; the `stage-a-optibfm` manifest records `walker_s4_580000.pt`, so its walker Soft FB rows project S2 latents on the older backbone.

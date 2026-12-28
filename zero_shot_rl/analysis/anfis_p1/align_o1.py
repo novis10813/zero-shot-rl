@@ -98,6 +98,7 @@ def main() -> None:
     ap.add_argument("--o1-dir", type=Path, default=C.O1_DIR)
     ap.add_argument("--reference-set", type=Path, default=C.V2_REFERENCE)
     ap.add_argument("--out", type=Path, default=C.TASK12_DIR)
+    ap.add_argument("--anfis-root", type=Path, help="condition dir of the checkpoints O1 used (default: T6.5)")
     args = ap.parse_args()
     domain = C.DOMAINS["walker"]
     table = pd.read_csv(args.o1_dir / "o1_suppression_table.csv")
@@ -108,7 +109,7 @@ def main() -> None:
     analyses, info, records = {}, {}, []
     for task in domain.tasks:
         recorded = manifest["anfis"][task]
-        path = C.anfis_ckpt("walker", task, recorded["seed"])
+        path = C.anfis_ckpt("walker", task, recorded["seed"], anfis_root=args.anfis_root)
         if sha256(path) != recorded["sha256"]:
             raise RuntimeError(f"{task}: {path} is not the checkpoint O1 used")
         model, _ = load_anfis(path)
