@@ -1,9 +1,10 @@
 # ANFIS MF constraints: Stage 2 Clean Walker pilot
 
-The six arms use the T6.5 Clean Walker sep-CMA-ES protocol (`cmaes_anfis_walker_clean`) and 4 reward sensors (36 rules).
+The seven arms use the T6.5 Clean Walker sep-CMA-ES protocol (`cmaes_anfis_walker_clean`) and 4 reward sensors (36 rules).
 
 | Arm | Config | Centers | Sigma | `param_scope` | `mf_init_scale` |
 |---|---|---|---|---|---|
+| 0 (baseline) | `cmaes_walker_unconstrained.yaml` | Gaussian, unconstrained | Gaussian, unconstrained | all (200) | null |
 | 1 (primary) | `cmaes_walker_constrained_cumulative.yaml` | cumulative | spacing-coupled | all (200) | 0.2 |
 | 2 | `cmaes_walker_constrained_bounded.yaml` | bounded | spacing-coupled | all (200) | 0.2 |
 | 3 (control) | `cmaes_walker_frozen_mf.yaml` | Gaussian, frozen after warm start | Gaussian, frozen after warm start | consequent (180) | null |
