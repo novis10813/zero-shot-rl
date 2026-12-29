@@ -3,14 +3,15 @@
 Everything here is numpy (float64) except the ANFIS feature map and the exact physical gradient, which go
 through ``zero_shot_rl.latent.anfis``. No file, GPU or environment access, so each function is unit-testable.
 
-Parameter layout: ``theta [180]`` is rule-major, ``theta[5k:5k+5] = (W_k (4 slopes), b_k)``, the column
-order of ``zero_shot_rl.latent.anfis.rule_basis``.
+Parameter layout: ``theta [K * p]`` is rule-major, ``theta[p*k:p*k+p] = (W_k (p - 1 slopes), b_k)``, the column
+order of ``zero_shot_rl.latent.anfis.rule_basis``; ``p = params_per_rule`` defaults to the 4-sensor 5.
 """
 
 from __future__ import annotations
 
 import math
 from dataclasses import dataclass
+from functools import partial
 from typing import Callable, List, Mapping, Optional, Sequence, Tuple
 
 import numpy as np
@@ -200,7 +201,7 @@ def group_lasso(mn: np.ndarray, z: np.ndarray, l1: float, l2: float, group_size:
     return w
 
 
-def sparse_path(m: np.ndarray, z: np.ndarray, betas: Sequence[float], kind: str = "elastic_net", lambda2: float = C.EN_LAMBDA2) -> dict:
+def sparse_path(m: np.ndarray, z: np.ndarray, betas: Sequence[float], kind: str = "elastic_net", lambda2: float = C.EN_LAMBDA2, group_size: int = C.PARAMS_PER_RULE) -> dict:
     """Scale-fixed ``theta~`` for each dimensionless ``beta = lambda_1 / lambda_1,max`` (warm start, strongest first).
 
     The design is the column-standardized ``Mn``, so ``lambda_1,max`` is ``||Mn^T z||_inf`` (elastic net) or
@@ -214,9 +215,9 @@ def sparse_path(m: np.ndarray, z: np.ndarray, betas: Sequence[float], kind: str 
     if kind == "elastic_net":
         l1_max = float(np.max(np.abs(corr)))
     else:
-        l1_max = float(np.max(np.linalg.norm(corr.reshape(-1, C.PARAMS_PER_RULE), axis=1)))
+        l1_max = float(np.max(np.linalg.norm(corr.reshape(-1, group_size), axis=1)))
     l2 = lambda2 * float(np.linalg.norm(mn, 2) ** 2)
-    solve = elastic_net if kind == "elastic_net" else group_lasso
+    solve = elastic_net if kind == "elastic_net" else partial(group_lasso, group_size=group_size)
     out, w = {}, None
     for beta in sorted(betas, reverse=True):
         w = solve(mn, z, beta * l1_max, l2, w0=w)
@@ -282,10 +283,10 @@ def expected_physical_gradient(model: ANFIS, sensors: torch.Tensor, theta: np.nd
 # ---------------------------------------------------------------------------------------------
 
 
-def rule_dictionary(m: np.ndarray, theta: np.ndarray) -> np.ndarray:
+def rule_dictionary(m: np.ndarray, theta: np.ndarray, params_per_rule: int = C.PARAMS_PER_RULE) -> np.ndarray:
     """``u^(k) = M[:, rule k] theta[rule k]`` [K, d_z]; the rows sum to ``M theta``."""
-    k = theta.shape[0] // C.PARAMS_PER_RULE
-    return np.einsum("dkp,kp->kd", m.reshape(m.shape[0], k, C.PARAMS_PER_RULE), theta.reshape(k, C.PARAMS_PER_RULE))
+    k = theta.shape[0] // params_per_rule
+    return np.einsum("dkp,kp->kd", m.reshape(m.shape[0], k, params_per_rule), theta.reshape(k, params_per_rule))
 
 
 def aligned_scores(du_rules: np.ndarray, du: np.ndarray) -> np.ndarray:
@@ -297,11 +298,11 @@ def top_k_rules(scores: np.ndarray, k: int) -> np.ndarray:
     return np.sort(np.argsort(-scores, kind="stable")[:k])
 
 
-def transplant(theta_source: np.ndarray, theta_target: np.ndarray, rules: Sequence[int]) -> np.ndarray:
+def transplant(theta_source: np.ndarray, theta_target: np.ndarray, rules: Sequence[int], params_per_rule: int = C.PARAMS_PER_RULE) -> np.ndarray:
     """``theta_source`` with the parameter blocks of ``rules`` taken from ``theta_target`` (both scale-fixed)."""
-    out = theta_source.copy().reshape(-1, C.PARAMS_PER_RULE)
+    out = theta_source.copy().reshape(-1, params_per_rule)
     idx = np.asarray(rules, dtype=int)
-    out[idx] = theta_target.reshape(-1, C.PARAMS_PER_RULE)[idx]
+    out[idx] = theta_target.reshape(-1, params_per_rule)[idx]
     return out.reshape(-1)
 
 

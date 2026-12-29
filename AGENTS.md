@@ -71,6 +71,10 @@ Packages are layered; each imports only lower layers (`tests/test_layout.py`):
 - Publish generated files with `provenance.no_clobber`; never overwrite earlier results.
 - `artifacts/` and `datasets/` are git-ignored. `artifacts/T6*` hold the T6.x experiment records that
   configs and docs reference; keep them.
+- `exorl_reformatter.py` packs episodes in unsorted `os.listdir` order, so the same episodes can give a
+  different `dataset.npz` SHA256 (idlab1 quadruped `rnd`: `/home/sam/zsrl-datasets` `ccba6436...` and
+  `datasets/` `7660cb64...` hold the same 10,000 episode CRCs; $z_r$ cos 0.9967-0.9968). Compare zip member
+  sets and per-member CRCs before treating a SHA256 mismatch as a different dataset.
 
 ## Docs
 

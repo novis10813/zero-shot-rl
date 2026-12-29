@@ -6,6 +6,7 @@
 One JSON file per (task, ft_seed) under <out>/<domain>/cells; existing cells are skipped. Summaries are written once
 every task and seed has a cell. point_mass_maze needs a staged reference set (--reference-set): an .npz with
 ``sensors`` and either ``backward`` or ``obs`` (the observations the sensors were read from).
+point_mass_maze_2d derives its default reference set from that one on first use, also under --dry-run.
 """
 
 from __future__ import annotations
@@ -43,7 +44,7 @@ from zero_shot_rl.envs.rewards import RewardFunctionConstructor
 from zero_shot_rl.envs.sensors import extract_sensors
 from zero_shot_rl.inference.loop import make_envs, rollout
 from zero_shot_rl.latent.anfis import ANFIS, weighted_z
-from zero_shot_rl.provenance import sha256
+from zero_shot_rl.provenance import no_clobber, sha256
 
 
 @dataclass(frozen=True)
@@ -85,6 +86,20 @@ def load_reference(path: Path, domain: C.Domain, agent=None) -> Tuple[torch.Tens
     else:
         raise ValueError(f"{path}: needs 'backward' or 'obs'")
     return torch.as_tensor(sensors), torch.as_tensor(backward)
+
+
+def default_reference(domain: C.Domain) -> Path:
+    """``domain.default_reference``; a domain with ``env_name`` first publishes it, once, as the matching sensor
+    columns of that domain's reference set."""
+    path = domain.default_reference
+    if domain.env_name and not path.exists():
+        parent = C.DOMAINS[domain.env_name]
+        columns = [parent.sensor_names.index(n) for n in domain.sensor_names]
+        ref = np.load(parent.default_reference)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with no_clobber(path) as temporary:
+            np.savez(temporary, **{**{k: ref[k] for k in ref.files}, "sensors": ref["sensors"][:, columns]})
+    return path
 
 
 def predicate_mask(
@@ -152,11 +167,11 @@ def jitter_noise(shape: torch.Size, draw: int, protocol: Protocol) -> torch.Tens
 
 
 def _episodes(agent, domain: C.Domain, task: str, reward_fn, z_steps: torch.Tensor, protocol: Protocol) -> dict:
-    probes = {"sensors": lambda p: extract_sensors(p, domain.name, domain.sensor_names)}
-    if domain.name == "point_mass_maze":
+    probes = {"sensors": lambda p: extract_sensors(p, domain.gym_domain, domain.sensor_names)}
+    if domain.gym_domain == "point_mass_maze":
         target = dict(MAZE_TARGETS)[task]
         probes["target_dist"] = lambda p: float(p.mass_to_target_dist(target))
-    envs = make_envs(domain.name, protocol.env_seeds)
+    envs = make_envs(domain.gym_domain, protocol.env_seeds)
     # Every arm must start from the same states; point_mass_maze draws them from numpy's global generator.
     np.random.seed(int(protocol.env_seeds[0]))
     try:
@@ -321,22 +336,23 @@ def main() -> None:
     ap.add_argument("--device", default="cuda:0")
     ap.add_argument("--dry-run", action="store_true",
                     help="CPU: check checkpoints, dictionary reconstruction and mask counts; no env rollouts, no writes")
+    ap.add_argument("--anfis-root", type=Path, help="condition dir of checkpoints (default: T6.5); use a fresh --out")
     args = ap.parse_args()
     domain = C.DOMAINS[args.domain]
     tasks = args.tasks or list(domain.tasks)
     device = torch.device("cpu" if args.dry_run else args.device)
     agent = load_fb(domain, device)
-    reference = args.reference_set or domain.default_reference
+    reference = args.reference_set or default_reference(domain)
     sensors, backward = load_reference(reference, domain, agent)
     reference_sha = sha256(reference)
     root = args.out / domain.name
     protocol = Protocol()
     rewards = None if args.dry_run else RewardFunctionConstructor(
-        domain.name, tasks, seed=V2.REFERENCE_SEED, device=torch.device("cpu")).reward_functions
+        domain.gym_domain, tasks, seed=V2.REFERENCE_SEED, device=torch.device("cpu")).reward_functions
 
     for task in tasks:
         for seed in args.seeds:
-            ckpt = C.anfis_ckpt(domain.name, task, seed)
+            ckpt = C.anfis_ckpt(domain.name, task, seed, anfis_root=args.anfis_root)
             path = cell_path(root, task, seed)
             if path.exists() and not args.dry_run:
                 cell = json.loads(path.read_text())

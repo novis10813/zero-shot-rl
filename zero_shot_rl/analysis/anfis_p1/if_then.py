@@ -33,6 +33,7 @@ from zero_shot_rl.analysis.anfis_semantic_viz.table import physical_terms
 from zero_shot_rl.inference.episodes import load_episode
 from zero_shot_rl.latent.anfis import ANFIS, FirstOrderConsequent, rule_contributions
 from zero_shot_rl.latent.geometry import angle_deg, latent_from_sum
+from zero_shot_rl.provenance import sha256
 
 TOP_MIN, TOP_MAX = 3, 5
 IMPORTANCE_COVER = 0.8
@@ -262,11 +263,20 @@ def rollout_path(root: Path, domain: str, task: str, ft_seed: int) -> Path:
     return Path(root) / domain / f"{task}_ft{ft_seed}.npz"
 
 
+def load_rollout(path: Path, ckpt: Path) -> Dict[str, np.ndarray]:
+    """The arrays of one rollout file, refused when another checkpoint than ``ckpt`` produced it."""
+    arrays, meta = load_episode(path)
+    if meta["anfis_sha256"] != sha256(ckpt):
+        raise ValueError(f"{path} was rolled out with {meta['anfis_ckpt']}, not {ckpt}; use a fresh rollout dir")
+    return arrays
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--domain", choices=sorted(C.DOMAINS), required=True)
     ap.add_argument("--rollouts", type=Path, default=C.ROLLOUT_DIR)
     ap.add_argument("--out", type=Path, default=C.TABLE_DIR)
+    ap.add_argument("--anfis-root", type=Path, help="condition dir of checkpoints (default: T6.5)")
     args = ap.parse_args()
     domain = C.DOMAINS[args.domain]
     agent = load_fb(domain)
@@ -275,8 +285,9 @@ def main() -> None:
     for task in domain.tasks:
         analyses[task], iqms[task] = {}, {}
         for seed in C.FT_SEEDS:
-            model, meta = load_rule_model(domain, task, seed)
-            arrays, _ = load_episode(rollout_path(args.rollouts, domain.name, task, seed))
+            ckpt = C.anfis_ckpt(domain.name, task, seed, anfis_root=args.anfis_root)
+            model, meta = load_rule_model(domain, task, seed, ckpt)
+            arrays = load_rollout(rollout_path(args.rollouts, domain.name, task, seed), ckpt)
             sensors = arrays["sensors"].reshape(-1, len(domain.sensors))
             backward = backward_of(agent, arrays["obs_next"].reshape(len(sensors), -1))
             a = analyse(model, sensors, backward, domain)

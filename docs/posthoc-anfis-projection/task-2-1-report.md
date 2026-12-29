@@ -1,313 +1,376 @@
 # Results: second-domain post-hoc ANFIS projection and physical gradients (Task 2.1, Quadruped)
 
 - **Author:** Chih-Chung, Chang
-- **Date:** 2026-12-23
+- **Date:** 2026-12-28 (refresh of the 2026-12-23 report)
 - **Plan:** [task-2-1-plan.md](task-2-1-plan.md)
-- **Parent work:** [stage-a-report.md](stage-a-report.md) (Walker Stage A, frozen)
-- **Commit:** `408f884` on `feat/posthoc-anfis-projection` (`git_dirty = false`)
-- **Scope:** Clean `quadruped` (`stand`, `jump`, `roll`, `roll_fast`), 8 valid methods in main figures (9 evaluated in raw CSVs, with `ReLA (z)` excluded from main figures because 35 of 40 T6.5 checkpoints fell back to step-0 `z_r` after online divergence), 10 latent seeds per method, zero baseline retraining, 12,800 inference episodes on `idlab1` GPU0. RQ2B rule transplant and View A return grids are skipped by design.
-- **Provenance and reproducibility:** see [Appendix D](#appendix-d-delivery-checklist-provenance-and-reproducibility) for checkpoint hashes, artifact paths, and exact commands.
+- **Parent work:** [stage-a-report.md](stage-a-report.md) (Walker Stage A, matched constrained_t3 basis: 4 sensors, grid 3,3,3,3)
+- **Commit:** `a18ac11` on `feat/refresh-constrained-anfis` (`git_dirty = false`), preset `constrained_t3`
+- **Scope:** Clean `quadruped` (`stand`, `jump`, `roll`, `roll_fast`), 9 methods, 10 latents per method and task, env seeds 25 to 34, no baseline retraining, 12,800 inference episodes on `idlab1` GPU0. RQ2B rule transplant and View A return grids are skipped by design.
+- **Provenance and reproducibility:** see [Appendix D](#appendix-d-delivery-checklist-provenance-and-reproducibility).
 
 ## Summary
 
-**Core question.** Do the Walker Stage A structural findings generalize to Clean `quadruped`, namely that offline baselines and `ANFIS (sep-CMA-ES)` project inside a bounded-norm 4-sensor ANFIS basis while stronger direct-$z$ optimizers fail projection due to `basis_norm_limit`?
+**Core question.** On Clean `quadruped`, do offline baselines and `ANFIS (sep-CMA-ES)` stay inside a bounded-norm ANFIS basis built on the reward sensors, while stronger direct-$z$ optimizers do not?
 
-**Verdict.** **Yes on the core RQ1 and RQ2A structural claim, with one important View B caveat.** All four offline and ANFIS baselines (`Frozen FB (z_r)`, `BLS`, `Soft FB (z_r)`, and `ANFIS (sep-CMA-ES)`) beat the random-$z$ null on 4 of 4 quadruped tasks at $\rho_{\text{task}}$ (cosine 0.987 to 0.999, $r^2$ above null 95th percentile on all 4 tasks). By contrast, both empirically stronger direct-$z$ optimizers (`LoLA (z)` and `CMA-ES (z)`) confirm RQ1 on 0 of 4 tasks and fall below the random-$z$ $r^2$ 95th percentile on 4 of 4 tasks (cosine 0.747 to 0.836, oracle $r^2$ 0.242 to 0.284). In RQ2A, **8 of 8 (100%) significant return gaps over online `ANFIS (sep-CMA-ES)` classify as `basis_norm_limit`** even inside each seed's own learned membership basis. `ReLA (z)` is excluded from the Quadruped main figures because its T6.5 runs diverged by 40k steps and 35 of 40 stored `best.pt` checkpoints (produced on pre-`22d9b3d` commit `601c1e0`) fell back to step-0 `z_r`. All other 8 quadruped methods have 0 of 40 step-0 fallbacks (see [Appendix A.3](#a3-quadruped-rela-z-divergence-and-step-0-fallback-audit)). View B physical gradients align with task rewards for in-basis methods, but out-of-basis `LoLA (z)` and `CMA-ES (z)` scatter into negative `com_height` gradients while holding the highest returns.
+**Verdict.** **Yes for RQ1 and RQ2A under the pre-registered rules. No for the View B alignment check.** The basis now uses only the 3 exact reward sensors. `Frozen FB (z_r)`, `BLS`, and `ANFIS (sep-CMA-ES)` are confirmed on 4 of 4 tasks. `Soft FB (z_r)` beats the random-$z$ null on 4 of 4 tasks but is confirmed on only 2. `LoLA (z)`, `CMA-ES (z)`, and `ReLA (z)` beat the null on 0 of 4 tasks. All 5 significant return gaps over online `ANFIS` classify as `basis_norm_limit`.
 
-| Method | Backbone | Beats null (cos & $r^2$) | RQ1 confirmed (of 4) | Median $\cos$ at $\rho_{\text{task}}$ | Return retention at $\rho_{\text{task}}$ | Oracle $r^2$ range | Bottom line |
-|---|---|---|---|---|---|---|---|
-| `Frozen FB (z_r)` | Standard FB | 4 / 4 | 4 / 4 | 0.999 | 1.024 to 1.120 | 0.436 to 0.443 | Inside bounded ANFIS, denoised 4/4 |
-| `BLS` | Standard FB | 4 / 4 | 4 / 4 | 0.987 to 0.994 | 0.937 to 0.981 | 0.536 to 0.574 | Confirmed on all 4 tasks |
-| `ANFIS (sep-CMA-ES)` | Standard FB | 4 / 4 | 4 / 4 | 0.998 | 0.975 to 1.023 | 0.673 to 0.810 | Self-consistent in fixed basis |
-| `Soft FB (z_r)` | Soft FB S2 | 4 / 4 | 0 / 4 | 0.998 | 0.867 to 1.046 | 0.520 to 0.530 | Beats null 4/4, wide CIs (`roll` 0.867) |
-| `OpTI-BFM (TS)` | Standard FB | 0 / 4 | 0 / 4 | 0.991 to 0.994 | 0.944 to 1.000 | 0.446 to 0.461 | High cosine, $r^2$ below null p95 |
-| `OpTI-BFM (UCB)` | Standard FB | 0 / 4 | 0 / 4 | 0.989 to 0.994 | 0.904 to 0.965 | 0.446 to 0.456 | High cosine, $r^2$ below null p95 |
-| `LoLA (z)` | Standard FB | 0 / 4 | 0 / 4 | 0.747 to 0.808 | 0.847 to 0.933 | 0.242 to 0.270 | Fails $r^2$ null 4/4, inconclusive 4/4 |
-| `CMA-ES (z)` | Standard FB | 0 / 4 | 0 / 4 | 0.763 to 0.836 | 0.738 to 0.871 | 0.254 to 0.284 | Fails $r^2$ null 4/4, falsified on `jump` |
+| Method | Backbone | Beats null (of 4) | RQ1 confirmed (of 4) | Median $\cos$ | Return retention | Oracle $r^2$ | Bottom line |
+|---|---|---:|---:|---|---|---|---|
+| `Frozen FB (z_r)` | Standard FB | 4 | 4 | 0.999 | 1.014 to 1.118 | 0.412 to 0.420 | Inside the basis |
+| `BLS` | Standard FB | 4 | 4 | 0.988 to 0.994 | 0.956 to 1.013 | 0.517 to 0.557 | Inside the basis |
+| `ANFIS (sep-CMA-ES)` | Standard FB | 4 | 4 | 0.996 to 0.997 | 0.962 to 1.065 | 0.673 to 0.805 | Inside the basis |
+| `Soft FB (z_r)` | Soft FB S2 | 4 | 2 | 0.998 | 0.773 to 1.025 | 0.515 to 0.524 | Inconclusive on `stand` and `roll` |
+| `OpTI-BFM (TS)` | Standard FB | 1 | 1 | 0.990 to 0.994 | 0.929 to 0.980 | 0.415 to 0.433 | $r^2$ near the null threshold |
+| `OpTI-BFM (UCB)` | Standard FB | 0 | 0 | 0.990 to 0.994 | 0.891 to 0.971 | 0.416 to 0.424 | $r^2$ near the null threshold |
+| `LoLA (z)` | Standard FB | 0 | 0 | 0.744 to 0.783 | 0.857 to 0.920 | 0.198 to 0.254 | Inconclusive 4 of 4 |
+| `CMA-ES (z)` | Standard FB | 0 | 0 | 0.747 to 0.808 | 0.810 to 0.964 | 0.223 to 0.269 | Inconclusive 4 of 4 |
+| `ReLA (z)` | Standard FB | 0 | 0 | 0.394 to 0.544 | 0.661 to 0.826 | 0.135 to 0.144 | Falsified 4 of 4 |
 
-*`ReLA (z)` is omitted from the summary table and main figures because 35 of 40 quadruped checkpoints are step-0 `z_r` fallbacks after online divergence. Its raw rows remain in Appendix B and C for auditability.*
+All rows use the trust-region Ridge solver at the shared norm budget $\rho_{\text{task}}$, the median scale-fixed norm of online `ANFIS`: 59.65 (`stand`), 73.89 (`jump`), 62.02 (`roll`), 85.04 (`roll_fast`). "Beats null" means both $\cos$ and reward-space $r^2$ exceed the 95th percentile of 100 random-$z$ vectors.
 
-All metrics use the pre-registered trust-region Ridge solver at $\rho_{\text{task}}$ (median scale-fixed norm of online ANFIS: 105.95 `stand`, 89.25 `jump`, 97.69 `roll`, 107.71 `roll_fast`) evaluated on paired env seeds 25 to 34.
+### What changed since the 2026-12-23 run
+
+| Item | Earlier run | This run |
+|---|---|---|
+| Sensors | 4, including `torso_vel_x` | 3 exact reward sensors: `torso_upright`, `com_height`, `torso_speed` |
+| Basis | Grid 2,3,3,2, 36 rules, $P = 180$ | Grid 3,3,3, 27 rules, $P = 108$, `ConstrainedGaussianMembership` |
+| Online `ANFIS` checkpoints | T6.5 4-sensor | `quadruped_3d_t3` |
+| `ReLA (z)` checkpoints | `best.pt`, 35 of 40 at step 0, excluded from figures | 800k `*_final.pt`, 0 of 40 at step 0, included in all 9-method results |
+| Online `ANFIS` return (`stand`, `jump`, `roll`, `roll_fast`) | 813.5, 582.4, 793.0, 482.9 | 871.9, 634.3, 830.7, 488.4 |
+| Significant gaps over `ANFIS` | 8 of 8 `basis_norm_limit` | 5 of 5 `basis_norm_limit` |
+
+These changes happened together, so this report does not attribute any difference to one of them. `(post-hoc / descriptive)`
 
 ## Finding walkthrough
 
-### RQ1: Offline baselines and ANFIS stay inside bounded ANFIS, stronger direct-$z$ methods fail
+### RQ1: offline baselines and ANFIS stay inside the basis, direct-$z$ methods are not confirmed
 
-**Idea.** On quadruped, $M = \frac{1}{N} B^\top \Phi \in \mathbb{R}^{50 \times 180}$ again has full rank 50 with high condition number (2,687.3 for standard FB and 2,083.3 for Soft FB S2). We project all 9 methods at the shared online ANFIS norm budget $\rho_{\text{task}}$ against 100 random-$z$ null vectors per task. `[pre-registered]`
+**Idea.** Map basis parameters to latents with $M = \frac{1}{N} B^\top \Phi \in \mathbb{R}^{50 \times 108}$. Then ask whether each latent can be rebuilt at the norm that online `ANFIS` actually uses. `[pre-registered]`
 
 **What happened.**
 
-- `Frozen FB (z_r)`, `BLS`, and `ANFIS (sep-CMA-ES)` are confirmed on 4 of 4 tasks, beating both the cosine and Pearson $r^2$ 95th percentile of the random-$z$ null on every task. Projection lifts `Frozen FB (z_r)` return on all 4 tasks (retention 1.024 to 1.120).
-- `Soft FB (z_r)` clears both cosine (0.998 vs. null 0.524 to 0.577) and $r^2$ (0.179 to 0.200 vs. null 0.082 to 0.124) on 4 of 4 tasks via $B_{\text{soft}}$. It lands in `inconclusive` on all 4 tasks at $\rho_{\text{task}}$ because high env-seed variance pushes paired bootstrap CI lower bounds below the 0.85 cutoff on all 4 tasks (0.707 to 0.844), and `roll` also falls below the 0.90 point-retention cutoff (0.867, vs. 0.917 to 1.046 on the other 3 tasks). At $2\rho_{\text{task}}$, `Soft FB (z_r)` becomes confirmed on 3 of 4 tasks (`stand` 1.001, `jump` 1.019, `roll` 1.036).
-- `LoLA (z)` and `CMA-ES (z)` confirm on 0 of 4 tasks and beat the random-$z$ null on 0 of 4 tasks because their Pearson $r^2$ (0.065 to 0.104) falls below the null 95th percentile (0.096 to 0.108) on all 8 cells. `CMA-ES (z)` is falsified on `jump` (retention 0.738), while the other 7 cells land in `inconclusive` rather than `falsified` because quadruped's upright baseline keeps retention between 0.845 and 0.933 even after the direct-$z$ return advantage vanishes.
-- `OpTI-BFM (TS)` and `OpTI-BFM (UCB)` retain high cosine (0.989 to 0.994) and return (0.904 to 1.000), yet sit just below the null $r^2$ 95th percentile (0.068 to 0.095 vs. 0.096 to 0.108) at $\rho_{\text{task}}$ before reaching 4 of 4 confirmation at $\alpha = 10^{-5}$ (norm 346 to 437).
+- `Frozen FB (z_r)`, `BLS`, and `ANFIS (sep-CMA-ES)` are confirmed in all 12 cells.
+- `Soft FB (z_r)` beats the null in all 4 cells. It is confirmed on `jump` (1.025) and `roll_fast` (0.979), and inconclusive on `stand` (0.773) and `roll` (0.837).
+- `LoLA (z)` and `CMA-ES (z)` keep cosine above the null but their $r^2$ (0.044 to 0.095) falls below the null threshold in each cell (0.063 to 0.101). All 8 cells are inconclusive, not falsified.
+- `ReLA (z)` is falsified in all 4 cells. Three have cosine below the null threshold. `roll_fast` clears it (0.544 vs 0.470) but retains only 0.661 of its return.
+- `OpTI-BFM` keeps high cosine and return, but its $r^2$ sits near the null threshold. Only `OpTI-BFM (TS)` on `jump` passes. `OpTI-BFM (UCB)` on `jump` misses at three decimals (0.076 vs 0.076).
 
-**Why / catch.** Two mechanisms explain the shape of the Pareto curves. First, the oracle OLS $r^2$ ceiling onto the 4-sensor basis drops from 0.436 to 0.810 for offline methods and ANFIS down to 0.242 to 0.284 for `LoLA (z)` and `CMA-ES (z)`, confirming that most direct-$z$ reward signal lies outside the 4 physical sensors before regularization acts. Second, increasing $\|\tilde{\theta}\|_2$ improves cosine in 50D $z$-space while driving reward-space $r^2$ toward zero (0.008 to 0.011 at $\alpha = 10^{-5}$), because weak singular directions inflate nullspace reward variance in the 130-dimensional kernel of $M$. `(post-hoc / descriptive)`
+**Why / catch.** The 3-sensor oracle $r^2$ ceiling is already low for direct-$z$ latents (0.135 to 0.269, against 0.412 to 0.805 for the confirmed methods). Much of their implied reward lies outside these sensors before any norm limit acts. $M$ also has a 58-dimensional kernel, so a larger norm raises cosine while reward-space $r^2$ falls toward zero. `(post-hoc / descriptive)`
 
 ![Quadruped RQ1 fidelity-norm Pareto curves vs random-z null](figures/quadruped_rq1_pareto.png)
 
-*Each column is one quadruped task (`stand`, `jump`, `roll`, `roll_fast`). Top row plots median cosine to $z_{\text{base}}$ and bottom row plots median reward-space Pearson $r^2$ against log scale-fixed parameter norm $\|\tilde{\theta}\|_2$ for the 8 valid methods (`ReLA (z)` excluded due to step-0 fallback after divergence). Shaded bands mark the 5th to 95th percentile of 100 random-$z$ null vectors (grey standard FB, orange Soft FB), and vertical dotted lines mark $\rho_{\text{task}}$ and $2\rho_{\text{task}}$. Offline baselines, `ANFIS`, and `OpTI-BFM` stay near $\cos = 1.0$ at low norm, whereas `LoLA (z)` and `CMA-ES (z)` stay far below 0.9 until norms exceed 1,000 and never rise above the random-$z$ $r^2$ band.*
+*One column per task. The top row is median cosine to $z_{\text{base}}$ and the bottom row is median reward-space $r^2$, both against scale-fixed norm $\|\tilde{\theta}\|_2$ (log scale) over the Ridge $\alpha$ grid. All 9 methods are shown, with `Soft FB (z_r)` dashed. Shaded bands are the 5th to 95th percentile of the random-$z$ null (grey standard FB, orange Soft FB). Dotted lines mark $\rho_{\text{task}}$ and $2\rho_{\text{task}}$. `ReLA (z)` cosine follows the null band at every norm.*
 
-### RQ2A: All 8 significant direct-$z$ gaps over ANFIS are `basis_norm_limit`
+### RQ2A: all 5 significant gaps over ANFIS are `basis_norm_limit`
 
-**Idea.** Project `LoLA (z)`, `ReLA (z)`, and `CMA-ES (z)` at budget $\rho_{\text{task}}$ into both the fixed quantile basis $\Phi_{\text{quant}}$ and each online ANFIS seed's own learned membership basis $\Phi_{\text{learned}}$, then evaluate paired rollouts on env seeds 25 to 34. Separately compare 50D $z$-cosine against rollout 4-sensor 1D Wasserstein distance across the 10 seeds of `LoLA (z)` and `CMA-ES (z)`. `[pre-registered]`
-
-**What happened.**
-
-- Across the 8 valid `(task, target)` pairs (`LoLA (z)` and `CMA-ES (z)` across all 4 tasks, baseline gaps $+49.5$ to $+106.9$), **all 8 of 8 (100%) significant positive gaps classify as `basis_norm_limit`** in both fixed-quantile and learned-MF bases. (`ReLA (z)` has `no_significant_gap` on all 4 tasks because 35 of 40 checkpoints reverted to step-0 `z_r`.)
-- Inside each seed's own learned MF basis at $\rho_{\text{task}}$, projected `CMA-ES (z)` scores below online `ANFIS` on all 4 tasks (recovery $-118.4\%$ to $-53.9\%$). Projected `LoLA (z)` recovers at most $+27.4\%$ on `stand` and $+14.4\%$ on `jump`, and falls below `ANFIS` on `roll` ($-64.8\%$) and `roll_fast` ($-0.5\%$).
-- Even at $\alpha = 10^{-5}$ (norm 1,582 to 2,139, 15 to 24 times $\rho_{\text{task}}$), projected `LoLA (z)` and `CMA-ES (z)` still lose 35 to 192 return points relative to unprojected baselines.
-- Seed dispersion replicates Walker verbatim. Cross-seed 50D cosine is low (0.509 to 0.636), Spearman correlation between 50D cosine and 4-sensor Wasserstein distance is weak ($-0.380$ to $+0.138$), and matched-return seed pairs stay closer in physical sensors than unmatched pairs on 8 of 8 `(task, method)` cells (for example, `jump` `LoLA (z)` 0.084 vs. 0.120, `roll_fast` `CMA-ES (z)` 0.121 vs. 0.167).
-
-**Why / catch.** Quadruped has 70 DMC physics sensors (`egocentric_state`, IMU, force-torque) against 4 ANFIS sensors. Online `ANFIS (sep-CMA-ES)` is already near optimal inside its bounded-norm 4-sensor subspace, whereas `LoLA (z)` and `CMA-ES (z)` gain 50 to 107 points from proprioceptive directions outside those 4 sensors. `(post-hoc / descriptive)`
-
-### View B: Physical gradients separate in-basis methods but break down on out-of-basis direct-$z$
-
-**Idea.** Standardize $r_{\tilde{\theta}}(s)$ at $\rho_{\text{task}}$ to unit variance on the 10k reference set and plot the 8 valid methods (including `Soft FB (z_r)`, excluding diverged `ReLA (z)`) on each task's two primary DMC reward axes colored by measured $J(z_{\text{base}})$. `[pre-registered]`
+**Idea.** Where `LoLA (z)`, `CMA-ES (z)`, or `ReLA (z)` beats online `ANFIS`, project its latent into each `ANFIS` seed's own learned basis and roll it out. If the return gap does not come back, the basis at that norm is the limit. `[pre-registered]`
 
 **What happened.**
 
-- The 4 offline and ANFIS baselines (`Frozen FB (z_r)`, `BLS`, `ANFIS (sep-CMA-ES)`, `Soft FB (z_r)`), together with high-cosine `OpTI-BFM`, cluster in positive `torso_upright` ($+0.708$ to $+1.177$) and track task physics: on `jump`, `ANFIS` ($+1.301$), `BLS` ($+1.597$), `OpTI-BFM` ($+1.461$ to $+1.514$), and `Soft FB` ($+1.064$) put strong positive weight on `com_height`, and on `roll_fast`, `BLS` ($+0.736$) and `OpTI-BFM` ($+0.722$ to $+0.735$) shift strongly positive on `torso_speed`.
-- However, the pre-registered View B alignment check fails across the 8 valid methods pooled ($n = 80$ latents per task). Out-of-basis `LoLA (z)` and `CMA-ES (z)` scatter into negative `com_height` ($-1.740$ to $-0.042$) and lower `torso_upright` ($+0.459$ to $+0.850$) while holding the highest $J(z_{\text{base}})$, producing negative pooled seed-level Spearman correlations with $J(z_{\text{base}})$ on `jump` (`com_height` $-0.183$, `torso_upright` $-0.393$), `roll` (`torso_speed` $-0.186$, `torso_upright` $-0.456$), and `roll_fast` (`torso_speed` $-0.232$, `torso_upright` $-0.347$). Restricting to the 4 null-beating offline and ANFIS baselines (`Frozen FB (z_r)`, `BLS`, `ANFIS (sep-CMA-ES)`, `Soft FB (z_r)`, $n = 40$ per task) flips `jump` `com_height` positive ($+0.343$), while `roll` and `roll_fast` stay flat ($-0.004$, $+0.049$) because `Soft FB (z_r)` carries positive `torso_speed` gradients on a weaker backbone. `(post-hoc / descriptive)`
+- The significant gaps are `jump` `LoLA (z)` (+55.0) and `CMA-ES (z)` (+53.6), `roll` `LoLA (z)` (+54.9), and `roll_fast` `LoLA (z)` (+44.0) and `CMA-ES (z)` (+54.9). All 5 are `basis_norm_limit`.
+- Each of the 5 projected latents returns less than `ANFIS` itself, so learned-basis recovery is negative ($-166.2\%$ to $-47.5\%$). The fixed basis gives the same verdict.
+- `stand` `LoLA (z)` and `CMA-ES (z)` and `roll` `CMA-ES (z)` now have `no_significant_gap`. Their target returns match the earlier run, and online `ANFIS` returns rose.
+- `ReLA (z)` trails `ANFIS` on all 4 tasks by 234.4 to 536.7 points, so it has no gap to explain.
+- Cross-seed latent cosine is low (0.509 to 0.636) and barely predicts 3-sensor Wasserstein distance (Spearman $-0.215$ to $+0.114$). Matched-return seed pairs are closer in sensor space than unmatched pairs in all 8 cells.
 
-**Why / catch.** View B gradients are computed from the $\rho_{\text{task}}$-projected reward $r_{\tilde{\theta}}(s)$. When a method fails RQ1 ($r^2$ below random-$z$ null), its projected 4-sensor gradient is a poor proxy for its true policy reward and should not be read as a physical explanation of its return advantage. `(post-hoc / descriptive)`
+**Why / catch.** `quadruped` exposes many more physics signals than these 3 reward sensors. The extra direct-$z$ return plausibly comes from directions the sensors do not span, but no experiment here tests that. `(post-hoc / descriptive)`
+
+### View B: the pre-registered gradient alignment check fails
+
+**Idea.** Standardize each projected reward $r_{\tilde{\theta}}(s)$ to unit variance and compare its expected gradient on the reward sensors. Higher-return latents should point to positive `torso_upright`, positive `com_height` on `jump`, and positive `torso_speed` on `roll` and `roll_fast`. `[pre-registered]`
+
+**What happened.** Spearman correlation between $J(z_{\text{base}})$ and the gradient, recomputed from `view_b_gradients.csv`: `(post-hoc / descriptive)`
+
+| Latent set | $n$ per task | `jump` `com_height` | `roll` `torso_speed` | `roll_fast` `torso_speed` | `torso_upright` (`jump`, `roll`, `roll_fast`) |
+|---|---:|---:|---:|---:|---|
+| All 9 methods | 90 | +0.017 | $-0.249$ | $-0.155$ | $-0.031$, $-0.120$, $-0.066$ |
+| Without `ReLA (z)` | 80 | +0.023 | $-0.024$ | $-0.185$ | $-0.407$, $-0.562$, $-0.461$ |
+| 4 offline and ANFIS methods | 40 | +0.611 | +0.348 | +0.224 | $-0.176$, $-0.288$, $-0.113$ |
+
+- Pooled over all methods, no reward axis tracks return.
+- The 4-method subset turns the task-specific axis positive, but this is mostly differences between methods. Within single methods (10 latents each) the signs are mixed, and on `roll_fast` all 4 are negative. The pooled `torso_upright` correlation stays negative.
+- Mean gradients still differ by group. `ReLA (z)` has near-zero or negative `torso_upright` (mean $-0.250$ to $-0.006$). `LoLA (z)` has negative `com_height` on all 4 tasks (mean $-1.434$ to $-0.859$) while holding high returns.
+
+**Why / catch.** A method that fails RQ1 has a projected reward that is a poor proxy for its policy. Its gradient should not be read as an explanation of its return. `(post-hoc / descriptive)`
 
 ![Quadruped View B shared physical gradient plane](figures/quadruped_view_b.png)
 
-*Each panel is one quadruped task (`stand` and `jump` plot `com_height` against `torso_upright`, and `roll` and `roll_fast` plot `torso_speed` against `torso_upright`). Axes show unit-variance expected physical gradients $\bar{g}_d(\tilde{\theta})$ at $\rho_{\text{task}}$, and color encodes measured $J(z_{\text{base}})$. In-basis methods cluster in the positive reward quadrant, while high-return `LoLA (z)` diamonds and `CMA-ES (z)` inverted triangles scatter into negative `com_height` and low `torso_upright` because their latents sit outside the 4-sensor basis.*
+*One panel per task, one marker per latent (10 per method), 9 methods. The y-axis is the standardized expected gradient on `torso_upright`. The x-axis is `com_height` for `stand` and `jump`, and `torso_speed` for `roll` and `roll_fast`. Color is measured $J(z_{\text{base}})$, with a separate scale per panel. `ReLA (z)` (upward triangles) mostly combines low return with low or negative `torso_upright`.*
 
 ## Concrete examples
 
 | Case | Measured numbers | What it shows |
 |---|---|---|
-| `Frozen FB (z_r)` across all 4 tasks | $\cos = 0.999$, retention 1.024 to 1.120 (`roll` 668.3 to 748.8) | Bounded 4-sensor projection confirms and denoises zero-shot FB latents |
-| `ReLA (z)` divergence (excluded from main figures) | 35 of 40 T6.5 checkpoints at `selected_step = 0` ($\cos(z, z_r) = 1.000$), and scratch-critic pilot on `jump` collapses 648.7 to 285.1 while predicted $Q$ stays $+18.3$ | Off-policy TD3 gradient into $z$ exploits critic blind spots in 12D quadruped, so stored `best.pt` reverted to step-0 `z_r` |
-| `CMA-ES (z)` on `jump` | $\cos = 0.763$, $r^2 = 0.104 < \text{null } 0.107$, $J: 687.9 \to 507.8$ (learned MF 503.2) | Direct-$z$ jump gain (+105.5 over ANFIS) disappears completely inside bounded-norm 4-sensor ANFIS |
-| `LoLA (z)` View B on `jump` | $J_{\text{base}} = 689.3$ (highest), projected $\bar{g}_{\text{com\_height}} = -1.296$ | Out-of-basis latents produce unfaithful View B gradients when forced through a 4-sensor projection |
+| `Frozen FB (z_r)` on `roll` | $\cos = 0.999$, $J$ 668.3 to 747.0 | Projection keeps, and here raises, zero-shot return |
+| `ReLA (z)` final on `roll` | $J_{\text{base}} = 294.0$ (`ANFIS` 830.7), $\cos = 0.443$ vs null 0.490 | The 800k latent is a genuine adapted policy that fails both return and projection |
+| `CMA-ES (z)` on `jump` | $J$ 687.9, projected 557.0, learned basis 545.2 (`ANFIS` 634.3) | The direct-$z$ gain disappears inside the basis |
+| `LoLA (z)` View B on `jump` | $J_{\text{base}} = 689.3$ (highest), mean `com_height` gradient $-1.115$ | An out-of-basis latent gives a misleading physical reading |
 
 ## What this report does not prove
 
-- **Expanded sensor bases or rollout-state distillation.** Task 2.1 proves that the **4-sensor** bounded-norm ANFIS basis (`torso_upright`, `com_height`, `torso_vel_x`, `torso_speed`) cannot represent direct-$z$ gains on quadruped (just as on Walker). It does not test whether adding joint, IMU, or contact sensors closes the gap.
-- **Discrete or navigation domains (`point_mass_maze`) and OOD dynamics.** Only clean continuous-control locomotion domains (`walker` in Stage A, `quadruped` here) are covered.
-- **Causal rule transplant and View A return surfaces.** RQ2B (falsified 0/4 on Walker) and View A geodesic grids were skipped by pre-registration.
+- **Larger bases.** It covers one basis: 3 reward sensors, grid 3,3,3, at the online `ANFIS` norm. It does not test joint, IMU, or contact sensors.
+- **Cause of the change from the earlier run.** Sensors, membership family, `ANFIS` checkpoints, and `ReLA (z)` checkpoints all changed at once.
+- **Tight margins.** Several $r^2$ results sit close to the null threshold, which rests on 100 random vectors. Return statistics use 10 env seeds.
+- **Other domains, OOD dynamics, rule transplant, and return surfaces.** None were run.
 
 ---
 
 ## Appendix A: Setup, implementation details, and disclosed deviations
 
-### A.1 Physical tasks, mapping matrices, and scale-fixed budgets
+### A.1 Basis, mapping matrices, and norm budgets
 
-All 9 methods share one fixed-membership first-order Takagi-Sugeno ANFIS basis $\Phi_{\text{quant}}(s) \in \mathbb{R}^{180}$ over the 4 quadruped sensors (`torso_upright`, `com_height`, `torso_vel_x`, `torso_speed`) with `term_counts = (2, 3, 3, 2)` ($K = 36$ rules, 5 terms per rule, `t_norm = product`, `temperature = 2.0`, `normalize_inputs = True`). Gaussian memberships are quantile-initialized on 10,000 RND transitions sampled from `/home/sam/zsrl-datasets/quadruped/rnd/dataset.npz` (`dataset_transitions = 100000`, `seed = 42`, `discount = 0.98`). Reference integrity checks passed (`n_states = 10000`, all finite, `backward_min_row_norm = 7.0711`, `backward_soft_min_row_norm = 7.0711`).
+The fixed basis $\Phi_{\text{quant}}(s) \in \mathbb{R}^{108}$ is a first-order Takagi-Sugeno ANFIS on `torso_upright`, `com_height`, and `torso_speed` with `term_counts = (3, 3, 3)`, 27 rules, and 4 consequent terms per rule. It uses `ConstrainedGaussianMembership` (`center_mode: bounded`, `delta_min: 0.25`, `sigma_mode: spacing_coupled`, `min_sigma: 0.15`, `max_sigma: 4.0`, `alpha_min: 0.35`, `alpha_max: 0.85`, `init_alpha: 0.6`), `t_norm: product`, `temperature: null`, and `normalize_inputs: true`. It is initialized from the 10,000 reference states (`init_from_data`) and then held fixed. All methods, including `Soft FB (z_r)`, share it.
 
-Mapping matrix $M = \frac{1}{N} B^\top \Phi_{\text{quant}} \in \mathbb{R}^{50 \times 180}$ spectra:
-- Standard FB: rank 50, $\sigma_{\max} = 0.2979$, $\sigma_{50} = 1.11 \times 10^{-4}$, condition number 2,687.3, $\|\mathbb{E}[B]\|_2 = 1.369$.
-- Soft FB S2: rank 50, $\sigma_{\max} = 0.2505$, $\sigma_{50} = 1.20 \times 10^{-4}$, condition number 2,083.3, $\|\mathbb{E}[B_{\text{soft}}]\|_2 = 1.148$.
+Reference set: 10,000 RND states (`dataset_transitions = 100000`, `z_inference_steps = 10000`, `seed = 42`, `discount = 0.98`). Integrity checks passed (all finite, `backward_min_row_norm = 7.0711`, `backward_soft_min_row_norm = 7.0711`).
 
-Scale-fixed online ANFIS norm budgets $\rho_{\text{task}}$ (median across 10 T6.5 checkpoints per task):
+Spectra of $M \in \mathbb{R}^{50 \times 108}$, computed on CPU from the cached `reference.npz` `(post-hoc / descriptive)`:
+
+| Backbone | Rank | $\sigma_{\max}$ | $\sigma_{50}$ | Condition number | $\|\mathbb{E}[B]\|_2$ |
+|---|---:|---:|---:|---:|---:|
+| Standard FB | 50 | 0.4321 | $8.41 \times 10^{-5}$ | 5,136 | 1.369 |
+| Soft FB S2 | 50 | 0.3847 | $8.80 \times 10^{-5}$ | 4,373 | 1.148 |
+
+Norm budgets from the 10 `quadruped_3d_t3` checkpoints per task, each in its own learned basis (`rho_task.csv`):
 
 | Task | Median $\rho_{\text{task}}$ | Min norm | Max norm | Median stored-latent $\cos$ |
 |---|---:|---:|---:|---:|
-| `stand` | 105.95 | 73.97 | 176.17 | 0.9950 |
-| `jump` | 89.25 | 70.08 | 162.64 | 0.9969 |
-| `roll` | 97.69 | 58.19 | 145.03 | 0.9967 |
-| `roll_fast` | 107.71 | 82.77 | 147.73 | 0.9959 |
+| `stand` | 59.65 | 54.34 | 156.63 | 0.9952 |
+| `jump` | 73.89 | 49.26 | 143.79 | 0.9940 |
+| `roll` | 62.02 | 40.22 | 118.40 | 0.9952 |
+| `roll_fast` | 85.04 | 54.68 | 124.06 | 0.9949 |
 
-### A.2 Disclosed deviations from `task-2-1-plan.md`
+All Ridge points in `rq1_summary.csv` are feasible (`feasible_frac = 1.0`).
 
-1. **Retention statistic (inherited from Stage A):** Paired return retention is computed as the ratio of paired env-seed means with 10,000-draw bootstrap over the 10 env seeds (`25..34`), averaging the 10 latent seeds per env seed first, matching `stage-a-report.md` verbatim.
-2. **RQ1 inconclusive vs. falsified threshold (inherited from Stage A):** Under `solvers.rq1_verdict`, a cell is `falsified` only when median cosine is at or below null p95 or median retention is below 0.75. Cells whose cosine exceeds null p95 and retention exceeds 0.75, but whose Pearson $r^2$ falls below null p95 (all 4 `LoLA (z)` tasks and 3 `CMA-ES (z)` tasks), are labeled `inconclusive` in `rq1_summary.csv` and fail `beats_null` (0/4) in `verdicts.json`.
-3. **Baseline return means on env seeds 25 to 34 vs. Appendix A of plan:** Plan Appendix A quoted 20-seed means (`25..44`) from `stability_per_task.csv`. All Task 2.1 paired metrics use the pre-registered 10 paired env seeds (`25..34`), matching Stage A.
-4. **Exclusion of `ReLA (z)` from main figures:** `quadruped_rq1_pareto.png` and `quadruped_view_b.png` were regenerated with `--exclude-plot-methods "ReLA (z)"` (commit `093a11b` on `feat/plot-exclude-methods`) so step-0 `z_r` fallbacks are not plotted as online-adapted policies. All 9 methods remain intact in raw CSV/JSON artifacts and Appendix B/C tables.
+### A.2 Deviations from `task-2-1-plan.md`
 
-### A.3 Quadruped `ReLA (z)` divergence and step-0 fallback audit
+1. **Basis and checkpoints.** The plan fixes a 4-sensor 2,3,3,2 basis and T6.5 `ANFIS` checkpoints. This run uses the `constrained_t3` preset described above.
+2. **Latents.** The plan names `stage_a_s2_merged`. This run passes `--latents-dir` pointing at `stage_a_s2_optibfm_anfis_rela_merged`.
+3. **Retention statistic (inherited from Stage A).** Retention is a ratio of paired env-seed means over seeds 25 to 34, with a 10,000-draw bootstrap, averaging the 10 latents per env seed first.
+4. **Inconclusive vs falsified (inherited from Stage A).** `solvers.rq1_verdict` falsifies a cell only when cosine is at or below the null threshold or retention is below 0.75. A cell that passes both but has $r^2$ below the null threshold is `inconclusive`.
+5. **Baseline means.** All paired metrics use env seeds 25 to 34. The plan's Appendix A quotes 20-seed means.
 
-An audit of `configs/latent-z-stability/manifests/` confirmed that all 5 remaining online quadruped methods (`ANFIS (sep-CMA-ES)`, `LoLA (z)`, `CMA-ES (z)`, `OpTI-BFM (TS)`, `OpTI-BFM (UCB)`) have **0 of 40** `selected_step = 0` checkpoints. By contrast, Quadruped `ReLA (z)` ran on DiCOS commit `601c1e0` (before commit `22d9b3d` excluded step 0 from `<task>_best.pt` selection) and collapsed by 40k steps (`ft1020` `table6.csv`: step 0 returns `874.9 / 610.1 / 782.5 / 534.6` dropped to `485.0 / 260.2 / 285.4 / 260.4` at 40k), causing **35 of 40** `best.pt` checkpoints (`stand` 10/10, `jump` 9/10, `roll` 7/10, `roll_fast` 9/10) to store step-0 `z_r` (`cos(z, z_r) = 1.000000`, `||z - z_r|| = 2.13e-7`). A 1-seed (`ft1000`, 120k env steps) diagnostic pilot on `quadruped/jump` (step-0 IQM 642.0) confirmed that collapse persists across all three remedies: residual critic with `utd = 1` and 20k actor warmup (`633.9 -> 517.4 -> 295.1`), residual critic with `utd = 4` and `actor_lr = 3e-5` (`462.8 -> 241.7 -> 266.8`), and a 1024-wide scratch critic removing frozen `q_base` entirely (`648.7 -> 381.0 -> 285.1`, while critic-predicted $Q$ remained $+18.1$ to $+18.3$). This points to off-policy TD3 critic exploitation in 78D-state / 12D-action quadruped rather than a frozen-critic offset.
+### A.3 `ReLA (z)` checkpoint audit
+
+The `rela_final` manifest lists 40 `quadruped` checkpoints, all `*_final.pt` with `selected_step = 800000`. In `latents.npz`, none of the 40 `ReLA (z)` latents equals any `Frozen FB (z_r)` reference latent of its task (minimum $L_2$ distance 7.21). The same holds for every other non-reference method in the standard FB space.
+
+Earlier history, carried over from the 2026-12-23 report and not re-run here: the T6.5 `ReLA (z)` `best.pt` files came from commit `601c1e0`, before `22d9b3d` excluded step 0 from best selection, and 35 of 40 stored step-0 $z_r$. A 1-seed pilot on `jump` also collapsed with a residual critic (`utd = 1`), with `utd = 4` and `actor_lr = 3e-5`, and with a 1024-wide scratch critic. Those notes pointed to off-policy TD3 critic exploitation. `(post-hoc / descriptive)`
+
+### A.4 Dataset zip order
+
+The `quadruped_3d_t3` training runs read `datasets/quadruped/rnd/dataset.npz`. This analysis reads `/home/sam/zsrl-datasets/quadruped/rnd/dataset.npz`. Both files hold the same 10,000 episodes (matching per-member names and CRCs) in a different zip order. The 100,000-transition subsets therefore differ, so training-time and analysis-time reference samples are not identical.
 
 ## Appendix B: Pre-registered diagnostic tables
 
-### B.1 RQ1 full table at shared norm budget $\rho_{\text{task}}$ `[pre-registered]`
+### B.1 RQ1 at $\rho_{\text{task}}$ `[pre-registered]`
 
-Null 95th percentile thresholds at $\rho_{\text{task}}$ (100 random vectors per task):
-- `stand`: standard $\cos = 0.536$, $r^2 = 0.101$; soft $\cos = 0.524$, $r^2 = 0.082$.
-- `jump`: standard $\cos = 0.519$, $r^2 = 0.107$; soft $\cos = 0.544$, $r^2 = 0.124$.
-- `roll`: standard $\cos = 0.555$, $r^2 = 0.108$; soft $\cos = 0.540$, $r^2 = 0.091$.
-- `roll_fast`: standard $\cos = 0.528$, $r^2 = 0.096$; soft $\cos = 0.577$, $r^2 = 0.114$.
+Null 95th percentile thresholds (100 random vectors per task):
+
+- `stand`: standard $\cos = 0.475$, $r^2 = 0.101$. Soft $\cos = 0.457$, $r^2 = 0.069$.
+- `jump`: standard $\cos = 0.498$, $r^2 = 0.076$. Soft $\cos = 0.519$, $r^2 = 0.090$.
+- `roll`: standard $\cos = 0.490$, $r^2 = 0.089$. Soft $\cos = 0.529$, $r^2 = 0.081$.
+- `roll_fast`: standard $\cos = 0.470$, $r^2 = 0.063$. Soft $\cos = 0.528$, $r^2 = 0.090$.
 
 <details markdown="1">
-<summary>Full 36-row RQ1 table at $\rho_{\text{task}}$ (4 tasks times 9 methods)</summary>
+<summary>Full 36-row RQ1 table (4 tasks times 9 methods)</summary>
 
 | Task | Method | Median $\cos$ | Median $r^2$ | Oracle $r^2$ | $J_{\text{base}}$ | $J_{\text{proj}}$ | Retention [95% CI] | Verdict |
 |---|---|---:|---:|---:|---:|---:|---|---|
-| `stand` | `Frozen FB (z_r)` | 0.999 | 0.158 | 0.436 | 701.8 | 771.2 | 1.099 [0.996, 1.219] | confirmed |
-| `stand` | `BLS` | 0.994 | 0.118 | 0.536 | 814.8 | 791.2 | 0.971 [0.915, 1.031] | confirmed |
-| `stand` | `LoLA (z)` | 0.808 | 0.083 | 0.270 | 884.7 | 825.4 | 0.933 [0.892, 0.969] | inconclusive |
-| `stand` | `ReLA (z)` | 0.999 | 0.172 | 0.448 | 790.4 | 734.3 | 0.929 [0.738, 1.101] | inconclusive |
-| `stand` | `CMA-ES (z)` | 0.792 | 0.073 | 0.254 | 863.9 | 730.0 | 0.845 [0.789, 0.909] | inconclusive |
-| `stand` | `OpTI-BFM (TS)` | 0.991 | 0.091 | 0.446 | 799.4 | 799.7 | 1.000 [0.950, 1.057] | inconclusive |
-| `stand` | `OpTI-BFM (UCB)` | 0.991 | 0.093 | 0.446 | 851.2 | 816.3 | 0.959 [0.931, 0.989] | inconclusive |
-| `stand` | `ANFIS (sep-CMA-ES)` | 0.998 | 0.540 | 0.810 | 813.5 | 822.0 | 1.010 [0.964, 1.065] | confirmed |
-| `stand` | `Soft FB (z_r)` | 0.998 | 0.188 | 0.520 | 611.8 | 561.3 | 0.917 [0.788, 1.048] | inconclusive |
-| `jump` | `Frozen FB (z_r)` | 0.999 | 0.167 | 0.443 | 527.0 | 570.6 | 1.083 [1.021, 1.156] | confirmed |
-| `jump` | `BLS` | 0.987 | 0.133 | 0.574 | 648.9 | 607.9 | 0.937 [0.886, 0.993] | confirmed |
-| `jump` | `LoLA (z)` | 0.747 | 0.086 | 0.250 | 689.3 | 583.6 | 0.847 [0.810, 0.884] | inconclusive |
-| `jump` | `ReLA (z)` | 0.999 | 0.195 | 0.454 | 589.5 | 547.4 | 0.929 [0.772, 1.099] | inconclusive |
-| `jump` | `CMA-ES (z)` | 0.763 | 0.104 | 0.279 | 687.9 | 507.8 | 0.738 [0.694, 0.785] | falsified |
-| `jump` | `OpTI-BFM (TS)` | 0.991 | 0.094 | 0.461 | 566.9 | 564.9 | 0.997 [0.945, 1.049] | inconclusive |
-| `jump` | `OpTI-BFM (UCB)` | 0.989 | 0.095 | 0.456 | 599.0 | 572.4 | 0.956 [0.895, 1.015] | inconclusive |
-| `jump` | `ANFIS (sep-CMA-ES)` | 0.998 | 0.377 | 0.673 | 582.4 | 591.9 | 1.016 [0.966, 1.070] | confirmed |
-| `jump` | `Soft FB (z_r)` | 0.998 | 0.198 | 0.530 | 415.5 | 434.6 | 1.046 [0.844, 1.327] | inconclusive |
-| `roll` | `Frozen FB (z_r)` | 0.999 | 0.168 | 0.437 | 668.3 | 748.8 | 1.120 [1.029, 1.267] | confirmed |
-| `roll` | `BLS` | 0.994 | 0.127 | 0.536 | 792.0 | 774.8 | 0.978 [0.938, 1.016] | confirmed |
-| `roll` | `LoLA (z)` | 0.749 | 0.076 | 0.242 | 885.5 | 756.9 | 0.855 [0.779, 0.925] | inconclusive |
-| `roll` | `ReLA (z)` | 0.999 | 0.186 | 0.449 | 660.6 | 761.9 | 1.153 [1.001, 1.402] | confirmed |
-| `roll` | `CMA-ES (z)` | 0.818 | 0.065 | 0.284 | 856.7 | 739.2 | 0.863 [0.795, 0.926] | inconclusive |
-| `roll` | `OpTI-BFM (TS)` | 0.993 | 0.085 | 0.452 | 733.6 | 733.8 | 1.000 [0.953, 1.049] | inconclusive |
-| `roll` | `OpTI-BFM (UCB)` | 0.992 | 0.086 | 0.453 | 784.2 | 756.7 | 0.965 [0.931, 1.011] | inconclusive |
-| `roll` | `ANFIS (sep-CMA-ES)` | 0.998 | 0.571 | 0.787 | 793.0 | 773.6 | 0.975 [0.926, 1.024] | confirmed |
-| `roll` | `Soft FB (z_r)` | 0.998 | 0.200 | 0.522 | 568.4 | 492.9 | 0.867 [0.707, 1.012] | inconclusive |
-| `roll_fast` | `Frozen FB (z_r)` | 0.999 | 0.152 | 0.441 | 412.5 | 422.2 | 1.024 [0.952, 1.102] | confirmed |
-| `roll_fast` | `BLS` | 0.991 | 0.123 | 0.546 | 472.0 | 463.0 | 0.981 [0.903, 1.053] | confirmed |
-| `roll_fast` | `LoLA (z)` | 0.758 | 0.069 | 0.242 | 532.4 | 470.6 | 0.884 [0.831, 0.937] | inconclusive |
-| `roll_fast` | `ReLA (z)` | 0.999 | 0.163 | 0.451 | 418.8 | 443.3 | 1.058 [0.917, 1.216] | confirmed |
-| `roll_fast` | `CMA-ES (z)` | 0.836 | 0.069 | 0.277 | 543.3 | 473.2 | 0.871 [0.838, 0.910] | inconclusive |
-| `roll_fast` | `OpTI-BFM (TS)` | 0.994 | 0.068 | 0.450 | 439.0 | 414.3 | 0.944 [0.889, 0.996] | inconclusive |
-| `roll_fast` | `OpTI-BFM (UCB)` | 0.994 | 0.068 | 0.449 | 453.6 | 410.2 | 0.904 [0.869, 0.945] | inconclusive |
-| `roll_fast` | `ANFIS (sep-CMA-ES)` | 0.998 | 0.579 | 0.794 | 482.9 | 494.2 | 1.023 [0.987, 1.064] | confirmed |
-| `roll_fast` | `Soft FB (z_r)` | 0.998 | 0.179 | 0.525 | 322.6 | 297.3 | 0.921 [0.775, 1.040] | inconclusive |
+| `stand` | `Frozen FB (z_r)` | 0.999 | 0.170 | 0.412 | 701.8 | 769.7 | 1.097 [1.030, 1.184] | confirmed |
+| `stand` | `BLS` | 0.994 | 0.160 | 0.517 | 814.8 | 825.6 | 1.013 [0.959, 1.071] | confirmed |
+| `stand` | `LoLA (z)` | 0.783 | 0.095 | 0.254 | 884.7 | 813.9 | 0.920 [0.868, 0.969] | inconclusive |
+| `stand` | `ReLA (z)` | 0.394 | 0.076 | 0.135 | 456.0 | 322.9 | 0.708 [0.595, 0.840] | falsified |
+| `stand` | `CMA-ES (z)` | 0.789 | 0.083 | 0.241 | 863.9 | 833.2 | 0.964 [0.902, 1.036] | inconclusive |
+| `stand` | `OpTI-BFM (TS)` | 0.990 | 0.094 | 0.415 | 799.4 | 743.0 | 0.929 [0.859, 1.001] | inconclusive |
+| `stand` | `OpTI-BFM (UCB)` | 0.990 | 0.096 | 0.416 | 851.2 | 758.8 | 0.891 [0.838, 0.941] | inconclusive |
+| `stand` | `ANFIS (sep-CMA-ES)` | 0.997 | 0.620 | 0.805 | 871.9 | 866.4 | 0.994 [0.946, 1.060] | confirmed |
+| `stand` | `Soft FB (z_r)` | 0.998 | 0.185 | 0.515 | 611.8 | 473.1 | 0.773 [0.610, 0.940] | inconclusive |
+| `jump` | `Frozen FB (z_r)` | 0.999 | 0.139 | 0.420 | 527.0 | 566.7 | 1.075 [1.013, 1.152] | confirmed |
+| `jump` | `BLS` | 0.988 | 0.107 | 0.557 | 648.9 | 623.3 | 0.960 [0.900, 1.017] | confirmed |
+| `jump` | `LoLA (z)` | 0.744 | 0.063 | 0.217 | 689.3 | 601.8 | 0.873 [0.836, 0.907] | inconclusive |
+| `jump` | `ReLA (z)` | 0.468 | 0.060 | 0.144 | 312.2 | 258.0 | 0.826 [0.707, 0.991] | falsified |
+| `jump` | `CMA-ES (z)` | 0.747 | 0.063 | 0.223 | 687.9 | 557.0 | 0.810 [0.790, 0.835] | inconclusive |
+| `jump` | `OpTI-BFM (TS)` | 0.991 | 0.078 | 0.433 | 566.9 | 554.4 | 0.978 [0.934, 1.028] | confirmed |
+| `jump` | `OpTI-BFM (UCB)` | 0.990 | 0.076 | 0.424 | 599.0 | 581.6 | 0.971 [0.931, 1.011] | inconclusive |
+| `jump` | `ANFIS (sep-CMA-ES)` | 0.996 | 0.316 | 0.673 | 634.3 | 610.2 | 0.962 [0.920, 1.003] | confirmed |
+| `jump` | `Soft FB (z_r)` | 0.998 | 0.155 | 0.524 | 415.5 | 425.7 | 1.025 [0.937, 1.144] | confirmed |
+| `roll` | `Frozen FB (z_r)` | 0.999 | 0.167 | 0.413 | 668.3 | 747.0 | 1.118 [1.038, 1.225] | confirmed |
+| `roll` | `BLS` | 0.994 | 0.156 | 0.517 | 792.0 | 795.9 | 1.005 [0.970, 1.044] | confirmed |
+| `roll` | `LoLA (z)` | 0.751 | 0.067 | 0.198 | 885.5 | 781.5 | 0.882 [0.844, 0.925] | inconclusive |
+| `roll` | `ReLA (z)` | 0.443 | 0.072 | 0.141 | 294.0 | 238.4 | 0.811 [0.682, 0.994] | falsified |
+| `roll` | `CMA-ES (z)` | 0.801 | 0.066 | 0.269 | 856.7 | 784.6 | 0.916 [0.869, 0.961] | inconclusive |
+| `roll` | `OpTI-BFM (TS)` | 0.993 | 0.085 | 0.425 | 733.6 | 719.3 | 0.980 [0.877, 1.072] | inconclusive |
+| `roll` | `OpTI-BFM (UCB)` | 0.992 | 0.084 | 0.423 | 784.2 | 715.0 | 0.912 [0.847, 0.974] | inconclusive |
+| `roll` | `ANFIS (sep-CMA-ES)` | 0.997 | 0.527 | 0.739 | 830.7 | 840.6 | 1.012 [0.977, 1.046] | confirmed |
+| `roll` | `Soft FB (z_r)` | 0.998 | 0.182 | 0.516 | 568.4 | 475.8 | 0.837 [0.702, 1.002] | inconclusive |
+| `roll_fast` | `Frozen FB (z_r)` | 0.999 | 0.135 | 0.416 | 412.5 | 418.4 | 1.014 [0.951, 1.093] | confirmed |
+| `roll_fast` | `BLS` | 0.991 | 0.105 | 0.531 | 472.0 | 451.1 | 0.956 [0.911, 0.996] | confirmed |
+| `roll_fast` | `LoLA (z)` | 0.761 | 0.061 | 0.231 | 532.4 | 456.5 | 0.857 [0.803, 0.908] | inconclusive |
+| `roll_fast` | `ReLA (z)` | 0.544 | 0.051 | 0.138 | 253.9 | 167.9 | 0.661 [0.589, 0.772] | falsified |
+| `roll_fast` | `CMA-ES (z)` | 0.808 | 0.044 | 0.238 | 543.3 | 474.6 | 0.874 [0.833, 0.913] | inconclusive |
+| `roll_fast` | `OpTI-BFM (TS)` | 0.994 | 0.057 | 0.422 | 439.0 | 429.1 | 0.977 [0.862, 1.075] | inconclusive |
+| `roll_fast` | `OpTI-BFM (UCB)` | 0.994 | 0.058 | 0.421 | 453.6 | 434.8 | 0.958 [0.883, 1.035] | inconclusive |
+| `roll_fast` | `ANFIS (sep-CMA-ES)` | 0.997 | 0.544 | 0.757 | 488.4 | 520.2 | 1.065 [1.028, 1.113] | confirmed |
+| `roll_fast` | `Soft FB (z_r)` | 0.998 | 0.144 | 0.520 | 322.6 | 315.8 | 0.979 [0.868, 1.114] | confirmed |
 
 </details>
 
-### B.2 Relaxed budgets ($2\rho_{\text{task}}$ and $\alpha = 10^{-5}$) for direct-$z$ and Soft FB `[pre-registered]`
+### B.2 Relaxed budgets ($2\rho_{\text{task}}$ and $\alpha = 10^{-5}$) `[pre-registered]`
 
-| Task | Method | $2\rho_{\text{task}}$ $\cos$ / $r^2$ / Ret. | $\alpha = 10^{-5}$ norm / $\cos$ / $r^2$ / Ret. |
+A verdict in parentheses marks cells that are not `inconclusive`. At $\alpha = 10^{-5}$, both `OpTI-BFM` arms are confirmed on 4 of 4 tasks (norms 232 to 286).
+
+| Task | Method | $2\rho_{\text{task}}$: $\cos$ / $r^2$ / retention | $\alpha = 10^{-5}$: norm / $\cos$ / $r^2$ / retention |
 |---|---|---|---|
-| `stand` | `LoLA (z)` | 0.835 / 0.053 / 0.935 | 1,767 / 0.943 / 0.010 / 0.848 |
-| `stand` | `CMA-ES (z)` | 0.816 / 0.045 / 0.904 | 2,001 / 0.936 / 0.008 / 0.823 |
-| `stand` | `Soft FB (z_r)` | 0.999 / 0.103 / 1.001 (confirmed) | 262 / 0.999 / 0.077 / 0.916 |
-| `jump` | `LoLA (z)` | 0.769 / 0.047 / 0.865 | 2,139 / 0.922 / 0.008 / 0.887 |
-| `jump` | `CMA-ES (z)` | 0.794 / 0.056 / 0.820 | 1,946 / 0.921 / 0.011 / 0.871 |
-| `jump` | `Soft FB (z_r)` | 0.999 / 0.116 / 1.019 (confirmed) | 267 / 0.999 / 0.074 / 1.094 (confirmed) |
-| `roll` | `LoLA (z)` | 0.775 / 0.042 / 0.870 | 2,064 / 0.914 / 0.009 / 0.783 |
-| `roll` | `CMA-ES (z)` | 0.841 / 0.039 / 0.880 | 1,582 / 0.946 / 0.008 / 0.837 |
-| `roll` | `Soft FB (z_r)` | 0.999 / 0.113 / 1.036 (confirmed) | 260 / 0.999 / 0.079 / 0.983 (confirmed) |
-| `roll_fast` | `LoLA (z)` | 0.787 / 0.039 / 0.883 | 2,017 / 0.929 / 0.009 / 0.935 |
-| `roll_fast` | `CMA-ES (z)` | 0.853 / 0.038 / 0.879 | 1,668 / 0.932 / 0.010 / 0.869 |
-| `roll_fast` | `Soft FB (z_r)` | 0.999 / 0.101 / 0.998 | 260 / 0.999 / 0.082 / 1.002 (confirmed) |
+| `stand` | `LoLA (z)` | 0.813 / 0.054 / 0.868 | 1,126 / 0.913 / 0.009 / 0.891 |
+| `stand` | `ReLA (z)` | 0.492 / 0.045 / 0.524 (falsified) | 1,990 / 0.852 / 0.005 / 0.733 (falsified) |
+| `stand` | `CMA-ES (z)` | 0.811 / 0.050 / 0.952 | 1,231 / 0.910 / 0.008 / 0.921 |
+| `stand` | `Soft FB (z_r)` | 0.998 / 0.116 / 0.858 | 167 / 0.999 / 0.089 / 0.854 |
+| `jump` | `LoLA (z)` | 0.773 / 0.034 / 0.849 | 1,447 / 0.902 / 0.008 / 0.882 |
+| `jump` | `ReLA (z)` | 0.514 / 0.033 / 0.592 (falsified) | 1,999 / 0.824 / 0.005 / 0.659 (falsified) |
+| `jump` | `CMA-ES (z)` | 0.771 / 0.034 / 0.823 | 1,324 / 0.895 / 0.006 / 0.810 |
+| `jump` | `Soft FB (z_r)` | 0.998 / 0.095 / 0.955 | 168 / 0.998 / 0.089 / 0.973 (confirmed) |
+| `roll` | `LoLA (z)` | 0.777 / 0.036 / 0.803 | 1,332 / 0.899 / 0.006 / 0.895 |
+| `roll` | `ReLA (z)` | 0.529 / 0.049 / 0.658 (falsified) | 1,838 / 0.869 / 0.006 / 0.884 |
+| `roll` | `CMA-ES (z)` | 0.821 / 0.039 / 0.906 | 1,185 / 0.932 / 0.008 / 0.741 (falsified) |
+| `roll` | `Soft FB (z_r)` | 0.998 / 0.113 / 0.851 | 167 / 0.998 / 0.089 / 0.900 |
+| `roll_fast` | `LoLA (z)` | 0.783 / 0.039 / 0.895 | 1,321 / 0.899 / 0.006 / 0.844 |
+| `roll_fast` | `ReLA (z)` | 0.589 / 0.030 / 0.610 (falsified) | 1,880 / 0.843 / 0.005 / 0.665 (falsified) |
+| `roll_fast` | `CMA-ES (z)` | 0.838 / 0.026 / 0.857 | 1,079 / 0.906 / 0.007 / 0.883 |
+| `roll_fast` | `Soft FB (z_r)` | 0.999 / 0.086 / 0.979 (confirmed) | 162 / 0.999 / 0.089 / 0.929 |
 
-### B.3 RQ2A reachability in fixed quantile and learned-MF bases `[pre-registered]`
+At $\alpha = 10^{-5}$ (13 to 21 times $\rho_{\text{task}}$), projected `LoLA (z)` and `CMA-ES (z)` still return 64 to 222 points less than the unprojected latents.
 
-| Task | Target | $J_{\text{ANFIS}}$ | $J_{\text{target}}$ | Gap [95% CI] | $J_{\text{proj}}$ (fixed) | $J_{\text{proj}}$ (learned MF) | Learned-MF recovery | Verdict |
-|---|---|---:|---:|---|---:|---:|---:|---|
-| `stand` | `LoLA (z)` | 813.5 | 884.7 | +71.1 [+19.5, +127.6] | 825.4 | 833.1 | +27.4% | `basis_norm_limit` |
-| `stand` | `CMA-ES (z)` | 813.5 | 863.9 | +50.4 [+10.6, +89.0] | 730.0 | 753.9 | $-118.4\%$ | `basis_norm_limit` |
-| `stand` | `ReLA (z)` | 813.5 | 790.4 | $-23.1$ [$-93.9$, +47.6] | 734.3 | 751.0 | n/a | `no_significant_gap` |
-| `jump` | `LoLA (z)` | 582.4 | 689.3 | +106.9 [+76.6, +137.3] | 583.6 | 597.8 | +14.4% | `basis_norm_limit` |
-| `jump` | `CMA-ES (z)` | 582.4 | 687.9 | +105.5 [+68.9, +144.5] | 507.8 | 503.2 | $-75.1\%$ | `basis_norm_limit` |
-| `jump` | `ReLA (z)` | 582.4 | 589.5 | +7.1 [$-49.7$, +65.7] | 547.4 | 586.5 | n/a | `no_significant_gap` |
-| `roll` | `LoLA (z)` | 793.0 | 885.5 | +92.6 [+59.5, +129.3] | 756.9 | 733.0 | $-64.8\%$ | `basis_norm_limit` |
-| `roll` | `CMA-ES (z)` | 793.0 | 856.7 | +63.8 [+8.2, +111.2] | 739.2 | 752.0 | $-64.3\%$ | `basis_norm_limit` |
-| `roll` | `ReLA (z)` | 793.0 | 660.6 | $-132.4$ [$-253.7$, $-18.0$] | 761.9 | 646.8 | n/a | `no_significant_gap` |
-| `roll_fast` | `LoLA (z)` | 482.9 | 532.4 | +49.5 [+25.9, +74.1] | 470.6 | 482.7 | $-0.5\%$ | `basis_norm_limit` |
-| `roll_fast` | `CMA-ES (z)` | 482.9 | 543.3 | +60.3 [+38.9, +82.3] | 473.2 | 450.4 | $-53.9\%$ | `basis_norm_limit` |
-| `roll_fast` | `ReLA (z)` | 482.9 | 418.8 | $-64.1$ [$-129.9$, +5.0] | 443.3 | 421.6 | n/a | `no_significant_gap` |
+### B.3 RQ2A reachability `[pre-registered]`
 
-## Appendix C: Seed dispersion and View B gradient tables
+Recovery is the share of the gap closed by the projection. It is reported only for significant positive gaps.
 
-### C.1 RQ2A seed dispersion (50D cosine vs. rollout 4-sensor 1D Wasserstein distance) `[pre-registered]`
+| Task | Target | $J_{\text{ANFIS}}$ | $J_{\text{target}}$ | Gap [95% CI] | $J_{\text{proj}}$ (fixed) | $J_{\text{proj}}$ (learned) | Fixed recovery | Learned recovery | Verdict |
+|---|---|---:|---:|---|---:|---:|---:|---:|---|
+| `stand` | `LoLA (z)` | 871.9 | 884.7 | +12.8 [$-26.4$, +66.2] | 813.9 | 823.3 | n/a | n/a | `no_significant_gap` |
+| `stand` | `CMA-ES (z)` | 871.9 | 863.9 | $-8.0$ [$-67.5$, +44.6] | 833.2 | 790.4 | n/a | n/a | `no_significant_gap` |
+| `stand` | `ReLA (z)` | 871.9 | 456.0 | $-415.9$ [$-476.0$, $-356.3$] | 322.9 | 337.3 | n/a | n/a | `no_significant_gap` |
+| `jump` | `LoLA (z)` | 634.3 | 689.3 | +55.0 [+26.1, +80.7] | 601.8 | 576.4 | $-58.9\%$ | $-105.1\%$ | `basis_norm_limit` |
+| `jump` | `CMA-ES (z)` | 634.3 | 687.9 | +53.6 [+24.2, +81.3] | 557.0 | 545.2 | $-144.2\%$ | $-166.2\%$ | `basis_norm_limit` |
+| `jump` | `ReLA (z)` | 634.3 | 312.2 | $-322.1$ [$-374.4$, $-261.6$] | 258.0 | 239.2 | n/a | n/a | `no_significant_gap` |
+| `roll` | `LoLA (z)` | 830.7 | 885.5 | +54.9 [+27.2, +86.9] | 781.5 | 750.0 | $-89.7\%$ | $-147.1\%$ | `basis_norm_limit` |
+| `roll` | `CMA-ES (z)` | 830.7 | 856.7 | +26.1 [$-13.8$, +60.5] | 784.6 | 803.0 | n/a | n/a | `no_significant_gap` |
+| `roll` | `ReLA (z)` | 830.7 | 294.0 | $-536.7$ [$-612.3$, $-444.0$] | 238.4 | 263.3 | n/a | n/a | `no_significant_gap` |
+| `roll_fast` | `LoLA (z)` | 488.4 | 532.4 | +44.0 [+21.3, +68.1] | 456.5 | 452.6 | $-72.4\%$ | $-81.3\%$ | `basis_norm_limit` |
+| `roll_fast` | `CMA-ES (z)` | 488.4 | 543.3 | +54.9 [+33.9, +77.4] | 474.6 | 462.3 | $-25.0\%$ | $-47.5\%$ | `basis_norm_limit` |
+| `roll_fast` | `ReLA (z)` | 488.4 | 253.9 | $-234.4$ [$-288.5$, $-170.3$] | 167.9 | 178.0 | n/a | n/a | `no_significant_gap` |
 
-| Task | Method | Mean $\cos$ | Spearman ($\cos$ vs. W1) | W1 (matched return) | W1 (unmatched return) |
+## Appendix C: Seed dispersion and View B tables
+
+### C.1 Cross-seed 50D cosine vs 3-sensor 1D Wasserstein distance `[pre-registered]`
+
+| Task | Method | Mean $\cos$ | Spearman ($\cos$ vs W1) | W1 (matched return) | W1 (unmatched return) |
 |---|---|---:|---:|---:|---:|
-| `stand` | `LoLA (z)` | 0.549 | $-0.248$ | 0.087 | 0.122 |
-| `stand` | `CMA-ES (z)` | 0.596 | +0.047 | 0.129 | 0.148 |
-| `jump` | `LoLA (z)` | 0.509 | +0.111 | 0.084 | 0.120 |
-| `jump` | `CMA-ES (z)` | 0.530 | $-0.048$ | 0.114 | 0.156 |
-| `roll` | `LoLA (z)` | 0.540 | +0.138 | 0.082 | 0.104 |
-| `roll` | `CMA-ES (z)` | 0.636 | $-0.177$ | 0.136 | 0.159 |
-| `roll_fast` | `LoLA (z)` | 0.523 | $-0.216$ | 0.120 | 0.132 |
-| `roll_fast` | `CMA-ES (z)` | 0.619 | $-0.380$ | 0.121 | 0.167 |
+| `stand` | `LoLA (z)` | 0.549 | $-0.215$ | 0.088 | 0.129 |
+| `stand` | `CMA-ES (z)` | 0.596 | +0.055 | 0.131 | 0.162 |
+| `jump` | `LoLA (z)` | 0.509 | +0.101 | 0.072 | 0.118 |
+| `jump` | `CMA-ES (z)` | 0.530 | $-0.057$ | 0.109 | 0.162 |
+| `roll` | `LoLA (z)` | 0.540 | +0.114 | 0.060 | 0.086 |
+| `roll` | `CMA-ES (z)` | 0.636 | +0.033 | 0.092 | 0.142 |
+| `roll_fast` | `LoLA (z)` | 0.523 | $-0.023$ | 0.098 | 0.121 |
+| `roll_fast` | `CMA-ES (z)` | 0.619 | $-0.105$ | 0.091 | 0.122 |
 
-`Frozen FB (z_r)` has mean cross-seed cosine 0.997 across all 4 tasks (`sigma_z > 0` across reference seeds, rollout dispersion not measured by protocol).
+`Frozen FB (z_r)` has mean cross-seed cosine 0.997 on all 4 tasks. Its latents differ across reference seeds, and the protocol does not measure its rollout dispersion.
 
-### C.2 View B mean standardized physical gradients `(post-hoc / descriptive)`
+### C.2 View B mean standardized gradients `(post-hoc / descriptive)`
 
 <details markdown="1">
-<summary>Full 36-row View B mean gradient table (4 tasks times 9 methods)</summary>
+<summary>Full 36-row mean gradient table (4 tasks times 9 methods)</summary>
 
-| Task | Method | $\bar{g}_{\text{torso\_upright}}$ | $\bar{g}_{\text{com\_height}}$ | $\bar{g}_{\text{torso\_vel\_x}}$ | $\bar{g}_{\text{torso\_speed}}$ | $J_{\text{base}}$ |
-|---|---|---:|---:|---:|---:|---:|
-| `stand` | `Frozen FB (z_r)` | 0.981 | $-0.003$ | $-0.010$ | 0.139 | 701.8 |
-| `stand` | `BLS` | 0.890 | 0.113 | 0.179 | 0.285 | 814.8 |
-| `stand` | `Soft FB (z_r)` | 1.062 | 0.386 | $-0.048$ | 0.219 | 611.8 |
-| `stand` | `ANFIS (sep-CMA-ES)` | 1.001 | $-0.614$ | $-0.224$ | 0.271 | 813.5 |
-| `stand` | `OpTI-BFM (TS)` | 1.173 | 1.269 | 0.200 | 0.552 | 799.4 |
-| `stand` | `OpTI-BFM (UCB)` | 1.177 | 1.267 | 0.191 | 0.543 | 851.2 |
-| `stand` | `ReLA (z)` | 1.035 | $-1.005$ | 0.039 | 0.145 | 790.4 |
-| `stand` | `CMA-ES (z)` | 0.850 | $-0.413$ | 0.033 | 0.221 | 863.9 |
-| `stand` | `LoLA (z)` | 0.755 | $-1.014$ | $-0.084$ | 0.081 | 884.7 |
-| `jump` | `Frozen FB (z_r)` | 1.004 | 0.649 | 0.021 | 0.105 | 527.0 |
-| `jump` | `BLS` | 0.972 | 1.597 | 0.061 | 0.262 | 648.9 |
-| `jump` | `Soft FB (z_r)` | 1.071 | 1.064 | $-0.016$ | 0.185 | 415.5 |
-| `jump` | `ANFIS (sep-CMA-ES)` | 0.708 | 1.301 | 0.043 | 0.108 | 582.4 |
-| `jump` | `OpTI-BFM (TS)` | 1.020 | 1.461 | 0.222 | 0.565 | 566.9 |
-| `jump` | `OpTI-BFM (UCB)` | 1.046 | 1.514 | 0.196 | 0.571 | 599.0 |
-| `jump` | `ReLA (z)` | 1.026 | $-0.352$ | 0.097 | 0.092 | 589.5 |
-| `jump` | `CMA-ES (z)` | 0.459 | $-0.042$ | 0.159 | $-0.057$ | 687.9 |
-| `jump` | `LoLA (z)` | 0.581 | $-1.296$ | 0.063 | $-0.129$ | 689.3 |
-| `roll` | `Frozen FB (z_r)` | 1.005 | $-0.012$ | 0.002 | 0.143 | 668.3 |
-| `roll` | `BLS` | 0.912 | 0.095 | 0.178 | 0.292 | 792.0 |
-| `roll` | `Soft FB (z_r)` | 1.099 | 0.385 | $-0.028$ | 0.226 | 568.4 |
-| `roll` | `ANFIS (sep-CMA-ES)` | 0.966 | 0.358 | $-0.004$ | 0.163 | 793.0 |
-| `roll` | `OpTI-BFM (TS)` | 1.132 | 0.858 | 0.254 | 0.675 | 733.6 |
-| `roll` | `OpTI-BFM (UCB)` | 1.174 | 0.889 | 0.265 | 0.652 | 784.2 |
-| `roll` | `ReLA (z)` | 0.737 | $-1.025$ | 0.074 | 0.304 | 660.6 |
-| `roll` | `CMA-ES (z)` | 0.569 | $-1.740$ | 0.040 | 0.074 | 856.7 |
-| `roll` | `LoLA (z)` | 0.601 | $-1.560$ | $-0.005$ | 0.168 | 885.5 |
-| `roll_fast` | `Frozen FB (z_r)` | 0.953 | 0.003 | 0.011 | 0.299 | 412.5 |
-| `roll_fast` | `BLS` | 0.793 | 0.195 | 0.118 | 0.736 | 472.0 |
-| `roll_fast` | `Soft FB (z_r)` | 1.013 | 0.339 | $-0.029$ | 0.385 | 322.6 |
-| `roll_fast` | `ANFIS (sep-CMA-ES)` | 1.088 | 0.212 | 0.011 | 0.156 | 482.9 |
-| `roll_fast` | `OpTI-BFM (TS)` | 0.957 | 0.600 | 0.306 | 0.735 | 439.0 |
-| `roll_fast` | `OpTI-BFM (UCB)` | 0.962 | 0.549 | 0.300 | 0.722 | 453.6 |
-| `roll_fast` | `ReLA (z)` | 0.886 | $-1.065$ | 0.044 | 0.328 | 418.8 |
-| `roll_fast` | `CMA-ES (z)` | 0.728 | $-0.465$ | 0.115 | 0.221 | 543.3 |
-| `roll_fast` | `LoLA (z)` | 0.729 | $-1.467$ | 0.042 | 0.139 | 532.4 |
+| Task | Method | $\bar{g}_{\text{upright}}$ | $\bar{g}_{\text{height}}$ | $\bar{g}_{\text{speed}}$ | Mean $J_{\text{base}}$ |
+|---|---|---:|---:|---:|---:|
+| `stand` | `Frozen FB (z_r)` | 1.345 | $-0.030$ | 0.001 | 701.8 |
+| `stand` | `BLS` | 1.380 | 0.362 | 0.099 | 814.8 |
+| `stand` | `LoLA (z)` | 0.874 | $-0.859$ | $-0.054$ | 884.7 |
+| `stand` | `ReLA (z)` | $-0.113$ | 1.100 | 0.503 | 456.0 |
+| `stand` | `CMA-ES (z)` | 0.739 | $-0.156$ | 0.163 | 863.9 |
+| `stand` | `OpTI-BFM (TS)` | 1.249 | 1.562 | 0.218 | 799.4 |
+| `stand` | `OpTI-BFM (UCB)` | 1.236 | 1.536 | 0.212 | 851.2 |
+| `stand` | `ANFIS (sep-CMA-ES)` | 0.892 | $-0.641$ | 0.205 | 871.9 |
+| `stand` | `Soft FB (z_r)` | 1.098 | 0.257 | $-0.052$ | 611.8 |
+| `jump` | `Frozen FB (z_r)` | 1.255 | 0.521 | $-0.006$ | 527.0 |
+| `jump` | `BLS` | 1.030 | 1.805 | 0.051 | 648.9 |
+| `jump` | `LoLA (z)` | 0.625 | $-1.115$ | $-0.191$ | 689.3 |
+| `jump` | `ReLA (z)` | $-0.069$ | 0.656 | 0.187 | 312.2 |
+| `jump` | `CMA-ES (z)` | 0.472 | 0.281 | $-0.213$ | 687.9 |
+| `jump` | `OpTI-BFM (TS)` | 1.170 | 1.357 | 0.260 | 566.9 |
+| `jump` | `OpTI-BFM (UCB)` | 1.186 | 1.484 | 0.243 | 599.0 |
+| `jump` | `ANFIS (sep-CMA-ES)` | 0.499 | 1.903 | $-0.268$ | 634.3 |
+| `jump` | `Soft FB (z_r)` | 0.967 | 0.825 | $-0.071$ | 415.5 |
+| `roll` | `Frozen FB (z_r)` | 1.324 | $-0.056$ | 0.017 | 668.3 |
+| `roll` | `BLS` | 1.367 | 0.357 | 0.115 | 792.0 |
+| `roll` | `LoLA (z)` | 0.724 | $-1.434$ | 0.074 | 885.5 |
+| `roll` | `ReLA (z)` | $-0.250$ | 0.068 | 0.579 | 294.0 |
+| `roll` | `CMA-ES (z)` | 0.543 | $-1.694$ | 0.060 | 856.7 |
+| `roll` | `OpTI-BFM (TS)` | 1.245 | 1.262 | 0.367 | 733.6 |
+| `roll` | `OpTI-BFM (UCB)` | 1.251 | 1.316 | 0.342 | 784.2 |
+| `roll` | `ANFIS (sep-CMA-ES)` | 0.811 | 0.065 | 0.017 | 830.7 |
+| `roll` | `Soft FB (z_r)` | 1.080 | 0.246 | $-0.039$ | 568.4 |
+| `roll_fast` | `Frozen FB (z_r)` | 1.265 | $-0.097$ | 0.169 | 412.5 |
+| `roll_fast` | `BLS` | 0.851 | 0.517 | 0.379 | 472.0 |
+| `roll_fast` | `LoLA (z)` | 0.627 | $-0.992$ | 0.023 | 532.4 |
+| `roll_fast` | `ReLA (z)` | $-0.006$ | 0.959 | 0.255 | 253.9 |
+| `roll_fast` | `CMA-ES (z)` | 0.555 | $-0.424$ | 0.091 | 543.3 |
+| `roll_fast` | `OpTI-BFM (TS)` | 1.150 | 0.902 | 0.493 | 439.0 |
+| `roll_fast` | `OpTI-BFM (UCB)` | 1.158 | 0.834 | 0.480 | 453.6 |
+| `roll_fast` | `ANFIS (sep-CMA-ES)` | 0.868 | 0.140 | 0.120 | 488.4 |
+| `roll_fast` | `Soft FB (z_r)` | 0.929 | 0.177 | 0.079 | 322.6 |
 
 </details>
 
 ## Appendix D: Delivery checklist, provenance, and reproducibility
 
-| Sub-task / delivery | Status | Where |
+| Sub-task / delivery | Status | Where (under the artifact directory) |
 |---|---|---|
-| RQ1 bounded-norm projection + 100-vector random-$z$ null | Complete | `artifacts/posthoc-anfis-projection/quadruped/rq1_summary.csv`, `rq1_rollouts.csv`, `linear_probe.csv`, `null_linear.csv`, `verdicts.json`, `figures/quadruped_rq1_pareto.png` |
-| RQ2A fixed-MF and learned-MF reachability + 4-sensor Wasserstein dispersion | Complete | `artifacts/posthoc-anfis-projection/quadruped/rq2a_reach.csv`, `rq2a_learned_rollouts.csv`, `rq2a_dispersion.csv`, `rq2a_dispersion_summary.csv`, `verdicts_rq2.json` |
-| View B standardized physical gradient plane | Complete | `artifacts/posthoc-anfis-projection/quadruped/view_b_gradients.csv`, `figures/quadruped_view_b.png` |
-| RQ2B rule transplant and View A return grids | Skipped (by plan) | Recorded as `skipped` / 0 episodes in `verdicts.json`, `verdicts_rq2.json`, and `manifest.json` |
-
-### Run status
+| RQ1 bounded-norm projection and random-$z$ null | Complete | `rq1_summary.csv`, `rq1_rollouts.csv`, `linear_probe.csv`, `null_linear.csv`, `verdicts.json`, `figures/quadruped_rq1_pareto.png` |
+| RQ2A reachability and dispersion | Complete | `rq2a_reach.csv`, `rq2a_learned_rollouts.csv`, `rq2a_dispersion.csv`, `rq2a_dispersion_summary.csv`, `dispersion/`, `verdicts_rq2.json` |
+| View B gradient plane | Complete | `view_b_gradients.csv`, `figures/quadruped_view_b.png` |
+| RQ2B rule transplant and View A grids | Skipped (by plan) | `verdicts.json` and `manifest.json` record `skipped` and 0 episodes. `eligible_pairs_baseline.csv` is an unused eligibility listing. |
 
 | Stage / arm | Finished | Running | Missing | Expected |
 |---|---:|---:|---:|---:|
-| `linear` (`linear_probe.csv` rows) | 5,760 | 0 | 0 | 5,760 |
-| `linear` (`null_linear.csv` rows) | 6,400 | 0 | 0 | 6,400 |
-| `rq1` rollouts (episodes) | 10,800 | 0 | 0 | 10,800 |
-| `rq2a` learned-MF rollouts (episodes) | 1,200 | 0 | 0 | 1,200 |
-| `rq2a` dispersion rollouts (episodes) | 800 | 0 | 0 | 800 |
-| `plots` figures | 2 | 0 | 0 | 2 |
+| `linear_probe.csv` rows | 5,760 | 0 | 0 | 5,760 |
+| `null_linear.csv` rows | 6,400 | 0 | 0 | 6,400 |
+| RQ1 rollout episodes | 10,800 | 0 | 0 | 10,800 |
+| RQ2A learned-basis episodes | 1,200 | 0 | 0 | 1,200 |
+| RQ2A dispersion episodes | 800 | 0 | 0 | 800 |
+| Figures | 2 | 0 | 0 | 2 |
 
 **Provenance.**
-- Host and GPU: `idlab1` GPU0 (RTX 5090), commit `408f88407f747af38fe1cddf44e9a8cc3d3af279` (`git_dirty = false`).
-- Standard FB checkpoint: `artifacts/runs/fb/quadruped-T6.5-zsrl-155/checkpoints/220000.pt` (sha256 `968d13de2c8920dd013cf4c8b02d6a99ceb19ff51a614ed46a21c40b39bddb6e`).
-- Soft FB S2 checkpoint: `artifacts/runs/soft_fb/quadruped-softfb-min-b512-s3/checkpoints/300000.pt` (sha256 `8afc04d8ec761ea3441ab024714a5155233df068a267299aa8bbd245ed7351df`).
-- RND dataset: `/home/sam/zsrl-datasets/quadruped/rnd/dataset.npz`.
-- Input latents: `artifacts/latent-z-stability/stage_a_s2_merged/latents.npz` (`Z__quadruped`, 360 latents).
-- Artifact directory: `artifacts/posthoc-anfis-projection/quadruped/` (`manifest.json`, `verdicts.json`, `verdicts_rq2.json`).
 
-**Exact commands to regenerate:**
+- Host: `idlab1` GPU0, run recorded at 2026-12-28T10:23:02Z, commit `a18ac1165918bfef300a9f06a0e8ca007be2d96a` (`git_dirty = false`).
+- Artifact directory: `artifacts/posthoc-anfis-projection/quadruped-constrained-t3/`.
+- Standard FB: `artifacts/runs/fb/quadruped-T6.5-zsrl-155/checkpoints/220000.pt` (sha256 `968d13de2c8920dd013cf4c8b02d6a99ceb19ff51a614ed46a21c40b39bddb6e`).
+- Soft FB S2: `artifacts/runs/soft_fb/quadruped-softfb-min-b512-s3/checkpoints/300000.pt` (sha256 `8afc04d8ec761ea3441ab024714a5155233df068a267299aa8bbd245ed7351df`).
+- Online `ANFIS`: `artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t3/ft1000` to `ft1090`, `models/<task>_best.pt` (40 hashes in `manifest.json`), listed in `configs/latent-z-stability/manifests/constrained_anfis_t3/quadruped_clean_fb.json`.
+- `ReLA (z)`: `configs/latent-z-stability/manifests/rela_final/quadruped_clean_fb.json`.
+- Latents and baseline returns: `artifacts/latent-z-stability/stage_a_s2_optibfm_anfis_rela_merged/` (built at commit `386d8f3`).
+
+**Command recorded in `manifest.json`** (run from the worktree):
 
 ```bash
-cd /mnt/train-data-1-hdd/sam/zero-shot-rl/.worktrees/posthoc-anfis-projection
+cd /mnt/train-data-1-hdd/sam/zero-shot-rl/.worktrees/refresh-constrained-anfis
 MUJOCO_GL=egl uv run python -m zero_shot_rl.analysis.posthoc_anfis_projection.run_stage_a \
-  --stage linear --domain quadruped --skip-rq2b --skip-view-a --resume --device cuda:0
-MUJOCO_GL=egl uv run python -m zero_shot_rl.analysis.posthoc_anfis_projection.run_stage_a \
-  --stage all --domain quadruped --skip-rq2b --skip-view-a --resume --device cuda:0
+  --domain quadruped --preset constrained_t3 \
+  --latents-dir /mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/latent-z-stability/stage_a_s2_optibfm_anfis_rela_merged \
+  --out-dir /mnt/train-data-1-hdd/sam/zero-shot-rl/artifacts/posthoc-anfis-projection/quadruped-constrained-t3 \
+  --stage all --skip-rq2b --skip-view-a --resume --device cuda:0
+```
+
+**View B correlations** (CPU, not stored in the artifacts):
+
+```bash
+cd /mnt/train-data-1-hdd/sam/zero-shot-rl
+.venv/bin/python - <<'EOF'
+import pandas as pd
+from scipy.stats import spearmanr
+v = pd.read_csv("artifacts/posthoc-anfis-projection/quadruped-constrained-t3/view_b_gradients.csv")
+base = ["Frozen FB (z_r)", "BLS", "ANFIS (sep-CMA-ES)", "Soft FB (z_r)"]
+for name, sub in [("all", v), ("no ReLA", v[v.method != "ReLA (z)"]), ("4 methods", v[v.method.isin(base)])]:
+    for task, g in sub.groupby("task"):
+        print(name, task, len(g), {c: round(spearmanr(g.J_base, g[c])[0], 3) for c in ["g_torso_upright", "g_com_height", "g_torso_speed"]})
+EOF
 ```

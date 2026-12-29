@@ -30,11 +30,11 @@ from zero_shot_rl.analysis.anfis_p1.common import (
     publish_json,
     publish_text,
 )
-from zero_shot_rl.analysis.anfis_p1.if_then import physical_consequent, rollout_path
+from zero_shot_rl.analysis.anfis_p1.if_then import load_rollout, physical_consequent, rollout_path
 from zero_shot_rl.analysis.anfis_p1.run_editing import load_cells, per_seed
 from zero_shot_rl.analysis.anfis_semantic_viz.table import physical_terms
-from zero_shot_rl.inference.episodes import load_episode
 from zero_shot_rl.latent.anfis import ANFIS
+from zero_shot_rl.provenance import sha256
 
 
 def coverage(model: ANFIS, sensors: np.ndarray, sensor: int) -> Tuple[float, float]:
@@ -116,6 +116,7 @@ def main() -> None:
     ap.add_argument("--rollouts", type=Path, default=C.ROLLOUT_DIR)
     ap.add_argument("--editing", type=Path, default=C.EDITING_DIR / "walker")
     ap.add_argument("--out", type=Path, default=C.SELECTION_DIR)
+    ap.add_argument("--anfis-root", type=Path, help="condition dir of checkpoints (default: T6.5)")
     args = ap.parse_args()
     domain = C.DOMAINS["walker"]
     cells = {(c["task"], c["ft_seed"]): c for c in load_cells(args.editing)}
@@ -129,8 +130,11 @@ def main() -> None:
         primary = domain.sensor_names.index(spec.primary)
         target = [domain.sensor_names.index(n) for n in spec.channel_sensors]
         for seed in C.FT_SEEDS:
-            model, _ = load_rule_model(domain, task, seed)
-            arrays, _ = load_episode(rollout_path(args.rollouts, domain.name, task, seed))
+            ckpt = C.anfis_ckpt(domain.name, task, seed, anfis_root=args.anfis_root)
+            if cells[(task, seed)]["anfis_sha256"] != sha256(ckpt):
+                raise ValueError(f"{task} ft{seed}: the editing cell was not computed from {ckpt}")
+            model, _ = load_rule_model(domain, task, seed, ckpt)
+            arrays = load_rollout(rollout_path(args.rollouts, domain.name, task, seed), ckpt)
             sensors = arrays["sensors"].reshape(-1, len(domain.sensors))
             c_max, max_win = coverage(model, sensors, primary)
             supp = {a: arms[(task, seed)][a]["suppression"] for a in ("channel_zero", "rule_zero")}

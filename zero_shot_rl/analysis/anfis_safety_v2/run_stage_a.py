@@ -2,6 +2,8 @@
 
     uv run python -m zero_shot_rl.analysis.anfis_safety_v2.run_stage_a --out artifacts/anfis-semantic-viz/v2 --device cuda:0
 
+``--anfis-root <cond> --anfis-seeds stand=1000,walk=1060,...`` analyses other checkpoints than the T6.5 defaults.
+
 The FB policy only runs inference; nothing is trained. Outputs follow the layout of viz-plan.md §6.
 """
 
@@ -14,7 +16,7 @@ import sys
 import time
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Tuple
 
 import numpy as np
 import pandas as pd
@@ -39,7 +41,7 @@ from zero_shot_rl.analysis.anfis_safety_v2.monitor import (
     predicted_drop_step,
 )
 from zero_shot_rl.analysis.anfis_semantic_viz.loaders import load_fb_agent
-from zero_shot_rl.analysis.anfis_semantic_viz.paths import FB_CKPT, FB_SHA256, anfis_ckpt
+from zero_shot_rl.analysis.anfis_semantic_viz.paths import FB_CKPT, FB_SHA256, anfis_ckpt, cond_ckpt
 from zero_shot_rl.data.reference import collect_reference_set
 from zero_shot_rl.envs.sensors import extract_sensors
 from zero_shot_rl.inference.loop import make_envs, rollout
@@ -364,8 +366,31 @@ def _git(*args: str) -> str:
     return subprocess.run(["git", *args], capture_output=True, text=True, check=True).stdout.strip()
 
 
+def parse_anfis_seeds(text: str) -> Dict[str, int]:
+    """``task=seed,task=seed`` to a dict; tasks must be walker tasks."""
+    out = {}
+    for item in text.split(","):
+        task, _, seed = item.partition("=")
+        if task not in C.TASKS or not seed.isdigit():
+            raise argparse.ArgumentTypeError(f"expected task=seed with task in {list(C.TASKS)}, got {item!r}")
+        out[task] = int(seed)
+    return out
+
+
+def add_anfis_args(ap: argparse.ArgumentParser) -> None:
+    ap.add_argument("--anfis-root", type=Path, help="condition dir holding ft<seed>/models/<task>_best.pt (default: T6.5)")
+    ap.add_argument("--anfis-seeds", type=parse_anfis_seeds, default={}, help="task=seed,... overriding the default ft seeds")
+
+
+def anfis_checkpoint(args: argparse.Namespace, task: str) -> Tuple[int, Path]:
+    """The ft seed and checkpoint analysed for ``task`` under the ``add_anfis_args`` options."""
+    seed = args.anfis_seeds.get(task, C.ANFIS_SEEDS[task])
+    return seed, anfis_ckpt(task, seed) if args.anfis_root is None else cond_ckpt(args.anfis_root, task, seed)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
+    add_anfis_args(ap)
     ap.add_argument("--out", type=Path, default=Path("artifacts/anfis-semantic-viz/v2"))
     ap.add_argument("--device", default="cuda:0")
     ap.add_argument("--tasks", nargs="*", default=list(C.TASKS))
@@ -382,13 +407,13 @@ def main() -> None:
     rc = RewardFunctionConstructor(domain_name=C.DOMAIN, task_names=list(C.TASKS), seed=C.REFERENCE_SEED, device=torch.device("cpu"))
     ctxs: Dict[str, TaskCtx] = {}
     for task in args.tasks:
-        path = anfis_ckpt(task, C.ANFIS_SEEDS[task])
+        seed, path = anfis_checkpoint(args, task)
         model, _ = load_anfis(path)
         u_ch, u_b, u_task = sensor_channel_dictionary(model, sensors, backward)
         with torch.no_grad():
             if float((normalize_latent(u_task) - weighted_z(model(sensors), backward)).abs().max()) > 1e-4:
                 raise RuntimeError(f"{task}: dictionary sum does not match weighted_z")
-        ctxs[task] = TaskCtx(task, C.ANFIS_SEEDS[task], path, model, u_ch, u_b, u_task, rc.reward_functions[task])
+        ctxs[task] = TaskCtx(task, seed, path, model, u_ch, u_b, u_task, rc.reward_functions[task])
 
     res_1a = {}
     for task, ctx in ctxs.items():

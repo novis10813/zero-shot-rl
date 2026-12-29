@@ -19,6 +19,11 @@ ROLLOUT_ENV_SEEDS = tuple(range(25, 35))
 SENSORS = ("torso_height", "torso_upright", "horizontal_velocity", "angmomentum")
 
 
+def cond_ckpt(anfis_root: Path, task: str, ft_seed: int) -> Path:
+    """The best checkpoint in a condition directory laid out as ``ft<seed>/models/<task>_best.pt``."""
+    return Path(anfis_root) / f"ft{ft_seed}" / "models" / f"{task}_best.pt"
+
+
 def anfis_ckpt(task: str, ft_seed: int, tag: str = "best") -> Path:
     run = f"cmaes_anfis_walker_clean_ft{ft_seed}"
     return T65_RUNS / run / "out" / run / "models" / f"{task}_{tag}.pt"

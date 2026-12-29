@@ -3,6 +3,7 @@
     uv run python -m zero_shot_rl.analysis.posthoc_anfis_projection.run_stage_a --stage linear --device cuda:0
     uv run python -m zero_shot_rl.analysis.posthoc_anfis_projection.run_stage_a --stage all --resume --device cuda:0
     uv run python -m zero_shot_rl.analysis.posthoc_anfis_projection.run_stage_a --domain quadruped --skip-rq2b --skip-view-a --resume --device cuda:0
+    uv run python -m zero_shot_rl.analysis.posthoc_anfis_projection.run_stage_a --preset constrained_t3 --stage all --resume --device cuda:0
 
 ``--stage linear`` is CPU linear algebra and prints the exact eligible RQ2B pairs and episode counts. Every
 rollout goes through ``zero_shot_rl.inference``; nothing is trained. Row tables are resumable (atomic rewrite),
@@ -167,7 +168,7 @@ class Context:
 def provenance(spec: C.DomainSpec) -> Dict[str, str]:
     """The inputs that the cached reference set and the result rows of an out dir depend on."""
     paths = {name: str(getattr(spec, name).resolve()) for name in ("fb_ckpt", "soft_fb_ckpt", "rnd_dataset")}
-    return {"domain": spec.domain, **paths}
+    return {"domain": spec.domain, "preset": spec.preset, **paths}
 
 
 def check_provenance(out: Path, spec: C.DomainSpec) -> None:
@@ -175,16 +176,16 @@ def check_provenance(out: Path, spec: C.DomainSpec) -> None:
     recorded = []
     cache, check, manifest = out / "reference.npz", out / "reference_check.json", out / "manifest.json"
     if cache.exists():
-        recorded.append((check, json.loads(check.read_text())))
+        recorded.append((check, {"preset": "legacy", **json.loads(check.read_text())}))
     if manifest.exists():
         old = json.loads(manifest.read_text())
         ckpts = old.get("checkpoints", {})
         paths = {f"{name}_ckpt": ckpts.get(name, {}).get("path") for name in ("fb", "soft_fb")}
-        recorded.append((manifest, {"domain": old.get("domain"), "rnd_dataset": old.get("rnd_dataset"), **paths}))
+        recorded.append((manifest, {"domain": old.get("domain"), "preset": old.get("preset", "legacy"), "rnd_dataset": old.get("rnd_dataset"), **paths}))
     for source, values in recorded:
         for key, want in provenance(spec).items():
             got = values.get(key)
-            if got is not None and (got if key == "domain" else str(Path(got).resolve())) != want:
+            if got is not None and (got if key in ("domain", "preset") else str(Path(got).resolve())) != want:
                 raise ValueError(f"{source}: {key} is {got}, this run uses {want}; use a new --out-dir")
 
 
@@ -235,7 +236,7 @@ def metric_row(ctx: Context, task: str, method: str, latent_id: str, z: np.ndarr
         "task": task, "method": method, "latent_id": latent_id, "solver": solver, "point": point,
         "norm": float(np.linalg.norm(theta)), "cosine": S.cosine(m @ theta, z), "r2": S.pearson_r2(pred, r_true),
         "oracle_r2": ctx.oracle(r_true), "offset_norm": S.mean_offset_norm(pred, r_true, b.mean(0)),
-        "active_rules": int((np.linalg.norm(theta.reshape(C.N_RULES, -1), axis=1) > 1e-9 * np.linalg.norm(theta)).sum()), **extra,
+        "active_rules": int((np.linalg.norm(theta.reshape(ctx.spec.n_rules, -1), axis=1) > 1e-9 * np.linalg.norm(theta)).sum()), **extra,
     }
 
 
@@ -249,7 +250,7 @@ def ridge_rows(ctx: Context, task: str, method: str, latent_id: str, z: np.ndarr
         rows.append(row(tr.theta, "trust", label, alpha=tr.alpha, feasible=tr.feasible, binding=tr.binding))
     if sparse:
         for kind in SOLVER_KINDS:
-            for beta, theta in S.sparse_path(m, z, C.EN_BETAS, kind).items():
+            for beta, theta in S.sparse_path(m, z, C.EN_BETAS, kind, group_size=ctx.spec.params_per_rule).items():
                 rows.append(row(theta, kind, f"beta{beta:g}", alpha=float("nan"), feasible=True, binding=True))
     return rows
 
@@ -477,7 +478,7 @@ def stage_rq2a(ctx: Context) -> None:
     publish_csv(pd.DataFrame(summary), ctx.out / "rq2a_dispersion_summary.csv", True)
 
 
-def pair_controls(ctx: Context, task: str, source: str, target: str, i: int, rho: float) -> Tuple[Dict[str, np.ndarray], Dict[str, float], Dict[str, float]]:
+def pair_controls(ctx: Context, task: str, source: str, target: str, i: int, rho: float, spec: C.DomainSpec = C.DOMAIN_SPECS["walker"]) -> Tuple[Dict[str, np.ndarray], Dict[str, float], Dict[str, float]]:
     """Latents of every RQ2B condition for latent ``i`` (all on the sphere): ``{condition: z}``, the target-cosine of each,
     and the relative mass error of each mass-matched subset."""
     m = ctx.m_standard
@@ -485,18 +486,19 @@ def pair_controls(ctx: Context, task: str, source: str, target: str, i: int, rho
     th_t = S.trust_region(S.RidgePath(m, ctx.latents[(target, task)].z[i]), rho).theta
     u_s, u_t = m @ th_s, m @ th_t
     du = u_t - u_s
-    scores = S.aligned_scores(S.rule_dictionary(m, th_t) - S.rule_dictionary(m, th_s), du)
+    p, n_rules = spec.params_per_rule, spec.n_rules
+    scores = S.aligned_scores(S.rule_dictionary(m, th_t, p) - S.rule_dictionary(m, th_s, p), du)
     zs: Dict[str, np.ndarray] = {}
     mass_err: Dict[str, float] = {}
     for k in C.KS:
         rng = np.random.default_rng([C.CONTROL_SEED, i, k])
         top = S.top_k_rules(scores, k)
-        zs[f"top{k}"] = S.latent_of(S.transplant(th_s, th_t, top), m)
-        for d, subset in enumerate(S.uniform_subsets(C.N_RULES, k, C.N_UNIFORM, rng)):
-            zs[f"uniform{k}_{d}"] = S.latent_of(S.transplant(th_s, th_t, subset), m)
+        zs[f"top{k}"] = S.latent_of(S.transplant(th_s, th_t, top, p), m)
+        for d, subset in enumerate(S.uniform_subsets(n_rules, k, C.N_UNIFORM, rng)):
+            zs[f"uniform{k}_{d}"] = S.latent_of(S.transplant(th_s, th_t, subset, p), m)
         subsets, errs = S.mass_matched_subsets(scores, k, C.N_MASS_MATCHED, rng)
         for d, (subset, err) in enumerate(zip(subsets, errs)):
-            zs[f"mass{k}_{d}"] = S.latent_of(S.transplant(th_s, th_t, subset), m)
+            zs[f"mass{k}_{d}"] = S.latent_of(S.transplant(th_s, th_t, subset, p), m)
             mass_err[f"mass{k}_{d}"] = float(err)
         zs[f"svd{k}"] = S.svd_control(m, u_s, du, u_t, S.cosine(zs[f"top{k}"], u_t)).z
     zs["src"], zs["tgt"] = u_s, u_t
@@ -550,7 +552,7 @@ def stage_rq2b(ctx: Context) -> None:
         pairs = [(s, best) for s in C.SOURCES if (s, best) in eligible]
         for source, target in pairs:
             if not store.has(task, source, target):
-                per_latent = [pair_controls(ctx, task, source, target, i, rho) for i in range(C.N_LATENTS)]
+                per_latent = [pair_controls(ctx, task, source, target, i, rho, ctx.spec) for i in range(C.N_LATENTS)]
                 names = list(per_latent[0][0])
                 rows = []
                 for name in (n for n in names if n not in ("src", "tgt")):  # src/tgt returns are the rq1 rho rollouts
@@ -694,7 +696,7 @@ def tangent_coordinates(ctx: Context, task: str) -> List[dict]:
 
 
 def transplant_paths(ctx: Context) -> List[dict]:
-    """Top-k transplant path (k = 0, 1, 3, 6, 36) of the primary pair in every View A plane, with measured J."""
+    """Top-k transplant path (k = 0, 1, 3, 6, all rules) of the primary pair in every View A plane, with measured J."""
     rows = []
     rec, rolls = read_optional(ctx.out / "rq2b_recovery.csv"), read_optional(ctx.out / "rq2b_rollouts.csv")
     if rec.empty:
@@ -705,10 +707,10 @@ def transplant_paths(ctx: Context) -> List[dict]:
         data = np.load(ctx.out / "rq2b" / f"{task}__{slug(source)}__{slug(target)}.npz")
         sub = rolls[(rolls["task"] == task) & (rolls["source"] == source) & (rolls["target"] == target)]
         for panel, chart in view_a_charts(ctx, task).items():
-            for k in C.PATH_KS:
+            for k in (0, *C.KS, ctx.spec.n_rules):
                 if k == 0:
                     z, j = data["src"], proj_j(ctx, rollouts, task, source, "rho").mean()
-                elif k == C.N_RULES:
+                elif k == ctx.spec.n_rules:
                     z, j = data["tgt"], proj_j(ctx, rollouts, task, target, "rho").mean()
                 else:
                     z, j = data[f"top{k}"], sub[sub["condition"] == f"top{k}"]["ret"].mean()
@@ -795,7 +797,7 @@ def write_manifest(ctx: Context, args, argv: Sequence[str]) -> None:
     command = "MUJOCO_GL=egl uv run python -m zero_shot_rl.analysis.posthoc_anfis_projection.run_stage_a " + " ".join(argv)
     manifest = {
         "git_sha": _git("rev-parse", "HEAD"), "git_dirty": bool(_git("status", "--porcelain", "--untracked-files=no")),
-        "domain": spec.domain, "skip_rq2b": args.skip_rq2b, "skip_view_a": args.skip_view_a, "latents_dir": str(spec.latents_dir),
+        "domain": spec.domain, "preset": spec.preset, "skip_rq2b": args.skip_rq2b, "skip_view_a": args.skip_view_a, "latents_dir": str(spec.latents_dir),
         "commands": [*old.get("commands", []), {"command": command, "stage": args.stage, "device": str(ctx.device), "utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}],
         "checkpoints": hashes, "rnd_dataset": str(spec.rnd_dataset), "reference_check": ctx.reference_check, "tasks": list(ctx.tasks), "env_seeds": list(C.EVAL_SEEDS),
         "planned_episodes": plan(ctx.tasks, args.skip_rq2b, args.skip_view_a),
@@ -810,7 +812,7 @@ class _Parser(argparse.ArgumentParser):
 
     def parse_args(self, args=None, namespace=None):
         ns = super().parse_args(args, namespace)
-        spec = C.get_domain_spec(ns.domain)
+        spec = C.get_domain_spec(ns.domain, ns.preset)
         ns.out_dir = spec.default_out_dir if ns.out_dir is None else ns.out_dir
         ns.tasks = list(spec.tasks) if ns.tasks is None else ns.tasks
         unknown = [t for t in ns.tasks if t not in spec.tasks]
@@ -822,6 +824,7 @@ class _Parser(argparse.ArgumentParser):
 def build_parser() -> argparse.ArgumentParser:
     ap = _Parser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--domain", choices=tuple(C.DOMAIN_SPECS), default="walker")
+    ap.add_argument("--preset", choices=tuple(C.PRESETS), default="legacy", help="ANFIS basis and upstream artifacts")
     ap.add_argument("--stage", choices=(*STAGES, "all"), default="all")
     ap.add_argument("--dry-run", action="store_true", help="print the plan and episode counts; no files, no rollouts")
     ap.add_argument("--resume", action="store_true", help="continue existing tables and replace derived files")
@@ -838,7 +841,7 @@ def build_parser() -> argparse.ArgumentParser:
 
 def effective_spec(args) -> C.DomainSpec:
     """The domain's spec with the command-line path overrides applied."""
-    spec = C.get_domain_spec(args.domain)
+    spec = C.get_domain_spec(args.domain, args.preset)
     if args.latents_dir is not None:
         spec = replace(spec, latents_dir=args.latents_dir)
     if args.soft_fb_ckpt is not None:

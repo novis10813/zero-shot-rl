@@ -110,7 +110,7 @@ def plot_view_a(task: str, panel: str, grid: Dict[str, np.ndarray], points: pd.D
     if len(paths):
         p = paths[(paths["task"] == task) & (paths["panel"] == panel)].sort_values("k")
         if len(p):
-            ax.plot(p["a"], p["b"], "-o", color="tab:red", lw=1.5, ms=3, label="top-k transplant (k=0,1,3,6,36)")
+            ax.plot(p["a"], p["b"], "-o", color="tab:red", lw=1.5, ms=3, label=f"top-k transplant (k={','.join(str(int(k)) for k in p['k'])})")
             for k, a, b, j in zip(p["k"], p["a"], p["b"], p["J"]):
                 ax.annotate(f"k={k} J={j:.0f}", (a, b), fontsize=6, color="tab:red", xytext=(3, -8), textcoords="offset points")
     ax.legend(fontsize=6, loc="upper right")

@@ -1,18 +1,42 @@
 """Frozen constants of the post-hoc ANFIS projection (docs/posthoc-anfis-projection/stage-a-plan.md §2 to §5).
 
 Everything that differs between domains lives in ``DOMAIN_SPECS``; the module-level names are the Walker (Stage A) values.
+``CONSTRAINED_T3_SPECS`` swaps in the 3-terms-per-reward-sensor constrained_gaussian basis of docs/anfis-mf-constraints.
 """
 
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Dict, Mapping, Optional, Tuple
 
 from zero_shot_rl.analysis.anfis_semantic_viz.paths import ARTIFACT_ROOT, DOMAIN, FB_CKPT, FB_SHA256, SENSORS, TASKS  # noqa: F401
 
 REPO_ROOT = ARTIFACT_ROOT.parent
+CODE_ROOT = Path(__file__).resolve().parents[3]  # the checkout that holds this code and its configs
+
+
+def _quantile_gaussian() -> dict:
+    return {"type": "gaussian", "min_sigma": 0.001, "init_sigma": 1.0}
+
+
+# configs/anfis-mf-constraints/stage3: the membership the constrained_t3 checkpoints were trained with.
+CONSTRAINED_GAUSSIAN = {
+    "type": "constrained_gaussian",
+    "center_mode": "bounded",
+    "delta_min": 0.25,
+    "center_low": -3.5,
+    "center_high": 3.5,
+    "center_bounds_from_data": True,
+    "center_margin": 0.5,
+    "sigma_mode": "spacing_coupled",
+    "min_sigma": 0.15,
+    "max_sigma": 4.0,
+    "alpha_min": 0.35,
+    "alpha_max": 0.85,
+    "init_alpha": 0.6,
+}
 
 
 @dataclass(frozen=True)
@@ -33,6 +57,9 @@ class DomainSpec:
     manifests: Tuple[str, ...]
     default_out_dir: Path
     view_b_pairs: Mapping[str, Tuple[str, str]]
+    membership: Mapping[str, object] = field(default_factory=_quantile_gaussian)
+    temperature: Optional[float] = 2.0  # None: sqrt(number of sensors)
+    preset: str = "legacy"
 
     @property
     def n_rules(self) -> int:
@@ -54,7 +81,7 @@ class DomainSpec:
         """Constructor arguments of the shared fixed quantile ANFIS feature map."""
         return {
             "sensors": [
-                {"name": name, "num_terms": m, "membership": {"type": "gaussian", "min_sigma": 0.001, "init_sigma": 1.0}}
+                {"name": name, "num_terms": m, "membership": dict(self.membership)}
                 for name, m in zip(self.sensors, self.term_counts)
             ],
             "out_dim": 1,
@@ -62,7 +89,7 @@ class DomainSpec:
             "t_norm": "product",
             "normalize_firing": True,
             "output_activation": "identity",
-            "temperature": 2.0,
+            "temperature": self.temperature,
             "normalize_inputs": True,
             "max_rules": 256,
             "eps": 1e-6,
@@ -122,10 +149,43 @@ DOMAIN_SPECS: Dict[str, DomainSpec] = {
 }
 
 
-def get_domain_spec(domain: str) -> DomainSpec:
-    if domain not in DOMAIN_SPECS:
-        raise ValueError(f"Unsupported domain {domain!r}; expected one of {tuple(DOMAIN_SPECS)}")
-    return DOMAIN_SPECS[domain]
+def _constrained_t3(base: DomainSpec, sensors: Tuple[str, ...], out_name: str, **changes) -> DomainSpec:
+    return replace(
+        base,
+        sensors=sensors,
+        term_counts=(3,) * len(sensors),
+        latents_dir=ARTIFACT_ROOT / "latent-z-stability" / "stage_a_s2_optibfm_anfis_merged",
+        manifests=(str(CODE_ROOT / "configs" / "latent-z-stability" / "manifests" / "constrained_anfis_t3" / f"{base.domain}_clean_fb.json"),),
+        default_out_dir=ARTIFACT_ROOT / "posthoc-anfis-projection" / out_name,
+        membership=CONSTRAINED_GAUSSIAN,
+        temperature=None,
+        preset="constrained_t3",
+        **changes,
+    )
+
+
+CONSTRAINED_T3_SPECS: Dict[str, DomainSpec] = {
+    "walker": _constrained_t3(
+        DOMAIN_SPECS["walker"],
+        SENSORS,
+        "stage-a-constrained-t3",
+        # The Soft FB that produced the Soft FB (z_r) latents of the s2 merged directories.
+        soft_fb_ckpt=ARTIFACT_ROOT / "runs" / "soft_fb" / "walker-softfb-min-b512-s4" / "checkpoints" / "900000.pt",
+        soft_fb_sha256="dbe0712a4613cea85fef67107c9bd99a2bdc0119ae982975a9f4c3195dd1bcb4",
+    ),
+    "quadruped": _constrained_t3(
+        DOMAIN_SPECS["quadruped"], ("torso_upright", "com_height", "torso_speed"), "quadruped-constrained-t3"
+    ),
+}
+PRESETS: Dict[str, Dict[str, DomainSpec]] = {"legacy": DOMAIN_SPECS, "constrained_t3": CONSTRAINED_T3_SPECS}
+
+
+def get_domain_spec(domain: str, preset: str = "legacy") -> DomainSpec:
+    if preset not in PRESETS:
+        raise ValueError(f"Unsupported preset {preset!r}; expected one of {tuple(PRESETS)}")
+    if domain not in PRESETS[preset]:
+        raise ValueError(f"Unsupported domain {domain!r}; expected one of {tuple(PRESETS[preset])}")
+    return PRESETS[preset][domain]
 
 
 _WALKER = DOMAIN_SPECS["walker"]
@@ -163,7 +223,7 @@ DISPERSION_METHODS = ("LoLA (z)", "CMA-ES (z)")
 N_LATENTS = 10
 EVAL_SEEDS = tuple(range(25, 35))
 
-# Shared fixed quantile ANFIS feature map: 4 sensors, 36 rules, 5 terms per rule in every domain.
+# Shared fixed quantile ANFIS feature map of the legacy preset: 4 sensors, 36 rules, 5 parameters per rule.
 Z_DIM = 50
 Z_NORM = math.sqrt(Z_DIM)
 TERM_COUNTS = _WALKER.term_counts
@@ -203,7 +263,6 @@ CI = 0.95
 # RQ3 (§2.4).
 GRID = 15
 PLANE_ANGLE_SECOND_PANEL_DEG = 20.0
-PATH_KS = (0, 1, 3, 6, N_RULES)
 VIEW_A_PLANES = {"A": (FROZEN, "LoLA (z)"), "B": (ANFIS_METHOD, "CMA-ES (z)")}  # chart center is their spherical midpoint, first axis points to the second
 VIEW_A_THIRD = {"A": "CMA-ES (z)", "B": FROZEN}  # fixes the second axis of each chart
 VIEW_B_PAIRS = _WALKER.view_b_pairs

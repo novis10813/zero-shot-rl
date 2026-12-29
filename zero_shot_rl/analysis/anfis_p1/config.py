@@ -6,12 +6,19 @@ checkpoint. Nothing here depends on a seed or on a model's membership parameters
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Dict, Optional, Tuple
 
 from zero_shot_rl.analysis.anfis_safety_v2 import config as V2
-from zero_shot_rl.analysis.anfis_semantic_viz.paths import ARTIFACT_ROOT, FB_CKPT, FB_SHA256, FT_SEEDS, T65_RUNS
+from zero_shot_rl.analysis.anfis_semantic_viz.paths import (
+    ARTIFACT_ROOT,
+    FB_CKPT,
+    FB_SHA256,
+    FT_SEEDS,
+    T65_RUNS,
+    cond_ckpt,
+)
 
 P1_ROOT = ARTIFACT_ROOT / "anfis-semantic-viz" / "p1"
 ROLLOUT_DIR = P1_ROOT / "rollouts"
@@ -91,6 +98,11 @@ class Domain:
     fb_ckpt: Path
     fb_sha256: str
     default_reference: Path
+    env_name: Optional[str] = None  # environment of a domain whose name is not one; it re-reads that domain's data
+
+    @property
+    def gym_domain(self) -> str:
+        return self.env_name or self.name
 
     @property
     def sensor_names(self) -> Tuple[str, ...]:
@@ -148,7 +160,20 @@ DOMAINS: Dict[str, Domain] = {
 }
 
 
-def anfis_ckpt(domain: str, task: str, ft_seed: int, root: Path = T65_RUNS) -> Path:
+_MAZE = DOMAINS["point_mass_maze"]
+DOMAINS["point_mass_maze_2d"] = replace(
+    _MAZE,
+    name="point_mass_maze_2d",
+    sensors=_MAZE.sensors[:2],
+    default_reference=P1_ROOT / "reference" / "point_mass_maze_2d_reference_set.npz",
+    env_name="point_mass_maze",
+)
+
+
+def anfis_ckpt(domain: str, task: str, ft_seed: int, root: Path = T65_RUNS, anfis_root: Optional[Path] = None) -> Path:
+    """The T6.5 checkpoint under ``root``, or the one of the condition dir ``anfis_root`` when given."""
+    if anfis_root is not None:
+        return cond_ckpt(anfis_root, task, ft_seed)
     run = f"cmaes_anfis_{domain}_clean_ft{ft_seed}"
     return Path(root) / run / "out" / run / "models" / f"{task}_best.pt"
 
