@@ -39,7 +39,7 @@ from zero_shot_rl.utils import BASE_DIR
 
 TEN_SEED_PILOT = ("unconstrained_gaussian", "constrained_bounded")
 GRID_ORDER = ("unconstrained_gaussian", "walker_4d_t2", "constrained_bounded", "walker_4d_t3",
-              "quadruped_3d_t2", "quadruped_3d_t3", "maze_2d_t2", "maze_2d_t3")
+              "walker_4d_t3_zero", "quadruped_3d_t2", "quadruped_3d_t3", "maze_2d_t2", "maze_2d_t3")
 MAZE_TARGETS = {"reach_top_left": (-0.15, 0.15), "reach_top_right": (0.15, 0.15)}
 
 # (what differs, parameters searched, one-line verdict)
@@ -53,8 +53,8 @@ PILOT_NOTES = {
     "constrained_cumulative_noscale": ("no smaller MF step size", 200, "lowest return, more dead rules"),
 }
 GRID_PARAMS = {"unconstrained_gaussian": (36, 200), "walker_4d_t2": (16, 96), "constrained_bounded": (36, 200),
-               "walker_4d_t3": (81, 429), "quadruped_3d_t2": (8, 44), "quadruped_3d_t3": (27, 126),
-               "maze_2d_t2": (4, 20), "maze_2d_t3": (9, 39)}
+               "walker_4d_t3": (81, 429), "walker_4d_t3_zero": (81, 105), "quadruped_3d_t2": (8, 44),
+               "quadruped_3d_t3": (27, 126), "maze_2d_t2": (4, 20), "maze_2d_t3": (9, 39)}
 
 
 def table(head: List[str], rows: List[List[Any]]) -> str:
@@ -75,6 +75,14 @@ def interval(d: Dict[str, Any]) -> str:
     return f"{d['mean']:+.1f} [{d['low']:+.1f}, {d['high']:+.1f}]"
 
 
+def grid_display(key: str, grid: str) -> str:
+    if key == "unconstrained_gaussian":
+        return f"{grid} unconstrained"
+    if key == "walker_4d_t3_zero":
+        return f"{grid} zero-order"
+    return grid
+
+
 def main_tables(returns3, returns, health3, health) -> Dict[str, str]:
     pilot = []
     for arm in PILOT_ARMS:
@@ -86,7 +94,7 @@ def main_tables(returns3, returns, health3, health) -> Dict[str, str]:
     for key in GRID_ORDER:
         r, h = returns[key], health[key]
         rules, params = GRID_PARAMS[key]
-        name = r["grid"] + (" unconstrained" if key == "unconstrained_gaussian" else "")
+        name = grid_display(key, r["grid"])
         grids.append([DOMAINS[r["domain"]].title, name, rules, params, f"{r['final_iqm']:.1f}",
                       f"{r['select_iqm']:.1f}", f"{r['per_seed_final_std']:.1f}", f"{r['zr_iqm']:.1f}",
                       pct(h["dead_rule_mean_frac"]), pct(h["effective_rule_frac"])])
@@ -123,10 +131,10 @@ def return_tables(returns3, returns, paired) -> Dict[str, str]:
                                  per_task(returns3, pilot_keys, "walker", labels(pilot_keys, returns3)))
     out["app_b_ten_seed"] = per_task(returns, list(TEN_SEED_PILOT), "walker",
                                      labels(TEN_SEED_PILOT, returns))
-    for domain, keys in (("walker", ["walker_4d_t2", "walker_4d_t3"]),
+    for domain, keys in (("walker", ["walker_4d_t2", "walker_4d_t3", "walker_4d_t3_zero"]),
                          ("quadruped", ["quadruped_3d_t2", "quadruped_3d_t3"]),
                          ("point_mass_maze", ["maze_2d_t2", "maze_2d_t3"])):
-        out[f"app_b_{domain}"] = per_task(returns, keys, domain, [returns[k]["grid"] for k in keys])
+        out[f"app_b_{domain}"] = per_task(returns, keys, domain, [grid_display(k, returns[k]["grid"]) for k in keys])
         key = f"legacy_{domain}"
         out[f"app_a_legacy_{domain}"] = per_task(returns, [key], domain, ["legacy T6.5, DiCOS CPU"])
     out["app_b_paired"] = table(
@@ -169,7 +177,7 @@ def health_name(key: str) -> str:
     arm = ARMS[key]
     if key in TEN_SEED_PILOT:
         return f"{arm.label}, 3,2,3,2"
-    return f"{DOMAINS[arm.domain].title} {arm.grid}"
+    return f"{DOMAINS[arm.domain].title} {grid_display(key, arm.grid)}"
 
 
 def rule_tables(returns, artifacts: Path, references) -> Tuple[Dict[str, str], Dict[str, Any], Dict[str, Any]]:
@@ -327,6 +335,8 @@ def main() -> None:
         ("bounded centers - unconstrained, 10 seeds", "constrained_bounded", "unconstrained_gaussian"),
         ("Walker 2,2,2,2 - 3,2,3,2", "walker_4d_t2", "constrained_bounded"),
         ("Walker 3,3,3,3 - 3,2,3,2", "walker_4d_t3", "constrained_bounded"),
+        ("Walker 3,3,3,3 zero-order - first-order", "walker_4d_t3_zero", "walker_4d_t3"),
+        ("Walker 3,3,3,3 zero-order - 2,2,2,2", "walker_4d_t3_zero", "walker_4d_t2"),
         ("Quadruped 3,3,3 - 2,2,2", "quadruped_3d_t3", "quadruped_3d_t2"),
         ("Maze 3,3 - 2,2", "maze_2d_t3", "maze_2d_t2"),
     ):

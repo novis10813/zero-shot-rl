@@ -203,17 +203,22 @@ def domain_gallery(path: Path, rows) -> None:
 def grid_summary(path: Path, returns: Dict[str, Any], health: Dict[str, Any]) -> None:
     """Figure 5: 10-seed returns and rule health of every rule grid."""
     panels = (
-        ("Walker", ("unconstrained_gaussian", "walker_4d_t2", "constrained_bounded", "walker_4d_t3")),
+        ("Walker", ("unconstrained_gaussian", "walker_4d_t2", "constrained_bounded", "walker_4d_t3",
+                    "walker_4d_t3_zero")),
         ("Quadruped", ("quadruped_3d_t2", "quadruped_3d_t3")),
         ("Point Mass Maze", ("maze_2d_t2", "maze_2d_t3")),
     )
 
     def tick(key):
         grid = returns[key]["grid"]
-        return f"unconstr.\n{grid}" if key == "unconstrained_gaussian" else grid
+        if key == "unconstrained_gaussian":
+            return f"unconstr.\n{grid}"
+        if key == "walker_4d_t3_zero":
+            return f"{grid}\nzero-ord."
+        return grid
 
     fig = plt.figure(figsize=(16, 9))
-    top = fig.add_gridspec(1, 3, width_ratios=[4, 2.4, 2.4], top=0.92, bottom=0.55, wspace=0.28)
+    top = fig.add_gridspec(1, 3, width_ratios=[4.8, 2.2, 2.2], top=0.92, bottom=0.55, wspace=0.28)
     for col, (title, keys) in enumerate(panels):
         ax = fig.add_subplot(top[col])
         for x, key in enumerate(keys):
@@ -244,7 +249,9 @@ def grid_summary(path: Path, returns: Dict[str, Any], health: Dict[str, Any]) ->
     )):
         ax = fig.add_subplot(bottom[col])
         values = [100 * health[k][field] for k in keys]
-        ax.bar(range(len(keys)), values, color=[VERMILION if k == "unconstrained_gaussian" else GREEN for k in keys])
+        colors = [VERMILION if k == "unconstrained_gaussian" else (ORANGE if k == "walker_4d_t3_zero" else GREEN)
+                  for k in keys]
+        ax.bar(range(len(keys)), values, color=colors)
         for x, v in enumerate(values):
             ax.text(x, v, f"{v:.1f}" if v < 10 else f"{v:.0f}", ha="center", va="bottom", fontsize=9)
         ax.set_xticks(range(len(keys)), labels, fontsize=8.5)

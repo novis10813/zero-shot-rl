@@ -1,10 +1,10 @@
 # ANFIS membership constraints and multi-domain rule grids
 
-Author: Chih-Chung, Chang. Date: 2026-12-28.
+Author: Chih-Chung, Chang. Date: 2026-12-29.
 
-Run code: `85974cf` with config commits `d8162b3`, `8c44ef2`, `d9412c5`, `7858abc`. Analysis code: branch `feat/anfis-mf-report`.
+Run code: `85974cf` with config commits `d8162b3`, `8c44ef2`, `d9412c5`, `7858abc`, `c06561e`. Analysis code: branch `feat/anfis-mf-zero-order-report`.
 
-Scope: 95 sep-CMA-ES runs on `idlab1` (RTX 5090, CUDA), clean environments only. Provenance and the one command that rebuilds every number and figure are in Appendix D.
+Scope: 105 sep-CMA-ES runs on `idlab1` (RTX 5090, CUDA), clean environments only. Provenance and the one command that rebuilds every number and figure are in Appendix D.
 
 ## Summary
 
@@ -42,6 +42,7 @@ All rows use bounded centers unless marked. Grid "3,2,3,2" lists terms per senso
 | Walker | 2,2,2,2 | 16 | 96 | 585.0 | 586.8 | 26.2 | 325.3 | 0.0 | 89.4 |
 | Walker | 3,2,3,2 | 36 | 200 | 595.2 | 600.0 | 20.6 | 325.3 | 1.5 | 79.7 |
 | Walker | 3,3,3,3 | 81 | 429 | 588.5 | 594.9 | 43.2 | 325.3 | 9.1 | 67.8 |
+| Walker | 3,3,3,3 zero-order | 81 | 105 | 574.2 | 580.7 | 16.4 | 325.3 | 53.5 | 29.3 |
 | Quadruped | 2,2,2 | 8 | 44 | 759.0 | 780.4 | 34.8 | 745.7 | 0.0 | 97.5 |
 | Quadruped | 3,3,3 | 27 | 126 | 774.6 | 781.0 | 17.5 | 745.7 | 1.5 | 75.9 |
 | Point Mass Maze | 2,2 | 4 | 20 | 236.8 | 236.8 | 27.7 | 0.0 | 0.0 | 98.3 |
@@ -84,6 +85,8 @@ All rows use bounded centers unless marked. Grid "3,2,3,2" lists terms per senso
 **What happened.** On Walker, 16, 36 and 81 rules finish within noise of each other. On Quadruped, 27 rules beat 8 rules by 15.6 points per seed (95% interval -4.2 to +38.4), also within noise. On Point Mass Maze, 9 rules beat 4 rules by 123.4 points per seed (interval +70.9 to +174.9, 9 of 10 seeds).
 
 **Why, and the catch.** Larger grids cost rule health: 81 Walker rules leave 9.1% dead. On Quadruped the adapted model adds only 13 to 29 points over zero-shot, and jump does not improve at all with 2 terms (666.0 against 666.0). On Maze the two bottom tasks stay low at every grid. Maze IQM is the mean of the two middle tasks, which here are top-right and bottom-right.
+
+**Zero-order consequents (post-hoc / descriptive).** Dropping the linear slopes in $f_k(x)$ on Walker 3,3,3,3 (`cmaes_walker_4d_t3_zero.yaml`, 10 seeds, 81 rules, 105 parameters) lowers final IQM from 588.5 to 574.2 (seed-paired -14.2, 95% CI -43.0 to +21.5, 3 of 10 seeds, seed std 16.4). Stand drops from 813.6 to 774.3 and flip from 500.5 to 469.5, while walk is flat at 679.0 against 676.5 and run rises from 230.0 to 242.0. The severe cost is membership health: dead rules jump from 9.1% to 53.5%, effective rules fall from 67.8% to 29.3%, collapsed $\sigma$ rises from 5.8% to 17.9%, and coverage p05 drops from 0.191 to 0.010. Without consequent slopes, the search pushes MF centers into the tails and narrows widths to synthesize local gradients. First-order 2,2,2,2 uses fewer parameters (96 against 105) with higher return (585.0) and 0.0% dead rules.
 
 ![Ten-seed overlay of three-term grids](figures/fig4_multidomain_mf_t3.png)
 
@@ -154,9 +157,9 @@ This is the pick for the paper, made after seeing the results above (post-hoc / 
 - `sigma_mode` = `spacing_coupled`, `alpha_min` = 0.35, `alpha_max` = 0.85, `init_alpha` = 0.6, `min_sigma` = 0.15, `max_sigma` = 4.0.
 - `param_scope` = `all` and `mf_init_scale` = 0.2.
 
-**Why.** None of its 280 models has a swapped pair. Dead rules on Walker 3,2,3,2 fall from 23.4% to 1.5%, and return is level with the unconstrained model. A width not tied to spacing gave more overlap and lower 3-seed return (594.3 against 608.5). Removing `mf_init_scale` was tested only on cumulative centers, where it cost 47 points.
+**Why.** None of its 320 models has a swapped pair. Dead rules on Walker 3,2,3,2 fall from 23.4% to 1.5%, and return is level with the unconstrained model. A width not tied to spacing gave more overlap and lower 3-seed return (594.3 against 608.5). Removing `mf_init_scale` was tested only on cumulative centers, where it cost 47 points.
 
-**Main tables use 3 terms on every reward state input.**
+**Main tables use 3 terms on every reward state input with `first_order` consequents.**
 
 | Domain | Sensors | Grid | Rules / params | Config in `configs/anfis-mf-constraints/stage3/` | Role in paper |
 |---|---|---|---|---|---|
@@ -174,7 +177,8 @@ One rule for all domains avoids hand-tuned term counts such as 3,2,3,2, 2,3,3,2 
 
 1. **Rule resolution (run).** 2 against 3 terms on all three domains, plus Walker 3,2,3,2. It shows 16 Walker rules already match 81 with no dead rules, Quadruped varies less across seeds at 27 rules, and Maze gains from 3 terms.
 2. **MF constraints (run, 3 seeds).** The seven Stage 2 arms on Walker 3,2,3,2: unconstrained, frozen MF, bounded or cumulative centers, coupled or untied width, and cumulative centers without `mf_init_scale`.
-3. **Sensor expansion (not yet run).** Add `torso_vel_x` on Quadruped, and `vel_x` and `vel_y` on Maze, as defined in `configs/anfis/`. Run them on CUDA with `constrained_bounded`, so every row shares the zero-shot latent $z_r$ from after the 2026-12-10 random-stream change.
+3. **Consequent order (run, 10 seeds, Walker 3,3,3,3).** Zero-order against first-order at 81 rules, showing lower return on stand and flip and 53.5% dead rules, so fewer rules with first-order consequents (2,2,2,2) dominate zero-order on both return and rule health.
+4. **Sensor expansion (not yet run).** Add `torso_vel_x` on Quadruped, and `vel_x` and `vel_y` on Maze, as defined in `configs/anfis/`. Run them on CUDA with `constrained_bounded`, so every row shares the zero-shot latent $z_r$ from after the 2026-12-10 random-stream change.
 
 ## What this report does not prove
 
@@ -201,7 +205,7 @@ Inputs are z-scored, $\tilde{x}_d = (x_d - m_d) / s_d$. Term $m$ of sensor $d$ i
 
 ### Rules, firing and metrics
 
-Rule $k$ picks one term per sensor. Firing is $\bar{w}_k(x) = \text{softmax}_k (\sum_d \log \mu_{d,k_d}(x_d) / \sqrt{D})$, so the effective width inside the firing is $D^{1/4}$ times the plotted $\sigma$. The output is $y(x) = \sum_k \bar{w}_k(x) f_k(x)$ and the latent is $z = \sqrt{d_z} \cdot \text{normalize}(\sum_n y(x_n) B(x_n))$.
+Rule $k$ picks one term per sensor. Firing is $\bar{w}_k(x) = \text{softmax}_k (\sum_d \log \mu_{d,k_d}(x_d) / \sqrt{D})$, so the effective width inside the firing is $D^{1/4}$ times the plotted $\sigma$. The output is $y(x) = \sum_k \bar{w}_k(x) f_k(x)$ and the latent is $z = \sqrt{d_z} \cdot \text{normalize}(\sum_n y(x_n) B(x_n))$. The zero-order ablation sets $f_k(x) = c_k$, one constant per rule (105 parameters on Walker 3,3,3,3).
 
 - Printed rule: $f_k(x) = \bar{r}_k + \sum_d W_{kd} (x_d - \bar{x}_{kd})$ in physical units, where $\bar{x}_{kd}$ is the firing-weighted mean state of the rule.
 - Active range: firing-weighted 10th and 90th percentile of each sensor.
@@ -328,6 +332,9 @@ All analyses here are (post-hoc / descriptive). No test was pre-registered.
 | 3,3,3,3 | 10 | final, 800k | 813.6 | 676.5 | 230.0 | 500.5 | 588.5 | 588.5 ± 43.2 |
 | 3,3,3,3 | 10 | select, 760k | 816.8 | 691.1 | 230.4 | 498.8 | 594.9 |  |
 | 3,3,3,3 | 10 | zero-shot, step 0 | 483.4 | 343.9 | 167.9 | 306.6 | 325.3 |  |
+| 3,3,3,3 zero-order | 10 | final, 800k | 774.3 | 679.0 | 242.0 | 469.5 | 574.2 | 574.2 ± 16.4 |
+| 3,3,3,3 zero-order | 10 | select, 680k | 758.5 | 700.6 | 241.8 | 460.9 | 580.7 |  |
+| 3,3,3,3 zero-order | 10 | zero-shot, step 0 | 483.4 | 343.9 | 167.9 | 306.6 | 325.3 |  |
 
 <!-- END generated: app_b_walker -->
 
@@ -378,6 +385,8 @@ Each seed's final IQM over tasks, then paired by seed, with a 95% bootstrap inte
 | bounded centers - unconstrained, 10 seeds | 10 | +8.7 [-6.3, +22.8] | 7 |
 | Walker 2,2,2,2 - 3,2,3,2 | 10 | -10.2 [-34.2, +9.4] | 5 |
 | Walker 3,3,3,3 - 3,2,3,2 | 10 | -6.8 [-35.9, +19.8] | 4 |
+| Walker 3,3,3,3 zero-order - first-order | 10 | -14.2 [-43.0, +21.5] | 3 |
+| Walker 3,3,3,3 zero-order - 2,2,2,2 | 10 | -10.8 [-29.1, +8.5] | 3 |
 | Quadruped 3,3,3 - 2,2,2 | 10 | +15.6 [-4.2, +38.4] | 6 |
 | Maze 3,3 - 2,2 | 10 | +123.4 [+70.9, +174.9] | 9 |
 
@@ -403,6 +412,7 @@ Each seed's final IQM over tasks, then paired by seed, with a 95% bootstrap inte
 | Walker 2,2,2,2 | 10 | 40 | 0 / 160 | 6.6 | 5.6 | 0.0 | 0.0 | 89.4 | 0.154 | 0.0 |
 | bounded centers, 3,2,3,2 | 10 | 40 | 0 / 240 | 5.5 | 2.0 | 0.0 | 1.5 | 79.7 | 0.216 | 0.0 |
 | Walker 3,3,3,3 | 10 | 40 | 0 / 320 | 5.8 | 0.0 | 0.0 | 9.1 | 67.8 | 0.191 | 0.0 |
+| Walker 3,3,3,3 zero-order | 10 | 40 | 0 / 320 | 17.9 | 1.0 | 10.6 | 53.5 | 29.3 | 0.010 | 0.0 |
 | Quadruped 2,2,2 | 10 | 40 | 0 / 120 | 0.0 | 4.6 | 0.0 | 0.0 | 97.5 | 0.700 | 5.8 |
 | Quadruped 3,3,3 | 10 | 40 | 0 / 240 | 1.4 | 0.0 | 0.0 | 1.5 | 75.9 | 0.617 | 6.1 |
 | Point Mass Maze 2,2 | 10 | 40 | 0 / 80 | 0.0 | 0.6 | 0.0 | 0.0 | 98.3 | 0.746 | 5.2 |
@@ -432,6 +442,7 @@ Each seed's final IQM over tasks, then paired by seed, with a 95% bootstrap inte
 | Walker 2,2,2,2 | 10 | 40 | 0 / 160 | 6.2 | 5.9 | 0.0 | 0.0 | 89.9 | 0.160 | 0.0 |
 | bounded centers, 3,2,3,2 | 10 | 40 | 0 / 240 | 5.5 | 1.3 | 0.0 | 1.1 | 81.9 | 0.231 | 0.0 |
 | Walker 3,3,3,3 | 10 | 40 | 0 / 320 | 5.4 | 0.0 | 0.0 | 8.9 | 67.9 | 0.190 | 0.0 |
+| Walker 3,3,3,3 zero-order | 10 | 40 | 0 / 320 | 18.5 | 1.3 | 10.3 | 53.1 | 29.7 | 0.008 | 0.0 |
 | Quadruped 2,2,2 | 10 | 40 | 0 / 120 | 0.0 | 5.4 | 0.0 | 0.0 | 97.4 | 0.707 | 5.7 |
 | Quadruped 3,3,3 | 10 | 40 | 0 / 240 | 1.4 | 0.0 | 0.0 | 0.9 | 76.3 | 0.619 | 6.0 |
 | Point Mass Maze 2,2 | 10 | 40 | 0 / 80 | 0.0 | 0.6 | 0.0 | 0.0 | 98.2 | 0.738 | 5.2 |
@@ -897,6 +908,7 @@ Rules are ordered by $\Delta\theta_k$. The number in the first column is the sto
 |---|---|---|
 | Stage 2 seven-arm comparison | done | Summary, Finding 1, Appendix B |
 | Stage 3 multi-domain grids | done | Summary, Finding 3, Appendix B |
+| Consequent-order ablation (Walker 3,3,3,3 zero-order, 10 seeds) | done | Summary, Finding 3, Appendix B |
 | D3: 10 seeds for bounded and unconstrained | done | Finding 2, Appendix B |
 | MF figures: before and after, 10 seeds, multi-domain | done | Figures 2 to 4 and 6 |
 | Physical IF-THEN tables | done | Finding 4, Appendix C |
@@ -916,11 +928,12 @@ Rules are ordered by $\Delta\theta_k$. The number in the first column is the sto
 | `constrained_cumulative_noscale` | 3 | 0 | 0 | 3 | `8c44ef2` |
 | `walker_4d_t2` | 10 | 0 | 0 | 10 | `7858abc` |
 | `walker_4d_t3` | 10 | 0 | 0 | 10 | `7858abc` |
+| `walker_4d_t3_zero` | 10 | 0 | 0 | 10 | `c06561e` |
 | `quadruped_3d_t2` | 10 | 0 | 0 | 10 | `7858abc` |
 | `quadruped_3d_t3` | 10 | 0 | 0 | 10 | `7858abc` |
 | `maze_2d_t2` | 10 | 0 | 0 | 10 | `7858abc` |
 | `maze_2d_t3` | 10 | 0 | 0 | 10 | `7858abc` |
-| total | 95 | 0 | 0 | 95 |  |
+| total | 105 | 0 | 0 | 105 |  |
 
 <!-- END generated: app_d_runs -->
 

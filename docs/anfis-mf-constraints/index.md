@@ -13,6 +13,7 @@
 | Stage 2 | 7 MF arms on clean Walker, grid 3,2,3,2, 3 seeds | 21 | Bounded ordered centers chosen |
 | Seed extension (D3) | 7 more seeds for the bounded arm and the unconstrained baseline | 14 | Return gap shrinks to +8.7 points, 95% interval -6.3 to +22.8 |
 | Stage 3 | 2 and 3 terms per reward sensor on Walker, Quadruped and Point Mass Maze, 10 seeds | 60 | Small grids suffice on Walker and Quadruped, Maze gains with 3 terms |
+| Consequent order | Walker 3,3,3,3 with `zero_order` consequent, 10 seeds | 10 | Final IQM 574.2 vs 588.5, dead rules rise to 53.5% |
 
 ## Figures
 

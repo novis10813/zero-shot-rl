@@ -105,6 +105,7 @@ GRID_ARMS = tuple(
     for key, domain, grid in (
         ("walker_4d_t2", "walker", "2,2,2,2"),
         ("walker_4d_t3", "walker", "3,3,3,3"),
+        ("walker_4d_t3_zero", "walker", "3,3,3,3"),
         ("quadruped_3d_t2", "quadruped", "2,2,2"),
         ("quadruped_3d_t3", "quadruped", "3,3,3"),
         ("maze_2d_t2", "point_mass_maze", "2,2"),
