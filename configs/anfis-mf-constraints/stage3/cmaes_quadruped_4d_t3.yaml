@@ -1,0 +1,77 @@
+# Stage 3 Quadruped 4D, sensor-expansion ablation, 3 terms per sensor: constrained_gaussian with bounded centers.
+
+algo: cmaes
+param: anfis
+zero_shot_init: true
+
+anfis:
+  domain: quadruped
+  normalize_inputs: true
+  temperature: null
+  t_norm: product
+  normalize_firing: true
+  max_rules: 256
+  default_membership:
+    type: constrained_gaussian
+    center_mode: bounded
+    delta_min: 0.25
+    center_low: -3.5
+    center_high: 3.5
+    center_bounds_from_data: true
+    center_margin: 0.5
+    sigma_mode: spacing_coupled
+    min_sigma: 0.15
+    max_sigma: 4.0
+    alpha_min: 0.35
+    alpha_max: 0.85
+    init_alpha: 0.6
+  sensors:
+    torso_upright: { enabled: true, num_terms: 3 }
+    com_height: { enabled: true, num_terms: 3 }
+    torso_speed: { enabled: true, num_terms: 3 }
+    torso_vel_x: { enabled: true, num_terms: 3 }
+  consequent:
+    type: first_order
+  output_activation: identity
+  init_from_data: true
+
+budget:
+  max_env_steps: 800000
+  eval_every_env_steps: 40000
+
+reference:
+  dataset_transitions: 100000
+  z_inference_steps: 10000
+  seed: 42
+  discount: 0.98
+
+warmstart:
+  enabled: true
+  steps: 500
+  lr: 0.01
+  weight_decay: 0.0
+
+cmaes:
+  pop_size: 16
+  init_sigma: 0.5
+  min_sigma: 0.0001
+  max_sigma: 2.0
+  diagonal: true
+  param_scope: all
+  mf_init_scale: 0.2
+  train_episodes_per_z: 1
+  episode_steps: null
+  horizon: null
+  num_start_states: 2
+  init_state_prob: 0.2
+  bootstrap: true
+  fb_q_head: min
+  discount: 0.98
+  buffer_size: 100000
+  train_seed_offset: 100000
+  seed: 1000
+
+eval:
+  tasks: null
+  eval_episodes: 20
+  eval_seed_start: 5
