@@ -1,0 +1,1922 @@
+[
+  {
+    "method": "quadruped_3d_t2 (best)",
+    "run_id": "ft1000",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t2/ft1000/models/stand_best.pt",
+    "selected_step": 680000
+  },
+  {
+    "method": "quadruped_3d_t2 (best)",
+    "run_id": "ft1010",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t2/ft1010/models/stand_best.pt",
+    "selected_step": 520000
+  },
+  {
+    "method": "quadruped_3d_t2 (best)",
+    "run_id": "ft1020",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t2/ft1020/models/stand_best.pt",
+    "selected_step": 720000
+  },
+  {
+    "method": "quadruped_3d_t2 (best)",
+    "run_id": "ft1030",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t2/ft1030/models/stand_best.pt",
+    "selected_step": 760000
+  },
+  {
+    "method": "quadruped_3d_t2 (best)",
+    "run_id": "ft1040",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t2/ft1040/models/stand_best.pt",
+    "selected_step": 680000
+  },
+  {
+    "method": "quadruped_3d_t2 (best)",
+    "run_id": "ft1050",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t2/ft1050/models/stand_best.pt",
+    "selected_step": 280000
+  },
+  {
+    "method": "quadruped_3d_t2 (best)",
+    "run_id": "ft1060",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t2/ft1060/models/stand_best.pt",
+    "selected_step": 680000
+  },
+  {
+    "method": "quadruped_3d_t2 (best)",
+    "run_id": "ft1070",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t2/ft1070/models/stand_best.pt",
+    "selected_step": 600000
+  },
+  {
+    "method": "quadruped_3d_t2 (best)",
+    "run_id": "ft1080",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t2/ft1080/models/stand_best.pt",
+    "selected_step": 680000
+  },
+  {
+    "method": "quadruped_3d_t2 (best)",
+    "run_id": "ft1090",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t2/ft1090/models/stand_best.pt",
+    "selected_step": 680000
+  },
+  {
+    "method": "quadruped_3d_t2 (best)",
+    "run_id": "ft1000",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t2/ft1000/models/jump_best.pt",
+    "selected_step": 560000
+  },
+  {
+    "method": "quadruped_3d_t2 (best)",
+    "run_id": "ft1010",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t2/ft1010/models/jump_best.pt",
+    "selected_step": 600000
+  },
+  {
+    "method": "quadruped_3d_t2 (best)",
+    "run_id": "ft1020",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t2/ft1020/models/jump_best.pt",
+    "selected_step": 160000
+  },
+  {
+    "method": "quadruped_3d_t2 (best)",
+    "run_id": "ft1030",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t2/ft1030/models/jump_best.pt",
+    "selected_step": 360000
+  },
+  {
+    "method": "quadruped_3d_t2 (best)",
+    "run_id": "ft1040",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t2/ft1040/models/jump_best.pt",
+    "selected_step": 680000
+  },
+  {
+    "method": "quadruped_3d_t2 (best)",
+    "run_id": "ft1050",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t2/ft1050/models/jump_best.pt",
+    "selected_step": 120000
+  },
+  {
+    "method": "quadruped_3d_t2 (best)",
+    "run_id": "ft1060",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t2/ft1060/models/jump_best.pt",
+    "selected_step": 560000
+  },
+  {
+    "method": "quadruped_3d_t2 (best)",
+    "run_id": "ft1070",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t2/ft1070/models/jump_best.pt",
+    "selected_step": 240000
+  },
+  {
+    "method": "quadruped_3d_t2 (best)",
+    "run_id": "ft1080",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t2/ft1080/models/jump_best.pt",
+    "selected_step": 160000
+  },
+  {
+    "method": "quadruped_3d_t2 (best)",
+    "run_id": "ft1090",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t2/ft1090/models/jump_best.pt",
+    "selected_step": 760000
+  },
+  {
+    "method": "quadruped_3d_t2 (best)",
+    "run_id": "ft1000",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t2/ft1000/models/roll_best.pt",
+    "selected_step": 440000
+  },
+  {
+    "method": "quadruped_3d_t2 (best)",
+    "run_id": "ft1010",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t2/ft1010/models/roll_best.pt",
+    "selected_step": 760000
+  },
+  {
+    "method": "quadruped_3d_t2 (best)",
+    "run_id": "ft1020",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t2/ft1020/models/roll_best.pt",
+    "selected_step": 200000
+  },
+  {
+    "method": "quadruped_3d_t2 (best)",
+    "run_id": "ft1030",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t2/ft1030/models/roll_best.pt",
+    "selected_step": 80000
+  },
+  {
+    "method": "quadruped_3d_t2 (best)",
+    "run_id": "ft1040",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t2/ft1040/models/roll_best.pt",
+    "selected_step": 40000
+  },
+  {
+    "method": "quadruped_3d_t2 (best)",
+    "run_id": "ft1050",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t2/ft1050/models/roll_best.pt",
+    "selected_step": 400000
+  },
+  {
+    "method": "quadruped_3d_t2 (best)",
+    "run_id": "ft1060",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t2/ft1060/models/roll_best.pt",
+    "selected_step": 40000
+  },
+  {
+    "method": "quadruped_3d_t2 (best)",
+    "run_id": "ft1070",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t2/ft1070/models/roll_best.pt",
+    "selected_step": 520000
+  },
+  {
+    "method": "quadruped_3d_t2 (best)",
+    "run_id": "ft1080",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t2/ft1080/models/roll_best.pt",
+    "selected_step": 400000
+  },
+  {
+    "method": "quadruped_3d_t2 (best)",
+    "run_id": "ft1090",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t2/ft1090/models/roll_best.pt",
+    "selected_step": 720000
+  },
+  {
+    "method": "quadruped_3d_t2 (best)",
+    "run_id": "ft1000",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t2/ft1000/models/roll_fast_best.pt",
+    "selected_step": 760000
+  },
+  {
+    "method": "quadruped_3d_t2 (best)",
+    "run_id": "ft1010",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t2/ft1010/models/roll_fast_best.pt",
+    "selected_step": 640000
+  },
+  {
+    "method": "quadruped_3d_t2 (best)",
+    "run_id": "ft1020",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t2/ft1020/models/roll_fast_best.pt",
+    "selected_step": 560000
+  },
+  {
+    "method": "quadruped_3d_t2 (best)",
+    "run_id": "ft1030",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t2/ft1030/models/roll_fast_best.pt",
+    "selected_step": 520000
+  },
+  {
+    "method": "quadruped_3d_t2 (best)",
+    "run_id": "ft1040",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t2/ft1040/models/roll_fast_best.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_3d_t2 (best)",
+    "run_id": "ft1050",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t2/ft1050/models/roll_fast_best.pt",
+    "selected_step": 240000
+  },
+  {
+    "method": "quadruped_3d_t2 (best)",
+    "run_id": "ft1060",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t2/ft1060/models/roll_fast_best.pt",
+    "selected_step": 720000
+  },
+  {
+    "method": "quadruped_3d_t2 (best)",
+    "run_id": "ft1070",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t2/ft1070/models/roll_fast_best.pt",
+    "selected_step": 40000
+  },
+  {
+    "method": "quadruped_3d_t2 (best)",
+    "run_id": "ft1080",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t2/ft1080/models/roll_fast_best.pt",
+    "selected_step": 320000
+  },
+  {
+    "method": "quadruped_3d_t2 (best)",
+    "run_id": "ft1090",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t2/ft1090/models/roll_fast_best.pt",
+    "selected_step": 640000
+  },
+  {
+    "method": "quadruped_3d_t2 (final)",
+    "run_id": "ft1000",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t2/ft1000/models/stand_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_3d_t2 (final)",
+    "run_id": "ft1010",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t2/ft1010/models/stand_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_3d_t2 (final)",
+    "run_id": "ft1020",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t2/ft1020/models/stand_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_3d_t2 (final)",
+    "run_id": "ft1030",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t2/ft1030/models/stand_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_3d_t2 (final)",
+    "run_id": "ft1040",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t2/ft1040/models/stand_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_3d_t2 (final)",
+    "run_id": "ft1050",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t2/ft1050/models/stand_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_3d_t2 (final)",
+    "run_id": "ft1060",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t2/ft1060/models/stand_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_3d_t2 (final)",
+    "run_id": "ft1070",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t2/ft1070/models/stand_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_3d_t2 (final)",
+    "run_id": "ft1080",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t2/ft1080/models/stand_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_3d_t2 (final)",
+    "run_id": "ft1090",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t2/ft1090/models/stand_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_3d_t2 (final)",
+    "run_id": "ft1000",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t2/ft1000/models/jump_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_3d_t2 (final)",
+    "run_id": "ft1010",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t2/ft1010/models/jump_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_3d_t2 (final)",
+    "run_id": "ft1020",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t2/ft1020/models/jump_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_3d_t2 (final)",
+    "run_id": "ft1030",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t2/ft1030/models/jump_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_3d_t2 (final)",
+    "run_id": "ft1040",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t2/ft1040/models/jump_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_3d_t2 (final)",
+    "run_id": "ft1050",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t2/ft1050/models/jump_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_3d_t2 (final)",
+    "run_id": "ft1060",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t2/ft1060/models/jump_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_3d_t2 (final)",
+    "run_id": "ft1070",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t2/ft1070/models/jump_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_3d_t2 (final)",
+    "run_id": "ft1080",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t2/ft1080/models/jump_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_3d_t2 (final)",
+    "run_id": "ft1090",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t2/ft1090/models/jump_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_3d_t2 (final)",
+    "run_id": "ft1000",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t2/ft1000/models/roll_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_3d_t2 (final)",
+    "run_id": "ft1010",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t2/ft1010/models/roll_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_3d_t2 (final)",
+    "run_id": "ft1020",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t2/ft1020/models/roll_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_3d_t2 (final)",
+    "run_id": "ft1030",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t2/ft1030/models/roll_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_3d_t2 (final)",
+    "run_id": "ft1040",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t2/ft1040/models/roll_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_3d_t2 (final)",
+    "run_id": "ft1050",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t2/ft1050/models/roll_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_3d_t2 (final)",
+    "run_id": "ft1060",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t2/ft1060/models/roll_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_3d_t2 (final)",
+    "run_id": "ft1070",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t2/ft1070/models/roll_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_3d_t2 (final)",
+    "run_id": "ft1080",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t2/ft1080/models/roll_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_3d_t2 (final)",
+    "run_id": "ft1090",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t2/ft1090/models/roll_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_3d_t2 (final)",
+    "run_id": "ft1000",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t2/ft1000/models/roll_fast_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_3d_t2 (final)",
+    "run_id": "ft1010",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t2/ft1010/models/roll_fast_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_3d_t2 (final)",
+    "run_id": "ft1020",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t2/ft1020/models/roll_fast_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_3d_t2 (final)",
+    "run_id": "ft1030",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t2/ft1030/models/roll_fast_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_3d_t2 (final)",
+    "run_id": "ft1040",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t2/ft1040/models/roll_fast_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_3d_t2 (final)",
+    "run_id": "ft1050",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t2/ft1050/models/roll_fast_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_3d_t2 (final)",
+    "run_id": "ft1060",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t2/ft1060/models/roll_fast_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_3d_t2 (final)",
+    "run_id": "ft1070",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t2/ft1070/models/roll_fast_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_3d_t2 (final)",
+    "run_id": "ft1080",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t2/ft1080/models/roll_fast_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_3d_t2 (final)",
+    "run_id": "ft1090",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t2/ft1090/models/roll_fast_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_3d_t3 (best)",
+    "run_id": "ft1000",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t3/ft1000/models/stand_best.pt",
+    "selected_step": 680000
+  },
+  {
+    "method": "quadruped_3d_t3 (best)",
+    "run_id": "ft1010",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t3/ft1010/models/stand_best.pt",
+    "selected_step": 680000
+  },
+  {
+    "method": "quadruped_3d_t3 (best)",
+    "run_id": "ft1020",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t3/ft1020/models/stand_best.pt",
+    "selected_step": 240000
+  },
+  {
+    "method": "quadruped_3d_t3 (best)",
+    "run_id": "ft1030",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t3/ft1030/models/stand_best.pt",
+    "selected_step": 440000
+  },
+  {
+    "method": "quadruped_3d_t3 (best)",
+    "run_id": "ft1040",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t3/ft1040/models/stand_best.pt",
+    "selected_step": 760000
+  },
+  {
+    "method": "quadruped_3d_t3 (best)",
+    "run_id": "ft1050",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t3/ft1050/models/stand_best.pt",
+    "selected_step": 560000
+  },
+  {
+    "method": "quadruped_3d_t3 (best)",
+    "run_id": "ft1060",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t3/ft1060/models/stand_best.pt",
+    "selected_step": 360000
+  },
+  {
+    "method": "quadruped_3d_t3 (best)",
+    "run_id": "ft1070",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t3/ft1070/models/stand_best.pt",
+    "selected_step": 480000
+  },
+  {
+    "method": "quadruped_3d_t3 (best)",
+    "run_id": "ft1080",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t3/ft1080/models/stand_best.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_3d_t3 (best)",
+    "run_id": "ft1090",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t3/ft1090/models/stand_best.pt",
+    "selected_step": 200000
+  },
+  {
+    "method": "quadruped_3d_t3 (best)",
+    "run_id": "ft1000",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t3/ft1000/models/jump_best.pt",
+    "selected_step": 320000
+  },
+  {
+    "method": "quadruped_3d_t3 (best)",
+    "run_id": "ft1010",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t3/ft1010/models/jump_best.pt",
+    "selected_step": 680000
+  },
+  {
+    "method": "quadruped_3d_t3 (best)",
+    "run_id": "ft1020",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t3/ft1020/models/jump_best.pt",
+    "selected_step": 240000
+  },
+  {
+    "method": "quadruped_3d_t3 (best)",
+    "run_id": "ft1030",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t3/ft1030/models/jump_best.pt",
+    "selected_step": 400000
+  },
+  {
+    "method": "quadruped_3d_t3 (best)",
+    "run_id": "ft1040",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t3/ft1040/models/jump_best.pt",
+    "selected_step": 440000
+  },
+  {
+    "method": "quadruped_3d_t3 (best)",
+    "run_id": "ft1050",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t3/ft1050/models/jump_best.pt",
+    "selected_step": 360000
+  },
+  {
+    "method": "quadruped_3d_t3 (best)",
+    "run_id": "ft1060",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t3/ft1060/models/jump_best.pt",
+    "selected_step": 280000
+  },
+  {
+    "method": "quadruped_3d_t3 (best)",
+    "run_id": "ft1070",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t3/ft1070/models/jump_best.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_3d_t3 (best)",
+    "run_id": "ft1080",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t3/ft1080/models/jump_best.pt",
+    "selected_step": 680000
+  },
+  {
+    "method": "quadruped_3d_t3 (best)",
+    "run_id": "ft1090",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t3/ft1090/models/jump_best.pt",
+    "selected_step": 560000
+  },
+  {
+    "method": "quadruped_3d_t3 (best)",
+    "run_id": "ft1000",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t3/ft1000/models/roll_best.pt",
+    "selected_step": 680000
+  },
+  {
+    "method": "quadruped_3d_t3 (best)",
+    "run_id": "ft1010",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t3/ft1010/models/roll_best.pt",
+    "selected_step": 640000
+  },
+  {
+    "method": "quadruped_3d_t3 (best)",
+    "run_id": "ft1020",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t3/ft1020/models/roll_best.pt",
+    "selected_step": 680000
+  },
+  {
+    "method": "quadruped_3d_t3 (best)",
+    "run_id": "ft1030",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t3/ft1030/models/roll_best.pt",
+    "selected_step": 520000
+  },
+  {
+    "method": "quadruped_3d_t3 (best)",
+    "run_id": "ft1040",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t3/ft1040/models/roll_best.pt",
+    "selected_step": 200000
+  },
+  {
+    "method": "quadruped_3d_t3 (best)",
+    "run_id": "ft1050",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t3/ft1050/models/roll_best.pt",
+    "selected_step": 400000
+  },
+  {
+    "method": "quadruped_3d_t3 (best)",
+    "run_id": "ft1060",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t3/ft1060/models/roll_best.pt",
+    "selected_step": 280000
+  },
+  {
+    "method": "quadruped_3d_t3 (best)",
+    "run_id": "ft1070",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t3/ft1070/models/roll_best.pt",
+    "selected_step": 120000
+  },
+  {
+    "method": "quadruped_3d_t3 (best)",
+    "run_id": "ft1080",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t3/ft1080/models/roll_best.pt",
+    "selected_step": 560000
+  },
+  {
+    "method": "quadruped_3d_t3 (best)",
+    "run_id": "ft1090",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t3/ft1090/models/roll_best.pt",
+    "selected_step": 160000
+  },
+  {
+    "method": "quadruped_3d_t3 (best)",
+    "run_id": "ft1000",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t3/ft1000/models/roll_fast_best.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_3d_t3 (best)",
+    "run_id": "ft1010",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t3/ft1010/models/roll_fast_best.pt",
+    "selected_step": 360000
+  },
+  {
+    "method": "quadruped_3d_t3 (best)",
+    "run_id": "ft1020",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t3/ft1020/models/roll_fast_best.pt",
+    "selected_step": 80000
+  },
+  {
+    "method": "quadruped_3d_t3 (best)",
+    "run_id": "ft1030",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t3/ft1030/models/roll_fast_best.pt",
+    "selected_step": 720000
+  },
+  {
+    "method": "quadruped_3d_t3 (best)",
+    "run_id": "ft1040",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t3/ft1040/models/roll_fast_best.pt",
+    "selected_step": 200000
+  },
+  {
+    "method": "quadruped_3d_t3 (best)",
+    "run_id": "ft1050",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t3/ft1050/models/roll_fast_best.pt",
+    "selected_step": 760000
+  },
+  {
+    "method": "quadruped_3d_t3 (best)",
+    "run_id": "ft1060",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t3/ft1060/models/roll_fast_best.pt",
+    "selected_step": 400000
+  },
+  {
+    "method": "quadruped_3d_t3 (best)",
+    "run_id": "ft1070",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t3/ft1070/models/roll_fast_best.pt",
+    "selected_step": 280000
+  },
+  {
+    "method": "quadruped_3d_t3 (best)",
+    "run_id": "ft1080",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t3/ft1080/models/roll_fast_best.pt",
+    "selected_step": 480000
+  },
+  {
+    "method": "quadruped_3d_t3 (best)",
+    "run_id": "ft1090",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t3/ft1090/models/roll_fast_best.pt",
+    "selected_step": 240000
+  },
+  {
+    "method": "quadruped_3d_t3 (final)",
+    "run_id": "ft1000",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t3/ft1000/models/stand_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_3d_t3 (final)",
+    "run_id": "ft1010",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t3/ft1010/models/stand_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_3d_t3 (final)",
+    "run_id": "ft1020",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t3/ft1020/models/stand_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_3d_t3 (final)",
+    "run_id": "ft1030",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t3/ft1030/models/stand_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_3d_t3 (final)",
+    "run_id": "ft1040",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t3/ft1040/models/stand_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_3d_t3 (final)",
+    "run_id": "ft1050",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t3/ft1050/models/stand_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_3d_t3 (final)",
+    "run_id": "ft1060",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t3/ft1060/models/stand_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_3d_t3 (final)",
+    "run_id": "ft1070",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t3/ft1070/models/stand_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_3d_t3 (final)",
+    "run_id": "ft1080",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t3/ft1080/models/stand_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_3d_t3 (final)",
+    "run_id": "ft1090",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t3/ft1090/models/stand_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_3d_t3 (final)",
+    "run_id": "ft1000",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t3/ft1000/models/jump_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_3d_t3 (final)",
+    "run_id": "ft1010",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t3/ft1010/models/jump_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_3d_t3 (final)",
+    "run_id": "ft1020",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t3/ft1020/models/jump_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_3d_t3 (final)",
+    "run_id": "ft1030",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t3/ft1030/models/jump_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_3d_t3 (final)",
+    "run_id": "ft1040",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t3/ft1040/models/jump_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_3d_t3 (final)",
+    "run_id": "ft1050",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t3/ft1050/models/jump_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_3d_t3 (final)",
+    "run_id": "ft1060",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t3/ft1060/models/jump_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_3d_t3 (final)",
+    "run_id": "ft1070",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t3/ft1070/models/jump_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_3d_t3 (final)",
+    "run_id": "ft1080",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t3/ft1080/models/jump_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_3d_t3 (final)",
+    "run_id": "ft1090",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t3/ft1090/models/jump_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_3d_t3 (final)",
+    "run_id": "ft1000",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t3/ft1000/models/roll_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_3d_t3 (final)",
+    "run_id": "ft1010",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t3/ft1010/models/roll_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_3d_t3 (final)",
+    "run_id": "ft1020",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t3/ft1020/models/roll_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_3d_t3 (final)",
+    "run_id": "ft1030",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t3/ft1030/models/roll_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_3d_t3 (final)",
+    "run_id": "ft1040",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t3/ft1040/models/roll_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_3d_t3 (final)",
+    "run_id": "ft1050",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t3/ft1050/models/roll_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_3d_t3 (final)",
+    "run_id": "ft1060",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t3/ft1060/models/roll_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_3d_t3 (final)",
+    "run_id": "ft1070",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t3/ft1070/models/roll_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_3d_t3 (final)",
+    "run_id": "ft1080",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t3/ft1080/models/roll_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_3d_t3 (final)",
+    "run_id": "ft1090",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t3/ft1090/models/roll_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_3d_t3 (final)",
+    "run_id": "ft1000",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t3/ft1000/models/roll_fast_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_3d_t3 (final)",
+    "run_id": "ft1010",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t3/ft1010/models/roll_fast_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_3d_t3 (final)",
+    "run_id": "ft1020",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t3/ft1020/models/roll_fast_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_3d_t3 (final)",
+    "run_id": "ft1030",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t3/ft1030/models/roll_fast_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_3d_t3 (final)",
+    "run_id": "ft1040",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t3/ft1040/models/roll_fast_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_3d_t3 (final)",
+    "run_id": "ft1050",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t3/ft1050/models/roll_fast_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_3d_t3 (final)",
+    "run_id": "ft1060",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t3/ft1060/models/roll_fast_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_3d_t3 (final)",
+    "run_id": "ft1070",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t3/ft1070/models/roll_fast_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_3d_t3 (final)",
+    "run_id": "ft1080",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t3/ft1080/models/roll_fast_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_3d_t3 (final)",
+    "run_id": "ft1090",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t3/ft1090/models/roll_fast_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_4d_t3 (best)",
+    "run_id": "ft1000",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_4d_t3/ft1000/models/stand_best.pt",
+    "selected_step": 320000
+  },
+  {
+    "method": "quadruped_4d_t3 (best)",
+    "run_id": "ft1010",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_4d_t3/ft1010/models/stand_best.pt",
+    "selected_step": 600000
+  },
+  {
+    "method": "quadruped_4d_t3 (best)",
+    "run_id": "ft1020",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_4d_t3/ft1020/models/stand_best.pt",
+    "selected_step": 360000
+  },
+  {
+    "method": "quadruped_4d_t3 (best)",
+    "run_id": "ft1030",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_4d_t3/ft1030/models/stand_best.pt",
+    "selected_step": 680000
+  },
+  {
+    "method": "quadruped_4d_t3 (best)",
+    "run_id": "ft1040",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_4d_t3/ft1040/models/stand_best.pt",
+    "selected_step": 400000
+  },
+  {
+    "method": "quadruped_4d_t3 (best)",
+    "run_id": "ft1050",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_4d_t3/ft1050/models/stand_best.pt",
+    "selected_step": 280000
+  },
+  {
+    "method": "quadruped_4d_t3 (best)",
+    "run_id": "ft1060",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_4d_t3/ft1060/models/stand_best.pt",
+    "selected_step": 640000
+  },
+  {
+    "method": "quadruped_4d_t3 (best)",
+    "run_id": "ft1070",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_4d_t3/ft1070/models/stand_best.pt",
+    "selected_step": 200000
+  },
+  {
+    "method": "quadruped_4d_t3 (best)",
+    "run_id": "ft1080",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_4d_t3/ft1080/models/stand_best.pt",
+    "selected_step": 440000
+  },
+  {
+    "method": "quadruped_4d_t3 (best)",
+    "run_id": "ft1090",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_4d_t3/ft1090/models/stand_best.pt",
+    "selected_step": 560000
+  },
+  {
+    "method": "quadruped_4d_t3 (best)",
+    "run_id": "ft1000",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_4d_t3/ft1000/models/jump_best.pt",
+    "selected_step": 720000
+  },
+  {
+    "method": "quadruped_4d_t3 (best)",
+    "run_id": "ft1010",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_4d_t3/ft1010/models/jump_best.pt",
+    "selected_step": 600000
+  },
+  {
+    "method": "quadruped_4d_t3 (best)",
+    "run_id": "ft1020",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_4d_t3/ft1020/models/jump_best.pt",
+    "selected_step": 400000
+  },
+  {
+    "method": "quadruped_4d_t3 (best)",
+    "run_id": "ft1030",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_4d_t3/ft1030/models/jump_best.pt",
+    "selected_step": 480000
+  },
+  {
+    "method": "quadruped_4d_t3 (best)",
+    "run_id": "ft1040",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_4d_t3/ft1040/models/jump_best.pt",
+    "selected_step": 200000
+  },
+  {
+    "method": "quadruped_4d_t3 (best)",
+    "run_id": "ft1050",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_4d_t3/ft1050/models/jump_best.pt",
+    "selected_step": 680000
+  },
+  {
+    "method": "quadruped_4d_t3 (best)",
+    "run_id": "ft1060",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_4d_t3/ft1060/models/jump_best.pt",
+    "selected_step": 120000
+  },
+  {
+    "method": "quadruped_4d_t3 (best)",
+    "run_id": "ft1070",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_4d_t3/ft1070/models/jump_best.pt",
+    "selected_step": 160000
+  },
+  {
+    "method": "quadruped_4d_t3 (best)",
+    "run_id": "ft1080",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_4d_t3/ft1080/models/jump_best.pt",
+    "selected_step": 400000
+  },
+  {
+    "method": "quadruped_4d_t3 (best)",
+    "run_id": "ft1090",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_4d_t3/ft1090/models/jump_best.pt",
+    "selected_step": 320000
+  },
+  {
+    "method": "quadruped_4d_t3 (best)",
+    "run_id": "ft1000",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_4d_t3/ft1000/models/roll_best.pt",
+    "selected_step": 320000
+  },
+  {
+    "method": "quadruped_4d_t3 (best)",
+    "run_id": "ft1010",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_4d_t3/ft1010/models/roll_best.pt",
+    "selected_step": 760000
+  },
+  {
+    "method": "quadruped_4d_t3 (best)",
+    "run_id": "ft1020",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_4d_t3/ft1020/models/roll_best.pt",
+    "selected_step": 520000
+  },
+  {
+    "method": "quadruped_4d_t3 (best)",
+    "run_id": "ft1030",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_4d_t3/ft1030/models/roll_best.pt",
+    "selected_step": 760000
+  },
+  {
+    "method": "quadruped_4d_t3 (best)",
+    "run_id": "ft1040",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_4d_t3/ft1040/models/roll_best.pt",
+    "selected_step": 240000
+  },
+  {
+    "method": "quadruped_4d_t3 (best)",
+    "run_id": "ft1050",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_4d_t3/ft1050/models/roll_best.pt",
+    "selected_step": 240000
+  },
+  {
+    "method": "quadruped_4d_t3 (best)",
+    "run_id": "ft1060",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_4d_t3/ft1060/models/roll_best.pt",
+    "selected_step": 320000
+  },
+  {
+    "method": "quadruped_4d_t3 (best)",
+    "run_id": "ft1070",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_4d_t3/ft1070/models/roll_best.pt",
+    "selected_step": 760000
+  },
+  {
+    "method": "quadruped_4d_t3 (best)",
+    "run_id": "ft1080",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_4d_t3/ft1080/models/roll_best.pt",
+    "selected_step": 720000
+  },
+  {
+    "method": "quadruped_4d_t3 (best)",
+    "run_id": "ft1090",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_4d_t3/ft1090/models/roll_best.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_4d_t3 (best)",
+    "run_id": "ft1000",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_4d_t3/ft1000/models/roll_fast_best.pt",
+    "selected_step": 280000
+  },
+  {
+    "method": "quadruped_4d_t3 (best)",
+    "run_id": "ft1010",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_4d_t3/ft1010/models/roll_fast_best.pt",
+    "selected_step": 360000
+  },
+  {
+    "method": "quadruped_4d_t3 (best)",
+    "run_id": "ft1020",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_4d_t3/ft1020/models/roll_fast_best.pt",
+    "selected_step": 240000
+  },
+  {
+    "method": "quadruped_4d_t3 (best)",
+    "run_id": "ft1030",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_4d_t3/ft1030/models/roll_fast_best.pt",
+    "selected_step": 560000
+  },
+  {
+    "method": "quadruped_4d_t3 (best)",
+    "run_id": "ft1040",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_4d_t3/ft1040/models/roll_fast_best.pt",
+    "selected_step": 160000
+  },
+  {
+    "method": "quadruped_4d_t3 (best)",
+    "run_id": "ft1050",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_4d_t3/ft1050/models/roll_fast_best.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_4d_t3 (best)",
+    "run_id": "ft1060",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_4d_t3/ft1060/models/roll_fast_best.pt",
+    "selected_step": 400000
+  },
+  {
+    "method": "quadruped_4d_t3 (best)",
+    "run_id": "ft1070",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_4d_t3/ft1070/models/roll_fast_best.pt",
+    "selected_step": 640000
+  },
+  {
+    "method": "quadruped_4d_t3 (best)",
+    "run_id": "ft1080",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_4d_t3/ft1080/models/roll_fast_best.pt",
+    "selected_step": 280000
+  },
+  {
+    "method": "quadruped_4d_t3 (best)",
+    "run_id": "ft1090",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_4d_t3/ft1090/models/roll_fast_best.pt",
+    "selected_step": 240000
+  },
+  {
+    "method": "quadruped_4d_t3 (final)",
+    "run_id": "ft1000",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_4d_t3/ft1000/models/stand_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_4d_t3 (final)",
+    "run_id": "ft1010",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_4d_t3/ft1010/models/stand_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_4d_t3 (final)",
+    "run_id": "ft1020",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_4d_t3/ft1020/models/stand_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_4d_t3 (final)",
+    "run_id": "ft1030",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_4d_t3/ft1030/models/stand_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_4d_t3 (final)",
+    "run_id": "ft1040",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_4d_t3/ft1040/models/stand_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_4d_t3 (final)",
+    "run_id": "ft1050",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_4d_t3/ft1050/models/stand_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_4d_t3 (final)",
+    "run_id": "ft1060",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_4d_t3/ft1060/models/stand_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_4d_t3 (final)",
+    "run_id": "ft1070",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_4d_t3/ft1070/models/stand_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_4d_t3 (final)",
+    "run_id": "ft1080",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_4d_t3/ft1080/models/stand_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_4d_t3 (final)",
+    "run_id": "ft1090",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_4d_t3/ft1090/models/stand_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_4d_t3 (final)",
+    "run_id": "ft1000",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_4d_t3/ft1000/models/jump_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_4d_t3 (final)",
+    "run_id": "ft1010",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_4d_t3/ft1010/models/jump_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_4d_t3 (final)",
+    "run_id": "ft1020",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_4d_t3/ft1020/models/jump_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_4d_t3 (final)",
+    "run_id": "ft1030",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_4d_t3/ft1030/models/jump_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_4d_t3 (final)",
+    "run_id": "ft1040",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_4d_t3/ft1040/models/jump_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_4d_t3 (final)",
+    "run_id": "ft1050",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_4d_t3/ft1050/models/jump_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_4d_t3 (final)",
+    "run_id": "ft1060",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_4d_t3/ft1060/models/jump_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_4d_t3 (final)",
+    "run_id": "ft1070",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_4d_t3/ft1070/models/jump_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_4d_t3 (final)",
+    "run_id": "ft1080",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_4d_t3/ft1080/models/jump_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_4d_t3 (final)",
+    "run_id": "ft1090",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_4d_t3/ft1090/models/jump_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_4d_t3 (final)",
+    "run_id": "ft1000",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_4d_t3/ft1000/models/roll_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_4d_t3 (final)",
+    "run_id": "ft1010",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_4d_t3/ft1010/models/roll_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_4d_t3 (final)",
+    "run_id": "ft1020",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_4d_t3/ft1020/models/roll_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_4d_t3 (final)",
+    "run_id": "ft1030",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_4d_t3/ft1030/models/roll_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_4d_t3 (final)",
+    "run_id": "ft1040",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_4d_t3/ft1040/models/roll_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_4d_t3 (final)",
+    "run_id": "ft1050",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_4d_t3/ft1050/models/roll_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_4d_t3 (final)",
+    "run_id": "ft1060",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_4d_t3/ft1060/models/roll_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_4d_t3 (final)",
+    "run_id": "ft1070",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_4d_t3/ft1070/models/roll_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_4d_t3 (final)",
+    "run_id": "ft1080",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_4d_t3/ft1080/models/roll_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_4d_t3 (final)",
+    "run_id": "ft1090",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_4d_t3/ft1090/models/roll_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_4d_t3 (final)",
+    "run_id": "ft1000",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_4d_t3/ft1000/models/roll_fast_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_4d_t3 (final)",
+    "run_id": "ft1010",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_4d_t3/ft1010/models/roll_fast_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_4d_t3 (final)",
+    "run_id": "ft1020",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_4d_t3/ft1020/models/roll_fast_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_4d_t3 (final)",
+    "run_id": "ft1030",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_4d_t3/ft1030/models/roll_fast_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_4d_t3 (final)",
+    "run_id": "ft1040",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_4d_t3/ft1040/models/roll_fast_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_4d_t3 (final)",
+    "run_id": "ft1050",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_4d_t3/ft1050/models/roll_fast_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_4d_t3 (final)",
+    "run_id": "ft1060",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_4d_t3/ft1060/models/roll_fast_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_4d_t3 (final)",
+    "run_id": "ft1070",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_4d_t3/ft1070/models/roll_fast_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_4d_t3 (final)",
+    "run_id": "ft1080",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_4d_t3/ft1080/models/roll_fast_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "quadruped_4d_t3 (final)",
+    "run_id": "ft1090",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_4d_t3/ft1090/models/roll_fast_final.pt",
+    "selected_step": 800000
+  }
+]

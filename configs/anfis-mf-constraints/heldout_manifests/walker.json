@@ -1,0 +1,4802 @@
+[
+  {
+    "method": "unconstrained_3232 (best)",
+    "run_id": "ft1000",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/unconstrained_gaussian/ft1000/models/stand_best.pt",
+    "selected_step": 400000
+  },
+  {
+    "method": "unconstrained_3232 (best)",
+    "run_id": "ft1010",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/unconstrained_gaussian/ft1010/models/stand_best.pt",
+    "selected_step": 720000
+  },
+  {
+    "method": "unconstrained_3232 (best)",
+    "run_id": "ft1020",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/unconstrained_gaussian/ft1020/models/stand_best.pt",
+    "selected_step": 680000
+  },
+  {
+    "method": "unconstrained_3232 (best)",
+    "run_id": "ft1030",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/unconstrained_gaussian/ft1030/models/stand_best.pt",
+    "selected_step": 560000
+  },
+  {
+    "method": "unconstrained_3232 (best)",
+    "run_id": "ft1040",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/unconstrained_gaussian/ft1040/models/stand_best.pt",
+    "selected_step": 320000
+  },
+  {
+    "method": "unconstrained_3232 (best)",
+    "run_id": "ft1050",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/unconstrained_gaussian/ft1050/models/stand_best.pt",
+    "selected_step": 240000
+  },
+  {
+    "method": "unconstrained_3232 (best)",
+    "run_id": "ft1060",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/unconstrained_gaussian/ft1060/models/stand_best.pt",
+    "selected_step": 240000
+  },
+  {
+    "method": "unconstrained_3232 (best)",
+    "run_id": "ft1070",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/unconstrained_gaussian/ft1070/models/stand_best.pt",
+    "selected_step": 480000
+  },
+  {
+    "method": "unconstrained_3232 (best)",
+    "run_id": "ft1080",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/unconstrained_gaussian/ft1080/models/stand_best.pt",
+    "selected_step": 440000
+  },
+  {
+    "method": "unconstrained_3232 (best)",
+    "run_id": "ft1090",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/unconstrained_gaussian/ft1090/models/stand_best.pt",
+    "selected_step": 600000
+  },
+  {
+    "method": "unconstrained_3232 (best)",
+    "run_id": "ft1000",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/unconstrained_gaussian/ft1000/models/walk_best.pt",
+    "selected_step": 200000
+  },
+  {
+    "method": "unconstrained_3232 (best)",
+    "run_id": "ft1010",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/unconstrained_gaussian/ft1010/models/walk_best.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "unconstrained_3232 (best)",
+    "run_id": "ft1020",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/unconstrained_gaussian/ft1020/models/walk_best.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "unconstrained_3232 (best)",
+    "run_id": "ft1030",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/unconstrained_gaussian/ft1030/models/walk_best.pt",
+    "selected_step": 640000
+  },
+  {
+    "method": "unconstrained_3232 (best)",
+    "run_id": "ft1040",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/unconstrained_gaussian/ft1040/models/walk_best.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "unconstrained_3232 (best)",
+    "run_id": "ft1050",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/unconstrained_gaussian/ft1050/models/walk_best.pt",
+    "selected_step": 200000
+  },
+  {
+    "method": "unconstrained_3232 (best)",
+    "run_id": "ft1060",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/unconstrained_gaussian/ft1060/models/walk_best.pt",
+    "selected_step": 520000
+  },
+  {
+    "method": "unconstrained_3232 (best)",
+    "run_id": "ft1070",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/unconstrained_gaussian/ft1070/models/walk_best.pt",
+    "selected_step": 520000
+  },
+  {
+    "method": "unconstrained_3232 (best)",
+    "run_id": "ft1080",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/unconstrained_gaussian/ft1080/models/walk_best.pt",
+    "selected_step": 360000
+  },
+  {
+    "method": "unconstrained_3232 (best)",
+    "run_id": "ft1090",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/unconstrained_gaussian/ft1090/models/walk_best.pt",
+    "selected_step": 280000
+  },
+  {
+    "method": "unconstrained_3232 (best)",
+    "run_id": "ft1000",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/unconstrained_gaussian/ft1000/models/run_best.pt",
+    "selected_step": 600000
+  },
+  {
+    "method": "unconstrained_3232 (best)",
+    "run_id": "ft1010",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/unconstrained_gaussian/ft1010/models/run_best.pt",
+    "selected_step": 760000
+  },
+  {
+    "method": "unconstrained_3232 (best)",
+    "run_id": "ft1020",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/unconstrained_gaussian/ft1020/models/run_best.pt",
+    "selected_step": 280000
+  },
+  {
+    "method": "unconstrained_3232 (best)",
+    "run_id": "ft1030",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/unconstrained_gaussian/ft1030/models/run_best.pt",
+    "selected_step": 400000
+  },
+  {
+    "method": "unconstrained_3232 (best)",
+    "run_id": "ft1040",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/unconstrained_gaussian/ft1040/models/run_best.pt",
+    "selected_step": 440000
+  },
+  {
+    "method": "unconstrained_3232 (best)",
+    "run_id": "ft1050",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/unconstrained_gaussian/ft1050/models/run_best.pt",
+    "selected_step": 640000
+  },
+  {
+    "method": "unconstrained_3232 (best)",
+    "run_id": "ft1060",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/unconstrained_gaussian/ft1060/models/run_best.pt",
+    "selected_step": 560000
+  },
+  {
+    "method": "unconstrained_3232 (best)",
+    "run_id": "ft1070",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/unconstrained_gaussian/ft1070/models/run_best.pt",
+    "selected_step": 640000
+  },
+  {
+    "method": "unconstrained_3232 (best)",
+    "run_id": "ft1080",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/unconstrained_gaussian/ft1080/models/run_best.pt",
+    "selected_step": 560000
+  },
+  {
+    "method": "unconstrained_3232 (best)",
+    "run_id": "ft1090",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/unconstrained_gaussian/ft1090/models/run_best.pt",
+    "selected_step": 200000
+  },
+  {
+    "method": "unconstrained_3232 (best)",
+    "run_id": "ft1000",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/unconstrained_gaussian/ft1000/models/flip_best.pt",
+    "selected_step": 520000
+  },
+  {
+    "method": "unconstrained_3232 (best)",
+    "run_id": "ft1010",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/unconstrained_gaussian/ft1010/models/flip_best.pt",
+    "selected_step": 480000
+  },
+  {
+    "method": "unconstrained_3232 (best)",
+    "run_id": "ft1020",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/unconstrained_gaussian/ft1020/models/flip_best.pt",
+    "selected_step": 520000
+  },
+  {
+    "method": "unconstrained_3232 (best)",
+    "run_id": "ft1030",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/unconstrained_gaussian/ft1030/models/flip_best.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "unconstrained_3232 (best)",
+    "run_id": "ft1040",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/unconstrained_gaussian/ft1040/models/flip_best.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "unconstrained_3232 (best)",
+    "run_id": "ft1050",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/unconstrained_gaussian/ft1050/models/flip_best.pt",
+    "selected_step": 680000
+  },
+  {
+    "method": "unconstrained_3232 (best)",
+    "run_id": "ft1060",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/unconstrained_gaussian/ft1060/models/flip_best.pt",
+    "selected_step": 560000
+  },
+  {
+    "method": "unconstrained_3232 (best)",
+    "run_id": "ft1070",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/unconstrained_gaussian/ft1070/models/flip_best.pt",
+    "selected_step": 440000
+  },
+  {
+    "method": "unconstrained_3232 (best)",
+    "run_id": "ft1080",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/unconstrained_gaussian/ft1080/models/flip_best.pt",
+    "selected_step": 280000
+  },
+  {
+    "method": "unconstrained_3232 (best)",
+    "run_id": "ft1090",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/unconstrained_gaussian/ft1090/models/flip_best.pt",
+    "selected_step": 520000
+  },
+  {
+    "method": "unconstrained_3232 (final)",
+    "run_id": "ft1000",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/unconstrained_gaussian/ft1000/models/stand_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "unconstrained_3232 (final)",
+    "run_id": "ft1010",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/unconstrained_gaussian/ft1010/models/stand_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "unconstrained_3232 (final)",
+    "run_id": "ft1020",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/unconstrained_gaussian/ft1020/models/stand_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "unconstrained_3232 (final)",
+    "run_id": "ft1030",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/unconstrained_gaussian/ft1030/models/stand_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "unconstrained_3232 (final)",
+    "run_id": "ft1040",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/unconstrained_gaussian/ft1040/models/stand_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "unconstrained_3232 (final)",
+    "run_id": "ft1050",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/unconstrained_gaussian/ft1050/models/stand_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "unconstrained_3232 (final)",
+    "run_id": "ft1060",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/unconstrained_gaussian/ft1060/models/stand_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "unconstrained_3232 (final)",
+    "run_id": "ft1070",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/unconstrained_gaussian/ft1070/models/stand_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "unconstrained_3232 (final)",
+    "run_id": "ft1080",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/unconstrained_gaussian/ft1080/models/stand_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "unconstrained_3232 (final)",
+    "run_id": "ft1090",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/unconstrained_gaussian/ft1090/models/stand_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "unconstrained_3232 (final)",
+    "run_id": "ft1000",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/unconstrained_gaussian/ft1000/models/walk_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "unconstrained_3232 (final)",
+    "run_id": "ft1010",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/unconstrained_gaussian/ft1010/models/walk_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "unconstrained_3232 (final)",
+    "run_id": "ft1020",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/unconstrained_gaussian/ft1020/models/walk_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "unconstrained_3232 (final)",
+    "run_id": "ft1030",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/unconstrained_gaussian/ft1030/models/walk_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "unconstrained_3232 (final)",
+    "run_id": "ft1040",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/unconstrained_gaussian/ft1040/models/walk_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "unconstrained_3232 (final)",
+    "run_id": "ft1050",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/unconstrained_gaussian/ft1050/models/walk_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "unconstrained_3232 (final)",
+    "run_id": "ft1060",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/unconstrained_gaussian/ft1060/models/walk_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "unconstrained_3232 (final)",
+    "run_id": "ft1070",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/unconstrained_gaussian/ft1070/models/walk_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "unconstrained_3232 (final)",
+    "run_id": "ft1080",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/unconstrained_gaussian/ft1080/models/walk_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "unconstrained_3232 (final)",
+    "run_id": "ft1090",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/unconstrained_gaussian/ft1090/models/walk_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "unconstrained_3232 (final)",
+    "run_id": "ft1000",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/unconstrained_gaussian/ft1000/models/run_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "unconstrained_3232 (final)",
+    "run_id": "ft1010",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/unconstrained_gaussian/ft1010/models/run_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "unconstrained_3232 (final)",
+    "run_id": "ft1020",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/unconstrained_gaussian/ft1020/models/run_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "unconstrained_3232 (final)",
+    "run_id": "ft1030",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/unconstrained_gaussian/ft1030/models/run_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "unconstrained_3232 (final)",
+    "run_id": "ft1040",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/unconstrained_gaussian/ft1040/models/run_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "unconstrained_3232 (final)",
+    "run_id": "ft1050",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/unconstrained_gaussian/ft1050/models/run_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "unconstrained_3232 (final)",
+    "run_id": "ft1060",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/unconstrained_gaussian/ft1060/models/run_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "unconstrained_3232 (final)",
+    "run_id": "ft1070",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/unconstrained_gaussian/ft1070/models/run_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "unconstrained_3232 (final)",
+    "run_id": "ft1080",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/unconstrained_gaussian/ft1080/models/run_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "unconstrained_3232 (final)",
+    "run_id": "ft1090",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/unconstrained_gaussian/ft1090/models/run_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "unconstrained_3232 (final)",
+    "run_id": "ft1000",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/unconstrained_gaussian/ft1000/models/flip_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "unconstrained_3232 (final)",
+    "run_id": "ft1010",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/unconstrained_gaussian/ft1010/models/flip_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "unconstrained_3232 (final)",
+    "run_id": "ft1020",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/unconstrained_gaussian/ft1020/models/flip_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "unconstrained_3232 (final)",
+    "run_id": "ft1030",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/unconstrained_gaussian/ft1030/models/flip_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "unconstrained_3232 (final)",
+    "run_id": "ft1040",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/unconstrained_gaussian/ft1040/models/flip_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "unconstrained_3232 (final)",
+    "run_id": "ft1050",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/unconstrained_gaussian/ft1050/models/flip_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "unconstrained_3232 (final)",
+    "run_id": "ft1060",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/unconstrained_gaussian/ft1060/models/flip_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "unconstrained_3232 (final)",
+    "run_id": "ft1070",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/unconstrained_gaussian/ft1070/models/flip_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "unconstrained_3232 (final)",
+    "run_id": "ft1080",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/unconstrained_gaussian/ft1080/models/flip_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "unconstrained_3232 (final)",
+    "run_id": "ft1090",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/unconstrained_gaussian/ft1090/models/flip_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "bounded_3232 (best)",
+    "run_id": "ft1000",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_bounded/ft1000/models/stand_best.pt",
+    "selected_step": 560000
+  },
+  {
+    "method": "bounded_3232 (best)",
+    "run_id": "ft1010",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_bounded/ft1010/models/stand_best.pt",
+    "selected_step": 560000
+  },
+  {
+    "method": "bounded_3232 (best)",
+    "run_id": "ft1020",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_bounded/ft1020/models/stand_best.pt",
+    "selected_step": 600000
+  },
+  {
+    "method": "bounded_3232 (best)",
+    "run_id": "ft1030",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_bounded/ft1030/models/stand_best.pt",
+    "selected_step": 760000
+  },
+  {
+    "method": "bounded_3232 (best)",
+    "run_id": "ft1040",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_bounded/ft1040/models/stand_best.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "bounded_3232 (best)",
+    "run_id": "ft1050",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_bounded/ft1050/models/stand_best.pt",
+    "selected_step": 520000
+  },
+  {
+    "method": "bounded_3232 (best)",
+    "run_id": "ft1060",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_bounded/ft1060/models/stand_best.pt",
+    "selected_step": 600000
+  },
+  {
+    "method": "bounded_3232 (best)",
+    "run_id": "ft1070",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_bounded/ft1070/models/stand_best.pt",
+    "selected_step": 520000
+  },
+  {
+    "method": "bounded_3232 (best)",
+    "run_id": "ft1080",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_bounded/ft1080/models/stand_best.pt",
+    "selected_step": 280000
+  },
+  {
+    "method": "bounded_3232 (best)",
+    "run_id": "ft1090",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_bounded/ft1090/models/stand_best.pt",
+    "selected_step": 160000
+  },
+  {
+    "method": "bounded_3232 (best)",
+    "run_id": "ft1000",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_bounded/ft1000/models/walk_best.pt",
+    "selected_step": 760000
+  },
+  {
+    "method": "bounded_3232 (best)",
+    "run_id": "ft1010",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_bounded/ft1010/models/walk_best.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "bounded_3232 (best)",
+    "run_id": "ft1020",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_bounded/ft1020/models/walk_best.pt",
+    "selected_step": 440000
+  },
+  {
+    "method": "bounded_3232 (best)",
+    "run_id": "ft1030",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_bounded/ft1030/models/walk_best.pt",
+    "selected_step": 600000
+  },
+  {
+    "method": "bounded_3232 (best)",
+    "run_id": "ft1040",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_bounded/ft1040/models/walk_best.pt",
+    "selected_step": 720000
+  },
+  {
+    "method": "bounded_3232 (best)",
+    "run_id": "ft1050",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_bounded/ft1050/models/walk_best.pt",
+    "selected_step": 160000
+  },
+  {
+    "method": "bounded_3232 (best)",
+    "run_id": "ft1060",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_bounded/ft1060/models/walk_best.pt",
+    "selected_step": 240000
+  },
+  {
+    "method": "bounded_3232 (best)",
+    "run_id": "ft1070",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_bounded/ft1070/models/walk_best.pt",
+    "selected_step": 400000
+  },
+  {
+    "method": "bounded_3232 (best)",
+    "run_id": "ft1080",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_bounded/ft1080/models/walk_best.pt",
+    "selected_step": 680000
+  },
+  {
+    "method": "bounded_3232 (best)",
+    "run_id": "ft1090",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_bounded/ft1090/models/walk_best.pt",
+    "selected_step": 560000
+  },
+  {
+    "method": "bounded_3232 (best)",
+    "run_id": "ft1000",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_bounded/ft1000/models/run_best.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "bounded_3232 (best)",
+    "run_id": "ft1010",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_bounded/ft1010/models/run_best.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "bounded_3232 (best)",
+    "run_id": "ft1020",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_bounded/ft1020/models/run_best.pt",
+    "selected_step": 720000
+  },
+  {
+    "method": "bounded_3232 (best)",
+    "run_id": "ft1030",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_bounded/ft1030/models/run_best.pt",
+    "selected_step": 440000
+  },
+  {
+    "method": "bounded_3232 (best)",
+    "run_id": "ft1040",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_bounded/ft1040/models/run_best.pt",
+    "selected_step": 440000
+  },
+  {
+    "method": "bounded_3232 (best)",
+    "run_id": "ft1050",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_bounded/ft1050/models/run_best.pt",
+    "selected_step": 440000
+  },
+  {
+    "method": "bounded_3232 (best)",
+    "run_id": "ft1060",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_bounded/ft1060/models/run_best.pt",
+    "selected_step": 440000
+  },
+  {
+    "method": "bounded_3232 (best)",
+    "run_id": "ft1070",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_bounded/ft1070/models/run_best.pt",
+    "selected_step": 600000
+  },
+  {
+    "method": "bounded_3232 (best)",
+    "run_id": "ft1080",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_bounded/ft1080/models/run_best.pt",
+    "selected_step": 640000
+  },
+  {
+    "method": "bounded_3232 (best)",
+    "run_id": "ft1090",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_bounded/ft1090/models/run_best.pt",
+    "selected_step": 560000
+  },
+  {
+    "method": "bounded_3232 (best)",
+    "run_id": "ft1000",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_bounded/ft1000/models/flip_best.pt",
+    "selected_step": 520000
+  },
+  {
+    "method": "bounded_3232 (best)",
+    "run_id": "ft1010",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_bounded/ft1010/models/flip_best.pt",
+    "selected_step": 360000
+  },
+  {
+    "method": "bounded_3232 (best)",
+    "run_id": "ft1020",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_bounded/ft1020/models/flip_best.pt",
+    "selected_step": 120000
+  },
+  {
+    "method": "bounded_3232 (best)",
+    "run_id": "ft1030",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_bounded/ft1030/models/flip_best.pt",
+    "selected_step": 680000
+  },
+  {
+    "method": "bounded_3232 (best)",
+    "run_id": "ft1040",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_bounded/ft1040/models/flip_best.pt",
+    "selected_step": 600000
+  },
+  {
+    "method": "bounded_3232 (best)",
+    "run_id": "ft1050",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_bounded/ft1050/models/flip_best.pt",
+    "selected_step": 400000
+  },
+  {
+    "method": "bounded_3232 (best)",
+    "run_id": "ft1060",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_bounded/ft1060/models/flip_best.pt",
+    "selected_step": 720000
+  },
+  {
+    "method": "bounded_3232 (best)",
+    "run_id": "ft1070",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_bounded/ft1070/models/flip_best.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "bounded_3232 (best)",
+    "run_id": "ft1080",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_bounded/ft1080/models/flip_best.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "bounded_3232 (best)",
+    "run_id": "ft1090",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_bounded/ft1090/models/flip_best.pt",
+    "selected_step": 600000
+  },
+  {
+    "method": "bounded_3232 (final)",
+    "run_id": "ft1000",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_bounded/ft1000/models/stand_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "bounded_3232 (final)",
+    "run_id": "ft1010",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_bounded/ft1010/models/stand_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "bounded_3232 (final)",
+    "run_id": "ft1020",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_bounded/ft1020/models/stand_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "bounded_3232 (final)",
+    "run_id": "ft1030",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_bounded/ft1030/models/stand_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "bounded_3232 (final)",
+    "run_id": "ft1040",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_bounded/ft1040/models/stand_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "bounded_3232 (final)",
+    "run_id": "ft1050",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_bounded/ft1050/models/stand_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "bounded_3232 (final)",
+    "run_id": "ft1060",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_bounded/ft1060/models/stand_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "bounded_3232 (final)",
+    "run_id": "ft1070",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_bounded/ft1070/models/stand_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "bounded_3232 (final)",
+    "run_id": "ft1080",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_bounded/ft1080/models/stand_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "bounded_3232 (final)",
+    "run_id": "ft1090",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_bounded/ft1090/models/stand_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "bounded_3232 (final)",
+    "run_id": "ft1000",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_bounded/ft1000/models/walk_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "bounded_3232 (final)",
+    "run_id": "ft1010",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_bounded/ft1010/models/walk_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "bounded_3232 (final)",
+    "run_id": "ft1020",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_bounded/ft1020/models/walk_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "bounded_3232 (final)",
+    "run_id": "ft1030",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_bounded/ft1030/models/walk_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "bounded_3232 (final)",
+    "run_id": "ft1040",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_bounded/ft1040/models/walk_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "bounded_3232 (final)",
+    "run_id": "ft1050",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_bounded/ft1050/models/walk_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "bounded_3232 (final)",
+    "run_id": "ft1060",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_bounded/ft1060/models/walk_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "bounded_3232 (final)",
+    "run_id": "ft1070",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_bounded/ft1070/models/walk_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "bounded_3232 (final)",
+    "run_id": "ft1080",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_bounded/ft1080/models/walk_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "bounded_3232 (final)",
+    "run_id": "ft1090",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_bounded/ft1090/models/walk_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "bounded_3232 (final)",
+    "run_id": "ft1000",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_bounded/ft1000/models/run_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "bounded_3232 (final)",
+    "run_id": "ft1010",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_bounded/ft1010/models/run_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "bounded_3232 (final)",
+    "run_id": "ft1020",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_bounded/ft1020/models/run_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "bounded_3232 (final)",
+    "run_id": "ft1030",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_bounded/ft1030/models/run_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "bounded_3232 (final)",
+    "run_id": "ft1040",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_bounded/ft1040/models/run_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "bounded_3232 (final)",
+    "run_id": "ft1050",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_bounded/ft1050/models/run_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "bounded_3232 (final)",
+    "run_id": "ft1060",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_bounded/ft1060/models/run_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "bounded_3232 (final)",
+    "run_id": "ft1070",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_bounded/ft1070/models/run_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "bounded_3232 (final)",
+    "run_id": "ft1080",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_bounded/ft1080/models/run_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "bounded_3232 (final)",
+    "run_id": "ft1090",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_bounded/ft1090/models/run_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "bounded_3232 (final)",
+    "run_id": "ft1000",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_bounded/ft1000/models/flip_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "bounded_3232 (final)",
+    "run_id": "ft1010",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_bounded/ft1010/models/flip_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "bounded_3232 (final)",
+    "run_id": "ft1020",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_bounded/ft1020/models/flip_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "bounded_3232 (final)",
+    "run_id": "ft1030",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_bounded/ft1030/models/flip_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "bounded_3232 (final)",
+    "run_id": "ft1040",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_bounded/ft1040/models/flip_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "bounded_3232 (final)",
+    "run_id": "ft1050",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_bounded/ft1050/models/flip_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "bounded_3232 (final)",
+    "run_id": "ft1060",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_bounded/ft1060/models/flip_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "bounded_3232 (final)",
+    "run_id": "ft1070",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_bounded/ft1070/models/flip_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "bounded_3232 (final)",
+    "run_id": "ft1080",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_bounded/ft1080/models/flip_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "bounded_3232 (final)",
+    "run_id": "ft1090",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_bounded/ft1090/models/flip_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t2 (best)",
+    "run_id": "ft1000",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t2/ft1000/models/stand_best.pt",
+    "selected_step": 520000
+  },
+  {
+    "method": "walker_4d_t2 (best)",
+    "run_id": "ft1010",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t2/ft1010/models/stand_best.pt",
+    "selected_step": 200000
+  },
+  {
+    "method": "walker_4d_t2 (best)",
+    "run_id": "ft1020",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t2/ft1020/models/stand_best.pt",
+    "selected_step": 640000
+  },
+  {
+    "method": "walker_4d_t2 (best)",
+    "run_id": "ft1030",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t2/ft1030/models/stand_best.pt",
+    "selected_step": 760000
+  },
+  {
+    "method": "walker_4d_t2 (best)",
+    "run_id": "ft1040",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t2/ft1040/models/stand_best.pt",
+    "selected_step": 160000
+  },
+  {
+    "method": "walker_4d_t2 (best)",
+    "run_id": "ft1050",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t2/ft1050/models/stand_best.pt",
+    "selected_step": 600000
+  },
+  {
+    "method": "walker_4d_t2 (best)",
+    "run_id": "ft1060",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t2/ft1060/models/stand_best.pt",
+    "selected_step": 280000
+  },
+  {
+    "method": "walker_4d_t2 (best)",
+    "run_id": "ft1070",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t2/ft1070/models/stand_best.pt",
+    "selected_step": 440000
+  },
+  {
+    "method": "walker_4d_t2 (best)",
+    "run_id": "ft1080",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t2/ft1080/models/stand_best.pt",
+    "selected_step": 520000
+  },
+  {
+    "method": "walker_4d_t2 (best)",
+    "run_id": "ft1090",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t2/ft1090/models/stand_best.pt",
+    "selected_step": 680000
+  },
+  {
+    "method": "walker_4d_t2 (best)",
+    "run_id": "ft1000",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t2/ft1000/models/walk_best.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t2 (best)",
+    "run_id": "ft1010",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t2/ft1010/models/walk_best.pt",
+    "selected_step": 680000
+  },
+  {
+    "method": "walker_4d_t2 (best)",
+    "run_id": "ft1020",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t2/ft1020/models/walk_best.pt",
+    "selected_step": 640000
+  },
+  {
+    "method": "walker_4d_t2 (best)",
+    "run_id": "ft1030",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t2/ft1030/models/walk_best.pt",
+    "selected_step": 560000
+  },
+  {
+    "method": "walker_4d_t2 (best)",
+    "run_id": "ft1040",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t2/ft1040/models/walk_best.pt",
+    "selected_step": 760000
+  },
+  {
+    "method": "walker_4d_t2 (best)",
+    "run_id": "ft1050",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t2/ft1050/models/walk_best.pt",
+    "selected_step": 640000
+  },
+  {
+    "method": "walker_4d_t2 (best)",
+    "run_id": "ft1060",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t2/ft1060/models/walk_best.pt",
+    "selected_step": 400000
+  },
+  {
+    "method": "walker_4d_t2 (best)",
+    "run_id": "ft1070",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t2/ft1070/models/walk_best.pt",
+    "selected_step": 560000
+  },
+  {
+    "method": "walker_4d_t2 (best)",
+    "run_id": "ft1080",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t2/ft1080/models/walk_best.pt",
+    "selected_step": 480000
+  },
+  {
+    "method": "walker_4d_t2 (best)",
+    "run_id": "ft1090",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t2/ft1090/models/walk_best.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t2 (best)",
+    "run_id": "ft1000",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t2/ft1000/models/run_best.pt",
+    "selected_step": 640000
+  },
+  {
+    "method": "walker_4d_t2 (best)",
+    "run_id": "ft1010",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t2/ft1010/models/run_best.pt",
+    "selected_step": 440000
+  },
+  {
+    "method": "walker_4d_t2 (best)",
+    "run_id": "ft1020",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t2/ft1020/models/run_best.pt",
+    "selected_step": 640000
+  },
+  {
+    "method": "walker_4d_t2 (best)",
+    "run_id": "ft1030",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t2/ft1030/models/run_best.pt",
+    "selected_step": 640000
+  },
+  {
+    "method": "walker_4d_t2 (best)",
+    "run_id": "ft1040",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t2/ft1040/models/run_best.pt",
+    "selected_step": 440000
+  },
+  {
+    "method": "walker_4d_t2 (best)",
+    "run_id": "ft1050",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t2/ft1050/models/run_best.pt",
+    "selected_step": 680000
+  },
+  {
+    "method": "walker_4d_t2 (best)",
+    "run_id": "ft1060",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t2/ft1060/models/run_best.pt",
+    "selected_step": 720000
+  },
+  {
+    "method": "walker_4d_t2 (best)",
+    "run_id": "ft1070",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t2/ft1070/models/run_best.pt",
+    "selected_step": 320000
+  },
+  {
+    "method": "walker_4d_t2 (best)",
+    "run_id": "ft1080",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t2/ft1080/models/run_best.pt",
+    "selected_step": 600000
+  },
+  {
+    "method": "walker_4d_t2 (best)",
+    "run_id": "ft1090",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t2/ft1090/models/run_best.pt",
+    "selected_step": 280000
+  },
+  {
+    "method": "walker_4d_t2 (best)",
+    "run_id": "ft1000",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t2/ft1000/models/flip_best.pt",
+    "selected_step": 760000
+  },
+  {
+    "method": "walker_4d_t2 (best)",
+    "run_id": "ft1010",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t2/ft1010/models/flip_best.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t2 (best)",
+    "run_id": "ft1020",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t2/ft1020/models/flip_best.pt",
+    "selected_step": 640000
+  },
+  {
+    "method": "walker_4d_t2 (best)",
+    "run_id": "ft1030",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t2/ft1030/models/flip_best.pt",
+    "selected_step": 600000
+  },
+  {
+    "method": "walker_4d_t2 (best)",
+    "run_id": "ft1040",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t2/ft1040/models/flip_best.pt",
+    "selected_step": 520000
+  },
+  {
+    "method": "walker_4d_t2 (best)",
+    "run_id": "ft1050",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t2/ft1050/models/flip_best.pt",
+    "selected_step": 520000
+  },
+  {
+    "method": "walker_4d_t2 (best)",
+    "run_id": "ft1060",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t2/ft1060/models/flip_best.pt",
+    "selected_step": 600000
+  },
+  {
+    "method": "walker_4d_t2 (best)",
+    "run_id": "ft1070",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t2/ft1070/models/flip_best.pt",
+    "selected_step": 640000
+  },
+  {
+    "method": "walker_4d_t2 (best)",
+    "run_id": "ft1080",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t2/ft1080/models/flip_best.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t2 (best)",
+    "run_id": "ft1090",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t2/ft1090/models/flip_best.pt",
+    "selected_step": 680000
+  },
+  {
+    "method": "walker_4d_t2 (final)",
+    "run_id": "ft1000",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t2/ft1000/models/stand_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t2 (final)",
+    "run_id": "ft1010",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t2/ft1010/models/stand_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t2 (final)",
+    "run_id": "ft1020",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t2/ft1020/models/stand_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t2 (final)",
+    "run_id": "ft1030",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t2/ft1030/models/stand_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t2 (final)",
+    "run_id": "ft1040",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t2/ft1040/models/stand_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t2 (final)",
+    "run_id": "ft1050",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t2/ft1050/models/stand_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t2 (final)",
+    "run_id": "ft1060",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t2/ft1060/models/stand_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t2 (final)",
+    "run_id": "ft1070",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t2/ft1070/models/stand_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t2 (final)",
+    "run_id": "ft1080",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t2/ft1080/models/stand_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t2 (final)",
+    "run_id": "ft1090",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t2/ft1090/models/stand_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t2 (final)",
+    "run_id": "ft1000",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t2/ft1000/models/walk_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t2 (final)",
+    "run_id": "ft1010",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t2/ft1010/models/walk_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t2 (final)",
+    "run_id": "ft1020",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t2/ft1020/models/walk_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t2 (final)",
+    "run_id": "ft1030",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t2/ft1030/models/walk_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t2 (final)",
+    "run_id": "ft1040",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t2/ft1040/models/walk_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t2 (final)",
+    "run_id": "ft1050",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t2/ft1050/models/walk_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t2 (final)",
+    "run_id": "ft1060",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t2/ft1060/models/walk_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t2 (final)",
+    "run_id": "ft1070",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t2/ft1070/models/walk_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t2 (final)",
+    "run_id": "ft1080",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t2/ft1080/models/walk_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t2 (final)",
+    "run_id": "ft1090",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t2/ft1090/models/walk_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t2 (final)",
+    "run_id": "ft1000",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t2/ft1000/models/run_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t2 (final)",
+    "run_id": "ft1010",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t2/ft1010/models/run_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t2 (final)",
+    "run_id": "ft1020",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t2/ft1020/models/run_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t2 (final)",
+    "run_id": "ft1030",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t2/ft1030/models/run_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t2 (final)",
+    "run_id": "ft1040",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t2/ft1040/models/run_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t2 (final)",
+    "run_id": "ft1050",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t2/ft1050/models/run_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t2 (final)",
+    "run_id": "ft1060",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t2/ft1060/models/run_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t2 (final)",
+    "run_id": "ft1070",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t2/ft1070/models/run_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t2 (final)",
+    "run_id": "ft1080",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t2/ft1080/models/run_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t2 (final)",
+    "run_id": "ft1090",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t2/ft1090/models/run_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t2 (final)",
+    "run_id": "ft1000",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t2/ft1000/models/flip_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t2 (final)",
+    "run_id": "ft1010",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t2/ft1010/models/flip_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t2 (final)",
+    "run_id": "ft1020",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t2/ft1020/models/flip_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t2 (final)",
+    "run_id": "ft1030",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t2/ft1030/models/flip_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t2 (final)",
+    "run_id": "ft1040",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t2/ft1040/models/flip_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t2 (final)",
+    "run_id": "ft1050",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t2/ft1050/models/flip_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t2 (final)",
+    "run_id": "ft1060",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t2/ft1060/models/flip_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t2 (final)",
+    "run_id": "ft1070",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t2/ft1070/models/flip_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t2 (final)",
+    "run_id": "ft1080",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t2/ft1080/models/flip_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t2 (final)",
+    "run_id": "ft1090",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t2/ft1090/models/flip_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t3 (best)",
+    "run_id": "ft1000",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3/ft1000/models/stand_best.pt",
+    "selected_step": 720000
+  },
+  {
+    "method": "walker_4d_t3 (best)",
+    "run_id": "ft1010",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3/ft1010/models/stand_best.pt",
+    "selected_step": 480000
+  },
+  {
+    "method": "walker_4d_t3 (best)",
+    "run_id": "ft1020",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3/ft1020/models/stand_best.pt",
+    "selected_step": 640000
+  },
+  {
+    "method": "walker_4d_t3 (best)",
+    "run_id": "ft1030",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3/ft1030/models/stand_best.pt",
+    "selected_step": 760000
+  },
+  {
+    "method": "walker_4d_t3 (best)",
+    "run_id": "ft1040",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3/ft1040/models/stand_best.pt",
+    "selected_step": 360000
+  },
+  {
+    "method": "walker_4d_t3 (best)",
+    "run_id": "ft1050",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3/ft1050/models/stand_best.pt",
+    "selected_step": 320000
+  },
+  {
+    "method": "walker_4d_t3 (best)",
+    "run_id": "ft1060",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3/ft1060/models/stand_best.pt",
+    "selected_step": 360000
+  },
+  {
+    "method": "walker_4d_t3 (best)",
+    "run_id": "ft1070",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3/ft1070/models/stand_best.pt",
+    "selected_step": 480000
+  },
+  {
+    "method": "walker_4d_t3 (best)",
+    "run_id": "ft1080",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3/ft1080/models/stand_best.pt",
+    "selected_step": 320000
+  },
+  {
+    "method": "walker_4d_t3 (best)",
+    "run_id": "ft1090",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3/ft1090/models/stand_best.pt",
+    "selected_step": 680000
+  },
+  {
+    "method": "walker_4d_t3 (best)",
+    "run_id": "ft1000",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3/ft1000/models/walk_best.pt",
+    "selected_step": 440000
+  },
+  {
+    "method": "walker_4d_t3 (best)",
+    "run_id": "ft1010",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3/ft1010/models/walk_best.pt",
+    "selected_step": 680000
+  },
+  {
+    "method": "walker_4d_t3 (best)",
+    "run_id": "ft1020",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3/ft1020/models/walk_best.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t3 (best)",
+    "run_id": "ft1030",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3/ft1030/models/walk_best.pt",
+    "selected_step": 760000
+  },
+  {
+    "method": "walker_4d_t3 (best)",
+    "run_id": "ft1040",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3/ft1040/models/walk_best.pt",
+    "selected_step": 440000
+  },
+  {
+    "method": "walker_4d_t3 (best)",
+    "run_id": "ft1050",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3/ft1050/models/walk_best.pt",
+    "selected_step": 560000
+  },
+  {
+    "method": "walker_4d_t3 (best)",
+    "run_id": "ft1060",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3/ft1060/models/walk_best.pt",
+    "selected_step": 520000
+  },
+  {
+    "method": "walker_4d_t3 (best)",
+    "run_id": "ft1070",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3/ft1070/models/walk_best.pt",
+    "selected_step": 440000
+  },
+  {
+    "method": "walker_4d_t3 (best)",
+    "run_id": "ft1080",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3/ft1080/models/walk_best.pt",
+    "selected_step": 400000
+  },
+  {
+    "method": "walker_4d_t3 (best)",
+    "run_id": "ft1090",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3/ft1090/models/walk_best.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t3 (best)",
+    "run_id": "ft1000",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3/ft1000/models/run_best.pt",
+    "selected_step": 520000
+  },
+  {
+    "method": "walker_4d_t3 (best)",
+    "run_id": "ft1010",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3/ft1010/models/run_best.pt",
+    "selected_step": 720000
+  },
+  {
+    "method": "walker_4d_t3 (best)",
+    "run_id": "ft1020",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3/ft1020/models/run_best.pt",
+    "selected_step": 760000
+  },
+  {
+    "method": "walker_4d_t3 (best)",
+    "run_id": "ft1030",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3/ft1030/models/run_best.pt",
+    "selected_step": 760000
+  },
+  {
+    "method": "walker_4d_t3 (best)",
+    "run_id": "ft1040",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3/ft1040/models/run_best.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t3 (best)",
+    "run_id": "ft1050",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3/ft1050/models/run_best.pt",
+    "selected_step": 120000
+  },
+  {
+    "method": "walker_4d_t3 (best)",
+    "run_id": "ft1060",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3/ft1060/models/run_best.pt",
+    "selected_step": 640000
+  },
+  {
+    "method": "walker_4d_t3 (best)",
+    "run_id": "ft1070",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3/ft1070/models/run_best.pt",
+    "selected_step": 280000
+  },
+  {
+    "method": "walker_4d_t3 (best)",
+    "run_id": "ft1080",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3/ft1080/models/run_best.pt",
+    "selected_step": 760000
+  },
+  {
+    "method": "walker_4d_t3 (best)",
+    "run_id": "ft1090",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3/ft1090/models/run_best.pt",
+    "selected_step": 440000
+  },
+  {
+    "method": "walker_4d_t3 (best)",
+    "run_id": "ft1000",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3/ft1000/models/flip_best.pt",
+    "selected_step": 240000
+  },
+  {
+    "method": "walker_4d_t3 (best)",
+    "run_id": "ft1010",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3/ft1010/models/flip_best.pt",
+    "selected_step": 400000
+  },
+  {
+    "method": "walker_4d_t3 (best)",
+    "run_id": "ft1020",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3/ft1020/models/flip_best.pt",
+    "selected_step": 680000
+  },
+  {
+    "method": "walker_4d_t3 (best)",
+    "run_id": "ft1030",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3/ft1030/models/flip_best.pt",
+    "selected_step": 160000
+  },
+  {
+    "method": "walker_4d_t3 (best)",
+    "run_id": "ft1040",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3/ft1040/models/flip_best.pt",
+    "selected_step": 720000
+  },
+  {
+    "method": "walker_4d_t3 (best)",
+    "run_id": "ft1050",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3/ft1050/models/flip_best.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t3 (best)",
+    "run_id": "ft1060",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3/ft1060/models/flip_best.pt",
+    "selected_step": 600000
+  },
+  {
+    "method": "walker_4d_t3 (best)",
+    "run_id": "ft1070",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3/ft1070/models/flip_best.pt",
+    "selected_step": 120000
+  },
+  {
+    "method": "walker_4d_t3 (best)",
+    "run_id": "ft1080",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3/ft1080/models/flip_best.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t3 (best)",
+    "run_id": "ft1090",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3/ft1090/models/flip_best.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t3 (final)",
+    "run_id": "ft1000",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3/ft1000/models/stand_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t3 (final)",
+    "run_id": "ft1010",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3/ft1010/models/stand_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t3 (final)",
+    "run_id": "ft1020",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3/ft1020/models/stand_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t3 (final)",
+    "run_id": "ft1030",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3/ft1030/models/stand_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t3 (final)",
+    "run_id": "ft1040",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3/ft1040/models/stand_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t3 (final)",
+    "run_id": "ft1050",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3/ft1050/models/stand_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t3 (final)",
+    "run_id": "ft1060",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3/ft1060/models/stand_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t3 (final)",
+    "run_id": "ft1070",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3/ft1070/models/stand_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t3 (final)",
+    "run_id": "ft1080",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3/ft1080/models/stand_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t3 (final)",
+    "run_id": "ft1090",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3/ft1090/models/stand_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t3 (final)",
+    "run_id": "ft1000",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3/ft1000/models/walk_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t3 (final)",
+    "run_id": "ft1010",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3/ft1010/models/walk_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t3 (final)",
+    "run_id": "ft1020",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3/ft1020/models/walk_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t3 (final)",
+    "run_id": "ft1030",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3/ft1030/models/walk_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t3 (final)",
+    "run_id": "ft1040",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3/ft1040/models/walk_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t3 (final)",
+    "run_id": "ft1050",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3/ft1050/models/walk_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t3 (final)",
+    "run_id": "ft1060",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3/ft1060/models/walk_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t3 (final)",
+    "run_id": "ft1070",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3/ft1070/models/walk_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t3 (final)",
+    "run_id": "ft1080",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3/ft1080/models/walk_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t3 (final)",
+    "run_id": "ft1090",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3/ft1090/models/walk_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t3 (final)",
+    "run_id": "ft1000",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3/ft1000/models/run_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t3 (final)",
+    "run_id": "ft1010",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3/ft1010/models/run_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t3 (final)",
+    "run_id": "ft1020",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3/ft1020/models/run_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t3 (final)",
+    "run_id": "ft1030",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3/ft1030/models/run_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t3 (final)",
+    "run_id": "ft1040",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3/ft1040/models/run_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t3 (final)",
+    "run_id": "ft1050",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3/ft1050/models/run_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t3 (final)",
+    "run_id": "ft1060",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3/ft1060/models/run_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t3 (final)",
+    "run_id": "ft1070",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3/ft1070/models/run_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t3 (final)",
+    "run_id": "ft1080",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3/ft1080/models/run_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t3 (final)",
+    "run_id": "ft1090",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3/ft1090/models/run_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t3 (final)",
+    "run_id": "ft1000",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3/ft1000/models/flip_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t3 (final)",
+    "run_id": "ft1010",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3/ft1010/models/flip_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t3 (final)",
+    "run_id": "ft1020",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3/ft1020/models/flip_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t3 (final)",
+    "run_id": "ft1030",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3/ft1030/models/flip_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t3 (final)",
+    "run_id": "ft1040",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3/ft1040/models/flip_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t3 (final)",
+    "run_id": "ft1050",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3/ft1050/models/flip_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t3 (final)",
+    "run_id": "ft1060",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3/ft1060/models/flip_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t3 (final)",
+    "run_id": "ft1070",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3/ft1070/models/flip_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t3 (final)",
+    "run_id": "ft1080",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3/ft1080/models/flip_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t3 (final)",
+    "run_id": "ft1090",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3/ft1090/models/flip_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t3_zero (best)",
+    "run_id": "ft1000",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3_zero/ft1000/models/stand_best.pt",
+    "selected_step": 360000
+  },
+  {
+    "method": "walker_4d_t3_zero (best)",
+    "run_id": "ft1010",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3_zero/ft1010/models/stand_best.pt",
+    "selected_step": 600000
+  },
+  {
+    "method": "walker_4d_t3_zero (best)",
+    "run_id": "ft1020",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3_zero/ft1020/models/stand_best.pt",
+    "selected_step": 720000
+  },
+  {
+    "method": "walker_4d_t3_zero (best)",
+    "run_id": "ft1030",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3_zero/ft1030/models/stand_best.pt",
+    "selected_step": 760000
+  },
+  {
+    "method": "walker_4d_t3_zero (best)",
+    "run_id": "ft1040",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3_zero/ft1040/models/stand_best.pt",
+    "selected_step": 720000
+  },
+  {
+    "method": "walker_4d_t3_zero (best)",
+    "run_id": "ft1050",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3_zero/ft1050/models/stand_best.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t3_zero (best)",
+    "run_id": "ft1060",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3_zero/ft1060/models/stand_best.pt",
+    "selected_step": 280000
+  },
+  {
+    "method": "walker_4d_t3_zero (best)",
+    "run_id": "ft1070",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3_zero/ft1070/models/stand_best.pt",
+    "selected_step": 760000
+  },
+  {
+    "method": "walker_4d_t3_zero (best)",
+    "run_id": "ft1080",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3_zero/ft1080/models/stand_best.pt",
+    "selected_step": 200000
+  },
+  {
+    "method": "walker_4d_t3_zero (best)",
+    "run_id": "ft1090",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3_zero/ft1090/models/stand_best.pt",
+    "selected_step": 280000
+  },
+  {
+    "method": "walker_4d_t3_zero (best)",
+    "run_id": "ft1000",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3_zero/ft1000/models/walk_best.pt",
+    "selected_step": 400000
+  },
+  {
+    "method": "walker_4d_t3_zero (best)",
+    "run_id": "ft1010",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3_zero/ft1010/models/walk_best.pt",
+    "selected_step": 560000
+  },
+  {
+    "method": "walker_4d_t3_zero (best)",
+    "run_id": "ft1020",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3_zero/ft1020/models/walk_best.pt",
+    "selected_step": 280000
+  },
+  {
+    "method": "walker_4d_t3_zero (best)",
+    "run_id": "ft1030",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3_zero/ft1030/models/walk_best.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t3_zero (best)",
+    "run_id": "ft1040",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3_zero/ft1040/models/walk_best.pt",
+    "selected_step": 520000
+  },
+  {
+    "method": "walker_4d_t3_zero (best)",
+    "run_id": "ft1050",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3_zero/ft1050/models/walk_best.pt",
+    "selected_step": 200000
+  },
+  {
+    "method": "walker_4d_t3_zero (best)",
+    "run_id": "ft1060",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3_zero/ft1060/models/walk_best.pt",
+    "selected_step": 520000
+  },
+  {
+    "method": "walker_4d_t3_zero (best)",
+    "run_id": "ft1070",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3_zero/ft1070/models/walk_best.pt",
+    "selected_step": 320000
+  },
+  {
+    "method": "walker_4d_t3_zero (best)",
+    "run_id": "ft1080",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3_zero/ft1080/models/walk_best.pt",
+    "selected_step": 320000
+  },
+  {
+    "method": "walker_4d_t3_zero (best)",
+    "run_id": "ft1090",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3_zero/ft1090/models/walk_best.pt",
+    "selected_step": 560000
+  },
+  {
+    "method": "walker_4d_t3_zero (best)",
+    "run_id": "ft1000",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3_zero/ft1000/models/run_best.pt",
+    "selected_step": 320000
+  },
+  {
+    "method": "walker_4d_t3_zero (best)",
+    "run_id": "ft1010",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3_zero/ft1010/models/run_best.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t3_zero (best)",
+    "run_id": "ft1020",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3_zero/ft1020/models/run_best.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t3_zero (best)",
+    "run_id": "ft1030",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3_zero/ft1030/models/run_best.pt",
+    "selected_step": 400000
+  },
+  {
+    "method": "walker_4d_t3_zero (best)",
+    "run_id": "ft1040",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3_zero/ft1040/models/run_best.pt",
+    "selected_step": 640000
+  },
+  {
+    "method": "walker_4d_t3_zero (best)",
+    "run_id": "ft1050",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3_zero/ft1050/models/run_best.pt",
+    "selected_step": 640000
+  },
+  {
+    "method": "walker_4d_t3_zero (best)",
+    "run_id": "ft1060",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3_zero/ft1060/models/run_best.pt",
+    "selected_step": 560000
+  },
+  {
+    "method": "walker_4d_t3_zero (best)",
+    "run_id": "ft1070",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3_zero/ft1070/models/run_best.pt",
+    "selected_step": 720000
+  },
+  {
+    "method": "walker_4d_t3_zero (best)",
+    "run_id": "ft1080",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3_zero/ft1080/models/run_best.pt",
+    "selected_step": 400000
+  },
+  {
+    "method": "walker_4d_t3_zero (best)",
+    "run_id": "ft1090",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3_zero/ft1090/models/run_best.pt",
+    "selected_step": 640000
+  },
+  {
+    "method": "walker_4d_t3_zero (best)",
+    "run_id": "ft1000",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3_zero/ft1000/models/flip_best.pt",
+    "selected_step": 720000
+  },
+  {
+    "method": "walker_4d_t3_zero (best)",
+    "run_id": "ft1010",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3_zero/ft1010/models/flip_best.pt",
+    "selected_step": 760000
+  },
+  {
+    "method": "walker_4d_t3_zero (best)",
+    "run_id": "ft1020",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3_zero/ft1020/models/flip_best.pt",
+    "selected_step": 720000
+  },
+  {
+    "method": "walker_4d_t3_zero (best)",
+    "run_id": "ft1030",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3_zero/ft1030/models/flip_best.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t3_zero (best)",
+    "run_id": "ft1040",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3_zero/ft1040/models/flip_best.pt",
+    "selected_step": 640000
+  },
+  {
+    "method": "walker_4d_t3_zero (best)",
+    "run_id": "ft1050",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3_zero/ft1050/models/flip_best.pt",
+    "selected_step": 560000
+  },
+  {
+    "method": "walker_4d_t3_zero (best)",
+    "run_id": "ft1060",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3_zero/ft1060/models/flip_best.pt",
+    "selected_step": 760000
+  },
+  {
+    "method": "walker_4d_t3_zero (best)",
+    "run_id": "ft1070",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3_zero/ft1070/models/flip_best.pt",
+    "selected_step": 760000
+  },
+  {
+    "method": "walker_4d_t3_zero (best)",
+    "run_id": "ft1080",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3_zero/ft1080/models/flip_best.pt",
+    "selected_step": 760000
+  },
+  {
+    "method": "walker_4d_t3_zero (best)",
+    "run_id": "ft1090",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3_zero/ft1090/models/flip_best.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t3_zero (final)",
+    "run_id": "ft1000",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3_zero/ft1000/models/stand_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t3_zero (final)",
+    "run_id": "ft1010",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3_zero/ft1010/models/stand_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t3_zero (final)",
+    "run_id": "ft1020",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3_zero/ft1020/models/stand_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t3_zero (final)",
+    "run_id": "ft1030",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3_zero/ft1030/models/stand_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t3_zero (final)",
+    "run_id": "ft1040",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3_zero/ft1040/models/stand_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t3_zero (final)",
+    "run_id": "ft1050",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3_zero/ft1050/models/stand_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t3_zero (final)",
+    "run_id": "ft1060",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3_zero/ft1060/models/stand_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t3_zero (final)",
+    "run_id": "ft1070",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3_zero/ft1070/models/stand_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t3_zero (final)",
+    "run_id": "ft1080",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3_zero/ft1080/models/stand_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t3_zero (final)",
+    "run_id": "ft1090",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3_zero/ft1090/models/stand_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t3_zero (final)",
+    "run_id": "ft1000",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3_zero/ft1000/models/walk_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t3_zero (final)",
+    "run_id": "ft1010",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3_zero/ft1010/models/walk_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t3_zero (final)",
+    "run_id": "ft1020",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3_zero/ft1020/models/walk_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t3_zero (final)",
+    "run_id": "ft1030",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3_zero/ft1030/models/walk_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t3_zero (final)",
+    "run_id": "ft1040",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3_zero/ft1040/models/walk_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t3_zero (final)",
+    "run_id": "ft1050",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3_zero/ft1050/models/walk_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t3_zero (final)",
+    "run_id": "ft1060",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3_zero/ft1060/models/walk_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t3_zero (final)",
+    "run_id": "ft1070",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3_zero/ft1070/models/walk_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t3_zero (final)",
+    "run_id": "ft1080",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3_zero/ft1080/models/walk_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t3_zero (final)",
+    "run_id": "ft1090",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3_zero/ft1090/models/walk_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t3_zero (final)",
+    "run_id": "ft1000",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3_zero/ft1000/models/run_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t3_zero (final)",
+    "run_id": "ft1010",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3_zero/ft1010/models/run_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t3_zero (final)",
+    "run_id": "ft1020",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3_zero/ft1020/models/run_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t3_zero (final)",
+    "run_id": "ft1030",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3_zero/ft1030/models/run_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t3_zero (final)",
+    "run_id": "ft1040",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3_zero/ft1040/models/run_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t3_zero (final)",
+    "run_id": "ft1050",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3_zero/ft1050/models/run_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t3_zero (final)",
+    "run_id": "ft1060",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3_zero/ft1060/models/run_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t3_zero (final)",
+    "run_id": "ft1070",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3_zero/ft1070/models/run_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t3_zero (final)",
+    "run_id": "ft1080",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3_zero/ft1080/models/run_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t3_zero (final)",
+    "run_id": "ft1090",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3_zero/ft1090/models/run_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t3_zero (final)",
+    "run_id": "ft1000",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3_zero/ft1000/models/flip_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t3_zero (final)",
+    "run_id": "ft1010",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3_zero/ft1010/models/flip_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t3_zero (final)",
+    "run_id": "ft1020",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3_zero/ft1020/models/flip_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t3_zero (final)",
+    "run_id": "ft1030",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3_zero/ft1030/models/flip_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t3_zero (final)",
+    "run_id": "ft1040",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3_zero/ft1040/models/flip_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t3_zero (final)",
+    "run_id": "ft1050",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3_zero/ft1050/models/flip_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t3_zero (final)",
+    "run_id": "ft1060",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3_zero/ft1060/models/flip_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t3_zero (final)",
+    "run_id": "ft1070",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3_zero/ft1070/models/flip_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t3_zero (final)",
+    "run_id": "ft1080",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3_zero/ft1080/models/flip_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_4d_t3_zero (final)",
+    "run_id": "ft1090",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_4d_t3_zero/ft1090/models/flip_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_5d_t3 (best)",
+    "run_id": "ft1000",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_5d_t3/ft1000/models/stand_best.pt",
+    "selected_step": 520000
+  },
+  {
+    "method": "walker_5d_t3 (best)",
+    "run_id": "ft1010",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_5d_t3/ft1010/models/stand_best.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_5d_t3 (best)",
+    "run_id": "ft1020",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_5d_t3/ft1020/models/stand_best.pt",
+    "selected_step": 520000
+  },
+  {
+    "method": "walker_5d_t3 (best)",
+    "run_id": "ft1030",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_5d_t3/ft1030/models/stand_best.pt",
+    "selected_step": 760000
+  },
+  {
+    "method": "walker_5d_t3 (best)",
+    "run_id": "ft1040",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_5d_t3/ft1040/models/stand_best.pt",
+    "selected_step": 600000
+  },
+  {
+    "method": "walker_5d_t3 (best)",
+    "run_id": "ft1050",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_5d_t3/ft1050/models/stand_best.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_5d_t3 (best)",
+    "run_id": "ft1060",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_5d_t3/ft1060/models/stand_best.pt",
+    "selected_step": 760000
+  },
+  {
+    "method": "walker_5d_t3 (best)",
+    "run_id": "ft1070",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_5d_t3/ft1070/models/stand_best.pt",
+    "selected_step": 720000
+  },
+  {
+    "method": "walker_5d_t3 (best)",
+    "run_id": "ft1080",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_5d_t3/ft1080/models/stand_best.pt",
+    "selected_step": 440000
+  },
+  {
+    "method": "walker_5d_t3 (best)",
+    "run_id": "ft1090",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_5d_t3/ft1090/models/stand_best.pt",
+    "selected_step": 760000
+  },
+  {
+    "method": "walker_5d_t3 (best)",
+    "run_id": "ft1000",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_5d_t3/ft1000/models/walk_best.pt",
+    "selected_step": 680000
+  },
+  {
+    "method": "walker_5d_t3 (best)",
+    "run_id": "ft1010",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_5d_t3/ft1010/models/walk_best.pt",
+    "selected_step": 680000
+  },
+  {
+    "method": "walker_5d_t3 (best)",
+    "run_id": "ft1020",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_5d_t3/ft1020/models/walk_best.pt",
+    "selected_step": 720000
+  },
+  {
+    "method": "walker_5d_t3 (best)",
+    "run_id": "ft1030",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_5d_t3/ft1030/models/walk_best.pt",
+    "selected_step": 640000
+  },
+  {
+    "method": "walker_5d_t3 (best)",
+    "run_id": "ft1040",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_5d_t3/ft1040/models/walk_best.pt",
+    "selected_step": 720000
+  },
+  {
+    "method": "walker_5d_t3 (best)",
+    "run_id": "ft1050",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_5d_t3/ft1050/models/walk_best.pt",
+    "selected_step": 400000
+  },
+  {
+    "method": "walker_5d_t3 (best)",
+    "run_id": "ft1060",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_5d_t3/ft1060/models/walk_best.pt",
+    "selected_step": 720000
+  },
+  {
+    "method": "walker_5d_t3 (best)",
+    "run_id": "ft1070",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_5d_t3/ft1070/models/walk_best.pt",
+    "selected_step": 600000
+  },
+  {
+    "method": "walker_5d_t3 (best)",
+    "run_id": "ft1080",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_5d_t3/ft1080/models/walk_best.pt",
+    "selected_step": 760000
+  },
+  {
+    "method": "walker_5d_t3 (best)",
+    "run_id": "ft1090",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_5d_t3/ft1090/models/walk_best.pt",
+    "selected_step": 280000
+  },
+  {
+    "method": "walker_5d_t3 (best)",
+    "run_id": "ft1000",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_5d_t3/ft1000/models/run_best.pt",
+    "selected_step": 640000
+  },
+  {
+    "method": "walker_5d_t3 (best)",
+    "run_id": "ft1010",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_5d_t3/ft1010/models/run_best.pt",
+    "selected_step": 560000
+  },
+  {
+    "method": "walker_5d_t3 (best)",
+    "run_id": "ft1020",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_5d_t3/ft1020/models/run_best.pt",
+    "selected_step": 680000
+  },
+  {
+    "method": "walker_5d_t3 (best)",
+    "run_id": "ft1030",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_5d_t3/ft1030/models/run_best.pt",
+    "selected_step": 720000
+  },
+  {
+    "method": "walker_5d_t3 (best)",
+    "run_id": "ft1040",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_5d_t3/ft1040/models/run_best.pt",
+    "selected_step": 720000
+  },
+  {
+    "method": "walker_5d_t3 (best)",
+    "run_id": "ft1050",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_5d_t3/ft1050/models/run_best.pt",
+    "selected_step": 720000
+  },
+  {
+    "method": "walker_5d_t3 (best)",
+    "run_id": "ft1060",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_5d_t3/ft1060/models/run_best.pt",
+    "selected_step": 600000
+  },
+  {
+    "method": "walker_5d_t3 (best)",
+    "run_id": "ft1070",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_5d_t3/ft1070/models/run_best.pt",
+    "selected_step": 640000
+  },
+  {
+    "method": "walker_5d_t3 (best)",
+    "run_id": "ft1080",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_5d_t3/ft1080/models/run_best.pt",
+    "selected_step": 640000
+  },
+  {
+    "method": "walker_5d_t3 (best)",
+    "run_id": "ft1090",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_5d_t3/ft1090/models/run_best.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_5d_t3 (best)",
+    "run_id": "ft1000",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_5d_t3/ft1000/models/flip_best.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_5d_t3 (best)",
+    "run_id": "ft1010",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_5d_t3/ft1010/models/flip_best.pt",
+    "selected_step": 120000
+  },
+  {
+    "method": "walker_5d_t3 (best)",
+    "run_id": "ft1020",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_5d_t3/ft1020/models/flip_best.pt",
+    "selected_step": 440000
+  },
+  {
+    "method": "walker_5d_t3 (best)",
+    "run_id": "ft1030",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_5d_t3/ft1030/models/flip_best.pt",
+    "selected_step": 440000
+  },
+  {
+    "method": "walker_5d_t3 (best)",
+    "run_id": "ft1040",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_5d_t3/ft1040/models/flip_best.pt",
+    "selected_step": 640000
+  },
+  {
+    "method": "walker_5d_t3 (best)",
+    "run_id": "ft1050",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_5d_t3/ft1050/models/flip_best.pt",
+    "selected_step": 760000
+  },
+  {
+    "method": "walker_5d_t3 (best)",
+    "run_id": "ft1060",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_5d_t3/ft1060/models/flip_best.pt",
+    "selected_step": 680000
+  },
+  {
+    "method": "walker_5d_t3 (best)",
+    "run_id": "ft1070",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_5d_t3/ft1070/models/flip_best.pt",
+    "selected_step": 360000
+  },
+  {
+    "method": "walker_5d_t3 (best)",
+    "run_id": "ft1080",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_5d_t3/ft1080/models/flip_best.pt",
+    "selected_step": 480000
+  },
+  {
+    "method": "walker_5d_t3 (best)",
+    "run_id": "ft1090",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_5d_t3/ft1090/models/flip_best.pt",
+    "selected_step": 440000
+  },
+  {
+    "method": "walker_5d_t3 (final)",
+    "run_id": "ft1000",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_5d_t3/ft1000/models/stand_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_5d_t3 (final)",
+    "run_id": "ft1010",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_5d_t3/ft1010/models/stand_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_5d_t3 (final)",
+    "run_id": "ft1020",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_5d_t3/ft1020/models/stand_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_5d_t3 (final)",
+    "run_id": "ft1030",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_5d_t3/ft1030/models/stand_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_5d_t3 (final)",
+    "run_id": "ft1040",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_5d_t3/ft1040/models/stand_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_5d_t3 (final)",
+    "run_id": "ft1050",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_5d_t3/ft1050/models/stand_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_5d_t3 (final)",
+    "run_id": "ft1060",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_5d_t3/ft1060/models/stand_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_5d_t3 (final)",
+    "run_id": "ft1070",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_5d_t3/ft1070/models/stand_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_5d_t3 (final)",
+    "run_id": "ft1080",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_5d_t3/ft1080/models/stand_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_5d_t3 (final)",
+    "run_id": "ft1090",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_5d_t3/ft1090/models/stand_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_5d_t3 (final)",
+    "run_id": "ft1000",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_5d_t3/ft1000/models/walk_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_5d_t3 (final)",
+    "run_id": "ft1010",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_5d_t3/ft1010/models/walk_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_5d_t3 (final)",
+    "run_id": "ft1020",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_5d_t3/ft1020/models/walk_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_5d_t3 (final)",
+    "run_id": "ft1030",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_5d_t3/ft1030/models/walk_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_5d_t3 (final)",
+    "run_id": "ft1040",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_5d_t3/ft1040/models/walk_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_5d_t3 (final)",
+    "run_id": "ft1050",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_5d_t3/ft1050/models/walk_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_5d_t3 (final)",
+    "run_id": "ft1060",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_5d_t3/ft1060/models/walk_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_5d_t3 (final)",
+    "run_id": "ft1070",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_5d_t3/ft1070/models/walk_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_5d_t3 (final)",
+    "run_id": "ft1080",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_5d_t3/ft1080/models/walk_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_5d_t3 (final)",
+    "run_id": "ft1090",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_5d_t3/ft1090/models/walk_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_5d_t3 (final)",
+    "run_id": "ft1000",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_5d_t3/ft1000/models/run_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_5d_t3 (final)",
+    "run_id": "ft1010",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_5d_t3/ft1010/models/run_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_5d_t3 (final)",
+    "run_id": "ft1020",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_5d_t3/ft1020/models/run_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_5d_t3 (final)",
+    "run_id": "ft1030",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_5d_t3/ft1030/models/run_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_5d_t3 (final)",
+    "run_id": "ft1040",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_5d_t3/ft1040/models/run_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_5d_t3 (final)",
+    "run_id": "ft1050",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_5d_t3/ft1050/models/run_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_5d_t3 (final)",
+    "run_id": "ft1060",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_5d_t3/ft1060/models/run_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_5d_t3 (final)",
+    "run_id": "ft1070",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_5d_t3/ft1070/models/run_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_5d_t3 (final)",
+    "run_id": "ft1080",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_5d_t3/ft1080/models/run_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_5d_t3 (final)",
+    "run_id": "ft1090",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_5d_t3/ft1090/models/run_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_5d_t3 (final)",
+    "run_id": "ft1000",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_5d_t3/ft1000/models/flip_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_5d_t3 (final)",
+    "run_id": "ft1010",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_5d_t3/ft1010/models/flip_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_5d_t3 (final)",
+    "run_id": "ft1020",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_5d_t3/ft1020/models/flip_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_5d_t3 (final)",
+    "run_id": "ft1030",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_5d_t3/ft1030/models/flip_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_5d_t3 (final)",
+    "run_id": "ft1040",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_5d_t3/ft1040/models/flip_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_5d_t3 (final)",
+    "run_id": "ft1050",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_5d_t3/ft1050/models/flip_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_5d_t3 (final)",
+    "run_id": "ft1060",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_5d_t3/ft1060/models/flip_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_5d_t3 (final)",
+    "run_id": "ft1070",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_5d_t3/ft1070/models/flip_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_5d_t3 (final)",
+    "run_id": "ft1080",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_5d_t3/ft1080/models/flip_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "walker_5d_t3 (final)",
+    "run_id": "ft1090",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/walker_5d_t3/ft1090/models/flip_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "frozen_mf_3232 (best)",
+    "run_id": "ft1000",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/frozen_mf/ft1000/models/stand_best.pt",
+    "selected_step": 240000
+  },
+  {
+    "method": "frozen_mf_3232 (best)",
+    "run_id": "ft1010",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/frozen_mf/ft1010/models/stand_best.pt",
+    "selected_step": 360000
+  },
+  {
+    "method": "frozen_mf_3232 (best)",
+    "run_id": "ft1020",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/frozen_mf/ft1020/models/stand_best.pt",
+    "selected_step": 680000
+  },
+  {
+    "method": "frozen_mf_3232 (best)",
+    "run_id": "ft1000",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/frozen_mf/ft1000/models/walk_best.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "frozen_mf_3232 (best)",
+    "run_id": "ft1010",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/frozen_mf/ft1010/models/walk_best.pt",
+    "selected_step": 680000
+  },
+  {
+    "method": "frozen_mf_3232 (best)",
+    "run_id": "ft1020",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/frozen_mf/ft1020/models/walk_best.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "frozen_mf_3232 (best)",
+    "run_id": "ft1000",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/frozen_mf/ft1000/models/run_best.pt",
+    "selected_step": 560000
+  },
+  {
+    "method": "frozen_mf_3232 (best)",
+    "run_id": "ft1010",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/frozen_mf/ft1010/models/run_best.pt",
+    "selected_step": 320000
+  },
+  {
+    "method": "frozen_mf_3232 (best)",
+    "run_id": "ft1020",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/frozen_mf/ft1020/models/run_best.pt",
+    "selected_step": 720000
+  },
+  {
+    "method": "frozen_mf_3232 (best)",
+    "run_id": "ft1000",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/frozen_mf/ft1000/models/flip_best.pt",
+    "selected_step": 240000
+  },
+  {
+    "method": "frozen_mf_3232 (best)",
+    "run_id": "ft1010",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/frozen_mf/ft1010/models/flip_best.pt",
+    "selected_step": 760000
+  },
+  {
+    "method": "frozen_mf_3232 (best)",
+    "run_id": "ft1020",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/frozen_mf/ft1020/models/flip_best.pt",
+    "selected_step": 80000
+  },
+  {
+    "method": "frozen_mf_3232 (final)",
+    "run_id": "ft1000",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/frozen_mf/ft1000/models/stand_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "frozen_mf_3232 (final)",
+    "run_id": "ft1010",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/frozen_mf/ft1010/models/stand_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "frozen_mf_3232 (final)",
+    "run_id": "ft1020",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/frozen_mf/ft1020/models/stand_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "frozen_mf_3232 (final)",
+    "run_id": "ft1000",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/frozen_mf/ft1000/models/walk_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "frozen_mf_3232 (final)",
+    "run_id": "ft1010",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/frozen_mf/ft1010/models/walk_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "frozen_mf_3232 (final)",
+    "run_id": "ft1020",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/frozen_mf/ft1020/models/walk_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "frozen_mf_3232 (final)",
+    "run_id": "ft1000",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/frozen_mf/ft1000/models/run_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "frozen_mf_3232 (final)",
+    "run_id": "ft1010",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/frozen_mf/ft1010/models/run_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "frozen_mf_3232 (final)",
+    "run_id": "ft1020",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/frozen_mf/ft1020/models/run_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "frozen_mf_3232 (final)",
+    "run_id": "ft1000",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/frozen_mf/ft1000/models/flip_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "frozen_mf_3232 (final)",
+    "run_id": "ft1010",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/frozen_mf/ft1010/models/flip_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "frozen_mf_3232 (final)",
+    "run_id": "ft1020",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/frozen_mf/ft1020/models/flip_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "cumulative_3232 (best)",
+    "run_id": "ft1000",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_cumulative/ft1000/models/stand_best.pt",
+    "selected_step": 760000
+  },
+  {
+    "method": "cumulative_3232 (best)",
+    "run_id": "ft1010",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_cumulative/ft1010/models/stand_best.pt",
+    "selected_step": 720000
+  },
+  {
+    "method": "cumulative_3232 (best)",
+    "run_id": "ft1020",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_cumulative/ft1020/models/stand_best.pt",
+    "selected_step": 560000
+  },
+  {
+    "method": "cumulative_3232 (best)",
+    "run_id": "ft1000",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_cumulative/ft1000/models/walk_best.pt",
+    "selected_step": 600000
+  },
+  {
+    "method": "cumulative_3232 (best)",
+    "run_id": "ft1010",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_cumulative/ft1010/models/walk_best.pt",
+    "selected_step": 680000
+  },
+  {
+    "method": "cumulative_3232 (best)",
+    "run_id": "ft1020",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_cumulative/ft1020/models/walk_best.pt",
+    "selected_step": 480000
+  },
+  {
+    "method": "cumulative_3232 (best)",
+    "run_id": "ft1000",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_cumulative/ft1000/models/run_best.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "cumulative_3232 (best)",
+    "run_id": "ft1010",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_cumulative/ft1010/models/run_best.pt",
+    "selected_step": 360000
+  },
+  {
+    "method": "cumulative_3232 (best)",
+    "run_id": "ft1020",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_cumulative/ft1020/models/run_best.pt",
+    "selected_step": 280000
+  },
+  {
+    "method": "cumulative_3232 (best)",
+    "run_id": "ft1000",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_cumulative/ft1000/models/flip_best.pt",
+    "selected_step": 680000
+  },
+  {
+    "method": "cumulative_3232 (best)",
+    "run_id": "ft1010",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_cumulative/ft1010/models/flip_best.pt",
+    "selected_step": 320000
+  },
+  {
+    "method": "cumulative_3232 (best)",
+    "run_id": "ft1020",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_cumulative/ft1020/models/flip_best.pt",
+    "selected_step": 480000
+  },
+  {
+    "method": "cumulative_3232 (final)",
+    "run_id": "ft1000",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_cumulative/ft1000/models/stand_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "cumulative_3232 (final)",
+    "run_id": "ft1010",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_cumulative/ft1010/models/stand_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "cumulative_3232 (final)",
+    "run_id": "ft1020",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_cumulative/ft1020/models/stand_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "cumulative_3232 (final)",
+    "run_id": "ft1000",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_cumulative/ft1000/models/walk_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "cumulative_3232 (final)",
+    "run_id": "ft1010",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_cumulative/ft1010/models/walk_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "cumulative_3232 (final)",
+    "run_id": "ft1020",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_cumulative/ft1020/models/walk_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "cumulative_3232 (final)",
+    "run_id": "ft1000",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_cumulative/ft1000/models/run_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "cumulative_3232 (final)",
+    "run_id": "ft1010",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_cumulative/ft1010/models/run_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "cumulative_3232 (final)",
+    "run_id": "ft1020",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_cumulative/ft1020/models/run_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "cumulative_3232 (final)",
+    "run_id": "ft1000",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_cumulative/ft1000/models/flip_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "cumulative_3232 (final)",
+    "run_id": "ft1010",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_cumulative/ft1010/models/flip_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "cumulative_3232 (final)",
+    "run_id": "ft1020",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_cumulative/ft1020/models/flip_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "bounded_sigbound_3232 (best)",
+    "run_id": "ft1000",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_bounded_sigbound/ft1000/models/stand_best.pt",
+    "selected_step": 680000
+  },
+  {
+    "method": "bounded_sigbound_3232 (best)",
+    "run_id": "ft1010",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_bounded_sigbound/ft1010/models/stand_best.pt",
+    "selected_step": 520000
+  },
+  {
+    "method": "bounded_sigbound_3232 (best)",
+    "run_id": "ft1020",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_bounded_sigbound/ft1020/models/stand_best.pt",
+    "selected_step": 520000
+  },
+  {
+    "method": "bounded_sigbound_3232 (best)",
+    "run_id": "ft1000",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_bounded_sigbound/ft1000/models/walk_best.pt",
+    "selected_step": 200000
+  },
+  {
+    "method": "bounded_sigbound_3232 (best)",
+    "run_id": "ft1010",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_bounded_sigbound/ft1010/models/walk_best.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "bounded_sigbound_3232 (best)",
+    "run_id": "ft1020",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_bounded_sigbound/ft1020/models/walk_best.pt",
+    "selected_step": 320000
+  },
+  {
+    "method": "bounded_sigbound_3232 (best)",
+    "run_id": "ft1000",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_bounded_sigbound/ft1000/models/run_best.pt",
+    "selected_step": 600000
+  },
+  {
+    "method": "bounded_sigbound_3232 (best)",
+    "run_id": "ft1010",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_bounded_sigbound/ft1010/models/run_best.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "bounded_sigbound_3232 (best)",
+    "run_id": "ft1020",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_bounded_sigbound/ft1020/models/run_best.pt",
+    "selected_step": 680000
+  },
+  {
+    "method": "bounded_sigbound_3232 (best)",
+    "run_id": "ft1000",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_bounded_sigbound/ft1000/models/flip_best.pt",
+    "selected_step": 600000
+  },
+  {
+    "method": "bounded_sigbound_3232 (best)",
+    "run_id": "ft1010",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_bounded_sigbound/ft1010/models/flip_best.pt",
+    "selected_step": 520000
+  },
+  {
+    "method": "bounded_sigbound_3232 (best)",
+    "run_id": "ft1020",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_bounded_sigbound/ft1020/models/flip_best.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "bounded_sigbound_3232 (final)",
+    "run_id": "ft1000",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_bounded_sigbound/ft1000/models/stand_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "bounded_sigbound_3232 (final)",
+    "run_id": "ft1010",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_bounded_sigbound/ft1010/models/stand_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "bounded_sigbound_3232 (final)",
+    "run_id": "ft1020",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_bounded_sigbound/ft1020/models/stand_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "bounded_sigbound_3232 (final)",
+    "run_id": "ft1000",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_bounded_sigbound/ft1000/models/walk_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "bounded_sigbound_3232 (final)",
+    "run_id": "ft1010",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_bounded_sigbound/ft1010/models/walk_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "bounded_sigbound_3232 (final)",
+    "run_id": "ft1020",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_bounded_sigbound/ft1020/models/walk_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "bounded_sigbound_3232 (final)",
+    "run_id": "ft1000",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_bounded_sigbound/ft1000/models/run_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "bounded_sigbound_3232 (final)",
+    "run_id": "ft1010",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_bounded_sigbound/ft1010/models/run_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "bounded_sigbound_3232 (final)",
+    "run_id": "ft1020",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_bounded_sigbound/ft1020/models/run_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "bounded_sigbound_3232 (final)",
+    "run_id": "ft1000",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_bounded_sigbound/ft1000/models/flip_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "bounded_sigbound_3232 (final)",
+    "run_id": "ft1010",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_bounded_sigbound/ft1010/models/flip_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "bounded_sigbound_3232 (final)",
+    "run_id": "ft1020",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_bounded_sigbound/ft1020/models/flip_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "cumulative_sigbound_3232 (best)",
+    "run_id": "ft1000",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_cumulative_sigbound/ft1000/models/stand_best.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "cumulative_sigbound_3232 (best)",
+    "run_id": "ft1010",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_cumulative_sigbound/ft1010/models/stand_best.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "cumulative_sigbound_3232 (best)",
+    "run_id": "ft1020",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_cumulative_sigbound/ft1020/models/stand_best.pt",
+    "selected_step": 400000
+  },
+  {
+    "method": "cumulative_sigbound_3232 (best)",
+    "run_id": "ft1000",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_cumulative_sigbound/ft1000/models/walk_best.pt",
+    "selected_step": 560000
+  },
+  {
+    "method": "cumulative_sigbound_3232 (best)",
+    "run_id": "ft1010",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_cumulative_sigbound/ft1010/models/walk_best.pt",
+    "selected_step": 640000
+  },
+  {
+    "method": "cumulative_sigbound_3232 (best)",
+    "run_id": "ft1020",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_cumulative_sigbound/ft1020/models/walk_best.pt",
+    "selected_step": 600000
+  },
+  {
+    "method": "cumulative_sigbound_3232 (best)",
+    "run_id": "ft1000",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_cumulative_sigbound/ft1000/models/run_best.pt",
+    "selected_step": 600000
+  },
+  {
+    "method": "cumulative_sigbound_3232 (best)",
+    "run_id": "ft1010",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_cumulative_sigbound/ft1010/models/run_best.pt",
+    "selected_step": 720000
+  },
+  {
+    "method": "cumulative_sigbound_3232 (best)",
+    "run_id": "ft1020",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_cumulative_sigbound/ft1020/models/run_best.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "cumulative_sigbound_3232 (best)",
+    "run_id": "ft1000",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_cumulative_sigbound/ft1000/models/flip_best.pt",
+    "selected_step": 480000
+  },
+  {
+    "method": "cumulative_sigbound_3232 (best)",
+    "run_id": "ft1010",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_cumulative_sigbound/ft1010/models/flip_best.pt",
+    "selected_step": 640000
+  },
+  {
+    "method": "cumulative_sigbound_3232 (best)",
+    "run_id": "ft1020",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_cumulative_sigbound/ft1020/models/flip_best.pt",
+    "selected_step": 720000
+  },
+  {
+    "method": "cumulative_sigbound_3232 (final)",
+    "run_id": "ft1000",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_cumulative_sigbound/ft1000/models/stand_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "cumulative_sigbound_3232 (final)",
+    "run_id": "ft1010",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_cumulative_sigbound/ft1010/models/stand_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "cumulative_sigbound_3232 (final)",
+    "run_id": "ft1020",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_cumulative_sigbound/ft1020/models/stand_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "cumulative_sigbound_3232 (final)",
+    "run_id": "ft1000",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_cumulative_sigbound/ft1000/models/walk_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "cumulative_sigbound_3232 (final)",
+    "run_id": "ft1010",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_cumulative_sigbound/ft1010/models/walk_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "cumulative_sigbound_3232 (final)",
+    "run_id": "ft1020",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_cumulative_sigbound/ft1020/models/walk_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "cumulative_sigbound_3232 (final)",
+    "run_id": "ft1000",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_cumulative_sigbound/ft1000/models/run_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "cumulative_sigbound_3232 (final)",
+    "run_id": "ft1010",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_cumulative_sigbound/ft1010/models/run_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "cumulative_sigbound_3232 (final)",
+    "run_id": "ft1020",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_cumulative_sigbound/ft1020/models/run_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "cumulative_sigbound_3232 (final)",
+    "run_id": "ft1000",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_cumulative_sigbound/ft1000/models/flip_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "cumulative_sigbound_3232 (final)",
+    "run_id": "ft1010",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_cumulative_sigbound/ft1010/models/flip_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "cumulative_sigbound_3232 (final)",
+    "run_id": "ft1020",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_cumulative_sigbound/ft1020/models/flip_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "cumulative_noscale_3232 (best)",
+    "run_id": "ft1000",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_cumulative_noscale/ft1000/models/stand_best.pt",
+    "selected_step": 680000
+  },
+  {
+    "method": "cumulative_noscale_3232 (best)",
+    "run_id": "ft1010",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_cumulative_noscale/ft1010/models/stand_best.pt",
+    "selected_step": 320000
+  },
+  {
+    "method": "cumulative_noscale_3232 (best)",
+    "run_id": "ft1020",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_cumulative_noscale/ft1020/models/stand_best.pt",
+    "selected_step": 480000
+  },
+  {
+    "method": "cumulative_noscale_3232 (best)",
+    "run_id": "ft1000",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_cumulative_noscale/ft1000/models/walk_best.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "cumulative_noscale_3232 (best)",
+    "run_id": "ft1010",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_cumulative_noscale/ft1010/models/walk_best.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "cumulative_noscale_3232 (best)",
+    "run_id": "ft1020",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_cumulative_noscale/ft1020/models/walk_best.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "cumulative_noscale_3232 (best)",
+    "run_id": "ft1000",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_cumulative_noscale/ft1000/models/run_best.pt",
+    "selected_step": 520000
+  },
+  {
+    "method": "cumulative_noscale_3232 (best)",
+    "run_id": "ft1010",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_cumulative_noscale/ft1010/models/run_best.pt",
+    "selected_step": 720000
+  },
+  {
+    "method": "cumulative_noscale_3232 (best)",
+    "run_id": "ft1020",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_cumulative_noscale/ft1020/models/run_best.pt",
+    "selected_step": 560000
+  },
+  {
+    "method": "cumulative_noscale_3232 (best)",
+    "run_id": "ft1000",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_cumulative_noscale/ft1000/models/flip_best.pt",
+    "selected_step": 400000
+  },
+  {
+    "method": "cumulative_noscale_3232 (best)",
+    "run_id": "ft1010",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_cumulative_noscale/ft1010/models/flip_best.pt",
+    "selected_step": 440000
+  },
+  {
+    "method": "cumulative_noscale_3232 (best)",
+    "run_id": "ft1020",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_cumulative_noscale/ft1020/models/flip_best.pt",
+    "selected_step": 400000
+  },
+  {
+    "method": "cumulative_noscale_3232 (final)",
+    "run_id": "ft1000",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_cumulative_noscale/ft1000/models/stand_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "cumulative_noscale_3232 (final)",
+    "run_id": "ft1010",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_cumulative_noscale/ft1010/models/stand_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "cumulative_noscale_3232 (final)",
+    "run_id": "ft1020",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_cumulative_noscale/ft1020/models/stand_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "cumulative_noscale_3232 (final)",
+    "run_id": "ft1000",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_cumulative_noscale/ft1000/models/walk_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "cumulative_noscale_3232 (final)",
+    "run_id": "ft1010",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_cumulative_noscale/ft1010/models/walk_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "cumulative_noscale_3232 (final)",
+    "run_id": "ft1020",
+    "task": "walk",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_cumulative_noscale/ft1020/models/walk_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "cumulative_noscale_3232 (final)",
+    "run_id": "ft1000",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_cumulative_noscale/ft1000/models/run_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "cumulative_noscale_3232 (final)",
+    "run_id": "ft1010",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_cumulative_noscale/ft1010/models/run_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "cumulative_noscale_3232 (final)",
+    "run_id": "ft1020",
+    "task": "run",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_cumulative_noscale/ft1020/models/run_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "cumulative_noscale_3232 (final)",
+    "run_id": "ft1000",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_cumulative_noscale/ft1000/models/flip_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "cumulative_noscale_3232 (final)",
+    "run_id": "ft1010",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_cumulative_noscale/ft1010/models/flip_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "cumulative_noscale_3232 (final)",
+    "run_id": "ft1020",
+    "task": "flip",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage2-walker-pilot/constrained_cumulative_noscale/ft1020/models/flip_final.pt",
+    "selected_step": 800000
+  }
+]
