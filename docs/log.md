@@ -79,3 +79,9 @@ Chronological log of experiments, proposals, and milestones for `zero-shot-rl`.
 
 - Ran the 10-seed Walker 3,3,3,3 zero-order consequent ablation (`walker_4d_t3_zero`, `configs/anfis-mf-constraints/stage3/cmaes_walker_4d_t3_zero.yaml`, commit `c06561e`, `idlab1` GPU0, 81 rules, 105 params) and rebuilt `docs/anfis-mf-constraints/report.md` and Figure 5 across all 105 runs on CPU (`zero_shot_rl.analysis.anfis_mf_constraints.build_report`).
 - Against first-order `walker_4d_t3` (429 params), zero-order drops final IQM from 588.5 to 574.2 (seed-paired -14.2, 95% CI -43.0 to +21.5, 3/10 seeds; seed std 16.4; stand 774.3 vs 813.6, flip 469.5 vs 500.5, walk 679.0 vs 676.5, run 242.0 vs 230.0) and severely degrades membership health: dead rules 9.1% to 53.5%, effective rules 67.8% to 29.3%, collapsed $\sigma$ 5.8% to 17.9%, coverage p05 0.191 to 0.010 (still 0/320 swapped pairs). First-order `walker_4d_t2` (96 params) dominates zero-order on both return (585.0 vs 574.2, seed-paired -10.8) and rule health (0.0% dead rules), so main tables retain `first_order`.
+
+## 2026-12-31
+
+- Ran the `anfis-mf-constraints` sensor-expansion ablation (30 runs, 10 seeds each of `maze_4d_t3`, `quadruped_4d_t3` and `walker_5d_t3`, configs at commit `88bcf2c`, `idlab1` GPU0).
+- Evaluated all 17 arms (`*_best.pt` and `*_final.pt`, 1,080 latents, 21,600 episodes) on held-out seeds 25..44 (manifests at commit `362a949`, `idlab1` GPU0).
+- Published `docs/anfis-mf-constraints/heldout-ablation-report.md` with figures 7 and 8, built by `configs/anfis-mf-constraints/heldout_manifests/build_heldout_report.py`. Maze gains with velocity inputs (+107.0 on best, 95% CI +46.4 to +164.5). Quadruped does not gain. All 12 ten-seed arms score higher on best than on final. Contrasts are post-hoc / descriptive.
