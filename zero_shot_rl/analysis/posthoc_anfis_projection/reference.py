@@ -10,7 +10,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 import pandas as pd
@@ -145,16 +145,23 @@ def load_latents(directory: Optional[Path] = None, spec: C.DomainSpec = C.DOMAIN
     return out
 
 
-def load_baseline_returns(csv_path: Optional[Path] = None, spec: C.DomainSpec = C.DOMAIN_SPECS["walker"]) -> pd.DataFrame:
-    df = pd.read_csv(csv_path or spec.eval_episodes_csv)
-    return df[(df["domain"] == spec.domain) & df["eval_seed"].isin(C.EVAL_SEEDS)]
+def load_baseline_returns(
+    csv_path: Optional[Path] = None, spec: C.DomainSpec = C.DOMAIN_SPECS["walker"], eval_seeds: Sequence[int] = C.EVAL_SEEDS
+) -> pd.DataFrame:
+    path = csv_path or spec.eval_episodes_csv
+    df = pd.read_csv(path)
+    df = df[(df["domain"] == spec.domain) & df["eval_seed"].isin(eval_seeds)]
+    missing = sorted(set(eval_seeds) - set(df["eval_seed"]))
+    if missing:
+        raise ValueError(f"{path} has no {spec.domain} episodes on env seeds {missing}; pass a --latents-dir evaluated on them")
+    return df
 
 
-def baseline_matrix(df: pd.DataFrame, method: str, task: str, ids: List[str]) -> np.ndarray:
-    """J(z_base) as ``[len(ids), 10]`` over latents and env seeds ``25..34``."""
+def baseline_matrix(df: pd.DataFrame, method: str, task: str, ids: List[str], eval_seeds: Sequence[int] = C.EVAL_SEEDS) -> np.ndarray:
+    """J(z_base) as ``[len(ids), len(eval_seeds)]``."""
     sub = df[(df["method"] == method) & (df["task"] == task)]
     wide = sub.pivot(index="latent_id", columns="eval_seed", values="episode_return")
-    return wide.loc[ids, list(C.EVAL_SEEDS)].to_numpy(dtype=np.float64)
+    return wide.loc[ids, list(eval_seeds)].to_numpy(dtype=np.float64)
 
 
 def online_anfis_specs(task: str, spec: C.DomainSpec = C.DOMAIN_SPECS["walker"]) -> List[OnlineLatentSpec]:

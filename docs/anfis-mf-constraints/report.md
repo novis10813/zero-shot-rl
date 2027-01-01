@@ -6,6 +6,8 @@ Run code: `85974cf` with config commits `d8162b3`, `8c44ef2`, `d9412c5`, `7858ab
 
 Scope: 105 sep-CMA-ES runs on `idlab1` (RTX 5090, CUDA), clean environments only. Provenance and the one command that rebuilds every number and figure are in Appendix D.
 
+> **Read first: these are selection numbers, not test numbers.** Every return in this report comes from the training-loop validation episodes on seeds 5..24, the same episodes that pick the best checkpoint. Paper test numbers are in the [held-out ablation report](heldout-ablation-report.md). Membership-health metrics are computed offline on 10,000 reference states per domain, not on rollout states.
+
 ## Summary
 
 **Core question.** Can we constrain the membership functions (MFs) of the ANFIS task-weight model so that its rules stay readable, without losing return?

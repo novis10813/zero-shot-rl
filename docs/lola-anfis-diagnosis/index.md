@@ -2,6 +2,8 @@
 
 **Question:** Although 4-sensor Cartesian ANFIS spans $\mathbb{R}^{50}$ (T6.3) and `LolaUpdater` already samples perturbations isotropically in $z$-space, why does `LoLA + ANFIS` underperform `LoLA (z)`—and can preconditioning, membership freezing, or decoupled projection close the gap on clean environments?
 
+**Status:** Archived and excluded from the paper (legacy unconstrained 3,2,3,2). The reports are kept as a record and are not refreshed on the `constrained_bounded` checkpoints.
+
 ## Experiments
 
 | Experiment | Status | Document | Notes |

@@ -5,6 +5,9 @@
     uv run python -m zero_shot_rl.analysis.posthoc_anfis_projection.run_stage_a --domain quadruped --skip-rq2b --skip-view-a --resume --device cuda:0
     uv run python -m zero_shot_rl.analysis.posthoc_anfis_projection.run_stage_a --preset constrained_t3 --stage all --resume --device cuda:0
 
+Rollouts and baseline returns use env seeds 25..34; ``--eval-seeds-start 45 --num-eval-seeds 20`` changes
+them, which needs a ``--latents-dir`` evaluated on those seeds and a new ``--out-dir``.
+
 ``--stage linear`` is CPU linear algebra and prints the exact eligible RQ2B pairs and episode counts. Every
 rollout goes through ``zero_shot_rl.inference``; nothing is trained. Row tables are resumable (atomic rewrite),
 write-once files go through ``provenance.no_clobber``.
@@ -126,6 +129,7 @@ class Context:
     baseline: pd.DataFrame
     learned: Dict[str, List[R.LearnedBasis]]
     reference_check: dict
+    eval_seeds: Tuple[int, ...] = C.EVAL_SEEDS
     _agents: dict = field(default_factory=dict)
     _rewards: object = None
 
@@ -153,15 +157,15 @@ class Context:
 
     def baseline_j(self, method: str, task: str) -> np.ndarray:
         """J(z_base) [10 latents, 10 env seeds]."""
-        return R.baseline_matrix(self.baseline, method, task, self.latents[(method, task)].ids)
+        return R.baseline_matrix(self.baseline, method, task, self.latents[(method, task)].ids, self.eval_seeds)
 
     def eval_zs(self, method: str, task: str, zs: np.ndarray, chunk: int = 10) -> np.ndarray:
-        """Returns [n, 10] of latents ``zs [n, 50]`` on env seeds ``25..34`` with the backbone of ``method``."""
+        """Returns [n, len(eval_seeds)] of latents ``zs [n, 50]`` with the backbone of ``method``."""
         agent, reward_fn = self.agent(method), self.reward_fn(task)
         out = []
         for start in range(0, len(zs), chunk):
             batch = torch.as_tensor(zs[start : start + chunk], dtype=torch.float32, device=self.device)
-            out.append(evaluate_zs(agent, batch, C.EVAL_SEEDS, reward_fn, domain=self.spec.domain))
+            out.append(evaluate_zs(agent, batch, self.eval_seeds, reward_fn, domain=self.spec.domain))
         return np.concatenate(out)
 
 
@@ -171,34 +175,41 @@ def provenance(spec: C.DomainSpec) -> Dict[str, str]:
     return {"domain": spec.domain, "preset": spec.preset, **paths}
 
 
-def check_provenance(out: Path, spec: C.DomainSpec) -> None:
+def check_provenance(out: Path, spec: C.DomainSpec, eval_seeds: Sequence[int] = C.EVAL_SEEDS) -> None:
     """Refuse an out dir whose cached reference or manifest records other inputs; unrecorded keys (older runs) pass."""
     recorded = []
     cache, check, manifest = out / "reference.npz", out / "reference_check.json", out / "manifest.json"
     if cache.exists():
-        recorded.append((check, {"preset": "legacy", **json.loads(check.read_text())}))
+        # out dirs older than --eval-seeds-start always ran C.EVAL_SEEDS
+        recorded.append((check, {"preset": "legacy", "env_seeds": list(C.EVAL_SEEDS), **json.loads(check.read_text())}))
     if manifest.exists():
         old = json.loads(manifest.read_text())
         ckpts = old.get("checkpoints", {})
         paths = {f"{name}_ckpt": ckpts.get(name, {}).get("path") for name in ("fb", "soft_fb")}
-        recorded.append((manifest, {"domain": old.get("domain"), "preset": old.get("preset", "legacy"), "rnd_dataset": old.get("rnd_dataset"), **paths}))
+        recorded.append((manifest, {"domain": old.get("domain"), "preset": old.get("preset", "legacy"), "rnd_dataset": old.get("rnd_dataset"), "env_seeds": old.get("env_seeds"), **paths}))
     for source, values in recorded:
+        seeds = values.get("env_seeds")
+        if seeds is not None and list(seeds) != list(eval_seeds):
+            raise ValueError(f"{source}: env_seeds are {seeds}, this run uses {list(eval_seeds)}; use a new --out-dir")
         for key, want in provenance(spec).items():
             got = values.get(key)
             if got is not None and (got if key in ("domain", "preset") else str(Path(got).resolve())) != want:
                 raise ValueError(f"{source}: {key} is {got}, this run uses {want}; use a new --out-dir")
 
 
-def build_context(out: Path, resume: bool, device: torch.device, tasks: Sequence[str], spec: C.DomainSpec) -> Context:
-    check_provenance(out, spec)
+def build_context(out: Path, resume: bool, device: torch.device, tasks: Sequence[str], spec: C.DomainSpec,
+                  eval_seeds: Tuple[int, ...] = C.EVAL_SEEDS) -> Context:
+    check_provenance(out, spec, eval_seeds)
     out.mkdir(parents=True, exist_ok=True)
     cache = out / "reference.npz"
     if cache.exists():
         ref = R.Reference.load(cache)
         check = json.loads((out / "reference_check.json").read_text())
+        print(f"[reference] loaded {cache.resolve()} (built from {check.get('rnd_dataset', 'an unrecorded dataset')})", flush=True)
     else:
+        print(f"[reference] building {cache.resolve()} from {spec.rnd_dataset.resolve()}", flush=True)
         ref = R.regenerate_reference(spec)
-        check = {**R.verify_reference(ref, spec), **provenance(spec)}
+        check = {**R.verify_reference(ref, spec), **provenance(spec), "env_seeds": list(eval_seeds)}
         publish(cache, ref.save, resume)
         publish_json(check, out / "reference_check.json", resume)
     model = S.quantile_model(torch.as_tensor(ref.sensors), spec.anfis_config())
@@ -207,7 +218,7 @@ def build_context(out: Path, resume: bool, device: torch.device, tasks: Sequence
     return Context(
         out, resume, device, tuple(tasks), spec, ref, model, phi, S.OracleR2(phi),
         S.mapping_matrix(ref.backward, phi), S.mapping_matrix(ref.backward_soft, phi),
-        R.load_latents(spec=spec), R.load_baseline_returns(spec=spec), learned, check,
+        R.load_latents(spec=spec), R.load_baseline_returns(spec=spec, eval_seeds=eval_seeds), learned, check, eval_seeds,
     )
 
 
@@ -265,7 +276,7 @@ def view_b_row(ctx: Context, task: str, method: str, latent_id: str, i: int, z: 
 def baseline_pairs(ctx: Context) -> pd.DataFrame:
     """RQ2B pre-check on unprojected returns: does the target beat the source with a paired-bootstrap CI above 0?"""
     rows = []
-    per_pair = C.N_LATENTS * len(C.KS) * (1 + C.N_UNIFORM + C.N_MASS_MATCHED + C.N_SVD) * len(C.EVAL_SEEDS)
+    per_pair = C.N_LATENTS * len(C.KS) * (1 + C.N_UNIFORM + C.N_MASS_MATCHED + C.N_SVD) * len(ctx.eval_seeds)
     for task in ctx.tasks:
         for source in C.SOURCES:
             for target in C.TARGETS:
@@ -341,7 +352,7 @@ def stage_rq1(ctx: Context, args) -> None:
             rows = []
             for point, zs in pts.items():
                 for i, rets in enumerate(ctx.eval_zs(method, task, zs)):
-                    rows += [{"task": task, "method": method, "latent_id": ids[i], "point": point, "env_seed": s, "ret": float(r)} for s, r in zip(C.EVAL_SEEDS, rets)]
+                    rows += [{"task": task, "method": method, "latent_id": ids[i], "point": point, "env_seed": s, "ret": float(r)} for s, r in zip(ctx.eval_seeds, rets)]
             store.add(rows, task, method)
             print(f"[rq1] {task} {method}: {len(rows)} episodes in {time.time() - t0:.0f}s", flush=True)
     summarize_rq1(ctx)
@@ -351,7 +362,7 @@ def proj_j(ctx: Context, rollouts: pd.DataFrame, task: str, method: str, point: 
     """J of the projected latents [10 latents, 10 env seeds] from rq1_rollouts."""
     sub = rollouts[(rollouts["task"] == task) & (rollouts["method"] == method) & (rollouts["point"] == point)]
     wide = sub.pivot(index="latent_id", columns="env_seed", values="ret")
-    return wide.loc[ctx.latents[(method, task)].ids, list(C.EVAL_SEEDS)].to_numpy()
+    return wide.loc[ctx.latents[(method, task)].ids, list(ctx.eval_seeds)].to_numpy()
 
 
 def summarize_rq1(ctx: Context) -> pd.DataFrame:
@@ -415,7 +426,7 @@ def reach_rows(ctx: Context, task: str, target: str, j_learned: np.ndarray, j_fi
 
 def rollout_sensors(ctx: Context, method: str, task: str, z: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
     """Held-out rollouts of one latent on env seeds 25..34: returns ``[10]`` and sensor traces ``[10, T, 4]``."""
-    envs = make_envs(ctx.spec.domain, C.EVAL_SEEDS)
+    envs = make_envs(ctx.spec.domain, ctx.eval_seeds)
     try:
         ep = rollout(
             ctx.agent(method), envs, torch.as_tensor(z, dtype=torch.float32, device=ctx.device), reward_fn=ctx.reward_fn(task),
@@ -456,7 +467,7 @@ def stage_rq2a(ctx: Context) -> None:
             if not learned.has(task, target):
                 zs = np.stack([b.m @ S.trust_region(S.RidgePath(b.m, z), rho).theta for b, z in zip(ctx.learned[task], ctx.latents[(target, task)].z)])
                 rets = ctx.eval_zs(C.ANFIS_METHOD, task, zs)
-                learned.add([{"task": task, "target": target, "latent_idx": i, "env_seed": s, "ret": float(r)} for i, row in enumerate(rets) for s, r in zip(C.EVAL_SEEDS, row)], task, target)
+                learned.add([{"task": task, "target": target, "latent_idx": i, "env_seed": s, "ret": float(r)} for i, row in enumerate(rets) for s, r in zip(ctx.eval_seeds, row)], task, target)
             sub = learned.frame[(learned.frame["task"] == task) & (learned.frame["target"] == target)]
             j_learned = sub.pivot(index="latent_idx", columns="env_seed", values="ret").to_numpy()
             reach += reach_rows(ctx, task, target, j_learned, proj_j(ctx, rollouts, task, target, "rho"))
@@ -562,7 +573,7 @@ def stage_rq2b(ctx: Context) -> None:
                             "task": task, "source": source, "target": target, "condition": name, "latent_idx": i, "env_seed": s, "ret": float(r), "cosine_to_target": per_latent[i][1][name],
                             "mass_err": per_latent[i][2].get(name, float("nan")), "mass_within_tol": per_latent[i][2][name] <= C.MASS_TOLERANCE if name in per_latent[i][2] else None,
                         }
-                        for i, row in enumerate(rets) for s, r in zip(C.EVAL_SEEDS, row)
+                        for i, row in enumerate(rets) for s, r in zip(ctx.eval_seeds, row)
                     ]
                 publish(ctx.out / "rq2b" / f"{task}__{slug(source)}__{slug(target)}.npz", lambda tmp: np.savez_compressed(tmp, **{n: np.stack([pl[0][n] for pl in per_latent]) for n in names}), True)
                 store.add(rows, task, source, target)
@@ -645,14 +656,14 @@ def stage_rq3(ctx: Context, args) -> None:
         if not cents.has(task):
             zs = np.stack([centroid(ctx, m, task) for m in std_methods])
             rets = ctx.eval_zs(C.FROZEN, task, zs)
-            cents.add([{"task": task, "method": m, "env_seed": s, "ret": float(r)} for m, row in zip(std_methods, rets) for s, r in zip(C.EVAL_SEEDS, row)], task)
+            cents.add([{"task": task, "method": m, "env_seed": s, "ret": float(r)} for m, row in zip(std_methods, rets) for s, r in zip(ctx.eval_seeds, row)], task)
         craw = cents.frame[cents.frame["task"] == task]
         for panel, chart in charts.items():
             coords, grid_z = S.chart_grid(chart)
             if not store.has(task, panel):
                 rets = ctx.eval_zs(C.FROZEN, task, grid_z)
-                store.add([{"task": task, "panel": panel, "a": c[0], "b": c[1], "norm_residual": float(S.sphere_residual(z)), "env_seed": s, "ret": float(r)} for c, z, row in zip(coords, grid_z, rets) for s, r in zip(C.EVAL_SEEDS, row)], task, panel)
-                print(f"[rq3] {task} panel {panel}: {len(rets) * len(C.EVAL_SEEDS)} episodes", flush=True)
+                store.add([{"task": task, "panel": panel, "a": c[0], "b": c[1], "norm_residual": float(S.sphere_residual(z)), "env_seed": s, "ret": float(r)} for c, z, row in zip(coords, grid_z, rets) for s, r in zip(ctx.eval_seeds, row)], task, panel)
+                print(f"[rq3] {task} panel {panel}: {len(rets) * len(ctx.eval_seeds)} episodes", flush=True)
             g = store.frame[(store.frame["task"] == task) & (store.frame["panel"] == panel)]
             piv = g.pivot_table(index=["a", "b"], columns="env_seed", values="ret").sort_index()
             n = C.GRID
@@ -766,8 +777,8 @@ def stage_plots(ctx: Context, args, exclude_plot_methods: Sequence[str] = ()) ->
         print(f"[plots] Stage B gate: {gate}", flush=True)
 
 
-def plan(tasks: Sequence[str], skip_rq2b: bool = False, skip_view_a: bool = False) -> Dict[str, int]:
-    n_task, n_env = len(tasks), len(C.EVAL_SEEDS)
+def plan(tasks: Sequence[str], skip_rq2b: bool = False, skip_view_a: bool = False, n_env: int = len(C.EVAL_SEEDS)) -> Dict[str, int]:
+    n_task = len(tasks)
     return {
         "rq1": n_task * len(C.METHODS) * C.N_LATENTS * len(C.ROLLOUT_POINTS) * n_env,
         "rq2a_learned_mf": n_task * len(C.TARGETS) * C.N_LATENTS * n_env,
@@ -799,8 +810,8 @@ def write_manifest(ctx: Context, args, argv: Sequence[str]) -> None:
         "git_sha": _git("rev-parse", "HEAD"), "git_dirty": bool(_git("status", "--porcelain", "--untracked-files=no")),
         "domain": spec.domain, "preset": spec.preset, "skip_rq2b": args.skip_rq2b, "skip_view_a": args.skip_view_a, "latents_dir": str(spec.latents_dir),
         "commands": [*old.get("commands", []), {"command": command, "stage": args.stage, "device": str(ctx.device), "utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}],
-        "checkpoints": hashes, "rnd_dataset": str(spec.rnd_dataset), "reference_check": ctx.reference_check, "tasks": list(ctx.tasks), "env_seeds": list(C.EVAL_SEEDS),
-        "planned_episodes": plan(ctx.tasks, args.skip_rq2b, args.skip_view_a),
+        "checkpoints": hashes, "rnd_dataset": str(spec.rnd_dataset), "reference_check": ctx.reference_check, "tasks": list(ctx.tasks), "env_seeds": list(ctx.eval_seeds),
+        "planned_episodes": plan(ctx.tasks, args.skip_rq2b, args.skip_view_a, len(ctx.eval_seeds)),
     }
     tmp = path.with_name("manifest.partial.json")
     tmp.write_text(json.dumps(manifest, indent=2, default=float) + "\n")
@@ -830,6 +841,8 @@ def build_parser() -> argparse.ArgumentParser:
     ap.add_argument("--resume", action="store_true", help="continue existing tables and replace derived files")
     ap.add_argument("--skip-rq2b", action="store_true", help="skip the rule transplant (RQ2B)")
     ap.add_argument("--skip-view-a", action="store_true", help="skip the View A return grids (stage rq3)")
+    ap.add_argument("--eval-seeds-start", type=int, default=C.EVAL_SEEDS[0], help="first env seed of every rollout")
+    ap.add_argument("--num-eval-seeds", type=int, default=len(C.EVAL_SEEDS))
     ap.add_argument("--device", default="cuda:0")
     ap.add_argument("--out-dir", type=Path, help="default: the domain's output directory")
     ap.add_argument("--tasks", nargs="*", help="default: all tasks of the domain")
@@ -854,6 +867,7 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
     args = build_parser().parse_args(argv)
     validate_plot_methods(args.exclude_plot_methods)
     spec = effective_spec(args)
+    eval_seeds = tuple(range(args.eval_seeds_start, args.eval_seeds_start + args.num_eval_seeds))
     stages = STAGES if args.stage == "all" else (args.stage,)
     if args.skip_view_a:
         if args.stage == "rq3":
@@ -863,12 +877,13 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
     if args.dry_run:
         plan_json = {
             "domain": spec.domain, "stages": stages, "tasks": args.tasks, "out_dir": str(args.out_dir), "latents_dir": str(spec.latents_dir),
-            "skip_rq2b": args.skip_rq2b, "skip_view_a": args.skip_view_a, "planned_episodes": plan(args.tasks, args.skip_rq2b, args.skip_view_a),
+            "skip_rq2b": args.skip_rq2b, "skip_view_a": args.skip_view_a, "env_seeds": list(eval_seeds),
+            "planned_episodes": plan(args.tasks, args.skip_rq2b, args.skip_view_a, len(eval_seeds)),
         }
         print(json.dumps(plan_json, indent=2))
         return
     device = torch.device(args.device)
-    ctx = build_context(args.out_dir, args.resume, device, args.tasks, spec)
+    ctx = build_context(args.out_dir, args.resume, device, args.tasks, spec, eval_seeds)
     run = {
         "linear": stage_linear,
         "rq1": stage_rq1,

@@ -857,13 +857,33 @@ class QuadrupedPipelineTest(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, rf"{named}.*--out-dir"):
                     self.build(root, replace(spec, **{key: value}), no_work)
 
+    def test_held_out_seeds_select_the_baseline_and_bind_the_out_dir(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root, out = Path(tmp), Path(tmp) / "out"
+            spec = self.write_inputs(root)
+            default = self.build(out, spec)
+            self.assertEqual(default.baseline_j(C.FROZEN, "stand").shape, (C.N_LATENTS, 10))
+            with self.assertRaisesRegex(ValueError, "env_seeds.*--out-dir"):
+                run.build_context(out, True, torch.device("cpu"), spec.tasks, spec, (25, 26))
+            with self.assertRaisesRegex(ValueError, r"env seeds \[45, 46\].*--latents-dir"):
+                with mock.patch.object(R, "regenerate_reference", lambda s: quadruped_reference()):
+                    run.build_context(root / "out45", True, torch.device("cpu"), spec.tasks, spec, (45, 46))
+        args = run.build_parser().parse_args(["--eval-seeds-start", "45", "--num-eval-seeds", "20"])
+        self.assertEqual((args.eval_seeds_start, args.num_eval_seeds), (45, 20))
+        out_json = io.StringIO()
+        with contextlib.redirect_stdout(out_json):
+            run.main(["--dry-run", "--eval-seeds-start", "45", "--num-eval-seeds", "20"])
+        plan = json.loads(out_json.getvalue())
+        self.assertEqual(plan["env_seeds"], list(range(45, 65)))
+        self.assertEqual(plan["planned_episodes"]["rq2a_learned_mf"], 4 * len(C.TARGETS) * C.N_LATENTS * 20)
+
     def test_manifest_never_keeps_the_path_of_another_checkpoint(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             spec = self.write_inputs(root)
             stale = {name: {"path": f"/stale/{name}.pt", "sha256": "stale"} for name in ("fb", "soft_fb")}
             (root / "manifest.json").write_text(json.dumps({"checkpoints": stale}))
-            ctx = SimpleNamespace(out=root, spec=spec, tasks=(), learned={}, device=torch.device("cpu"), reference_check={})
+            ctx = SimpleNamespace(out=root, spec=spec, tasks=(), learned={}, device=torch.device("cpu"), reference_check={}, eval_seeds=C.EVAL_SEEDS)
             run.write_manifest(ctx, SimpleNamespace(skip_rq2b=True, skip_view_a=True, stage="all"), [])
             written = json.loads((root / "manifest.json").read_text())["checkpoints"]
             self.assertEqual((written["fb"]["path"], written["fb"]["sha256"]), (str(spec.fb_ckpt), sha256(spec.fb_ckpt)))
