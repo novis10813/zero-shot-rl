@@ -2,9 +2,8 @@
 
     uv run python -m zero_shot_rl.analysis.anfis_safety_v2.run_stage_a --out artifacts/anfis-semantic-viz/v2 --device cuda:0
 
-``--anfis-root <cond>`` analyses other checkpoints than the T6.5 ones. The default seeds are those of the
-constrained ``walker_4d_t3`` condition; to rerun the legacy T6.5 analysis pass
-``--anfis-seeds stand=1060,walk=1090,run=1010,flip=1000``.
+``--anfis-root <cond>`` analyses other checkpoints than the T6.5 ones. The default seeds follow the root:
+the T6.5 seeds without it, those of the constrained ``walker_4d_t3`` condition with it.
 
 The FB policy only runs inference; nothing is trained. Outputs follow the layout of viz-plan.md §6.
 """
@@ -386,7 +385,7 @@ def add_anfis_args(ap: argparse.ArgumentParser) -> None:
 
 def anfis_checkpoint(args: argparse.Namespace, task: str) -> Tuple[int, Path]:
     """The ft seed and checkpoint analysed for ``task`` under the ``add_anfis_args`` options."""
-    seed = args.anfis_seeds.get(task, C.ANFIS_SEEDS[task])
+    seed = args.anfis_seeds.get(task, C.default_anfis_seeds(args.anfis_root)[task])
     return seed, anfis_ckpt(task, seed) if args.anfis_root is None else cond_ckpt(args.anfis_root, task, seed)
 
 

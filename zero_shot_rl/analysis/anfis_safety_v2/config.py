@@ -1,9 +1,20 @@
 """Frozen Stage A constants (docs/anfis-semantic-viz/viz-plan.md §4 and §5)."""
 
+from pathlib import Path
+from typing import Dict, Optional
+
 from zero_shot_rl.analysis.anfis_semantic_viz.paths import DOMAIN, SENSORS, TASKS  # noqa: F401
 
-# Seeds adopted for the constrained walker_4d_t3 checkpoints (docs/anfis-semantic-viz/report.md).
-ANFIS_SEEDS = {"stand": 1000, "walk": 1060, "run": 1070, "flip": 1090}
+# Seeds adopted per checkpoint set (docs/anfis-semantic-viz/report.md): T6.5 and constrained walker_4d_t3.
+LEGACY_ANFIS_SEEDS = {"stand": 1060, "walk": 1090, "run": 1010, "flip": 1000}
+CONSTRAINED_ANFIS_SEEDS = {"stand": 1000, "walk": 1060, "run": 1070, "flip": 1090}
+
+
+def default_anfis_seeds(anfis_root: Optional[Path]) -> Dict[str, int]:
+    """The ft seed per task: T6.5 when ``anfis_root`` is None, else the constrained condition."""
+    return LEGACY_ANFIS_SEEDS if anfis_root is None else CONSTRAINED_ANFIS_SEEDS
+
+
 SUPPRESSED = {
     "stand": ("torso_height",),
     "walk": ("horizontal_velocity",),

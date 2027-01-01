@@ -5,7 +5,8 @@ Run from the repo root:
 
 The held-out seeds are checked against the ``metadata.json`` of ``--heldout-dir`` and must be disjoint
 from the selection seeds 5..24. The published report is on seeds 25..44, so rebuild it with
-``--eval-seeds-start 25``. ``Frozen FB (z_r)`` rows are added to the tables when the evaluation has them.
+``--eval-seeds-start 25``. Other seeds need an explicit ``--docs-dir``, so that they cannot overwrite the
+published prose, tables and figures. ``Frozen FB (z_r)`` rows are added to the tables when the evaluation has them.
 
 No policy is rolled out. MF health of the sensor-expansion arms replays stored dataset transitions to
 read sensor values. Tables are printed to stdout and spliced into the `<!-- BEGIN generated: name -->`
@@ -46,6 +47,7 @@ ARTIFACTS = REPO_ROOT / "artifacts"
 HELDOUT = ARTIFACTS / "anfis-mf-constraints" / "heldout_eval" / "merged"
 LZS_REFERENCE = ARTIFACTS / "latent-z-stability" / "stage_a_s2_optibfm_anfis_rela_merged"
 DOCS = REPO_ROOT / "docs" / "anfis-mf-constraints"
+PUBLISHED_SEEDS = tuple(range(25, 45))
 ZR_METHOD = "Frozen FB (z_r)"
 FINAL_STEP = 800_000
 NEW_ARMS = ("maze_4d_t3", "quadruped_4d_t3", "walker_5d_t3")
@@ -515,11 +517,16 @@ def tradeoff_figure(domain, health, path: Path, seeds: tuple) -> None:
 
 def main() -> None:
     parser = ArgumentParser(description=__doc__)
-    parser.add_argument("--docs-dir", type=Path, default=DOCS)
+    parser.add_argument("--docs-dir", type=Path, help=f"default: {DOCS.relative_to(REPO_ROOT)} (published seeds only)")
     parser.add_argument("--heldout-dir", type=Path, default=HELDOUT, help="merged held-out eval directory")
     add_seed_args(parser)
     args = parser.parse_args()
     seeds = heldout_seeds(args.eval_seeds_start, args.num_eval_seeds)
+    if args.docs_dir is None:
+        if seeds != PUBLISHED_SEEDS:
+            parser.error(f"seeds {seeds[0]}..{seeds[-1]} are not the published {PUBLISHED_SEEDS[0]}.."
+                         f"{PUBLISHED_SEEDS[-1]}; pass --docs-dir to write elsewhere")
+        args.docs_dir = DOCS
 
     episodes, domain, per_task, per_seed, zr = load_heldout(args.heldout_dir, seeds)
     contrasts = {}

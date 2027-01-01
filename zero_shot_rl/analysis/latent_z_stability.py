@@ -299,12 +299,17 @@ def step0_best_fallbacks(specs: Sequence[OnlineLatentSpec]) -> List[Dict[str, st
     return found
 
 
-def _step0_record(entries: Sequence[Mapping[str, str]]) -> Dict[str, Any]:
-    return {"count": len(entries), "entries": list(entries)}
+def _step0_record(entries: Sequence[Mapping[str, str]], complete: bool = True) -> Dict[str, Any]:
+    """``count`` is None when some source was never checked; ``entries`` then lists only the known ones."""
+    if complete:
+        return {"count": len(entries), "entries": list(entries)}
+    return {"count": None, "status": "unknown_in_legacy_source", "entries": list(entries)}
 
 
-def _step0_entries(metadata: Mapping[str, Any]) -> List[Dict[str, str]]:
-    return list(metadata.get("step0_best_fallbacks", {}).get("entries", []))
+def _step0_entries(metadata: Mapping[str, Any]) -> Tuple[List[Dict[str, str]], bool]:
+    """``(known entries, whether they are all of them)`` recorded in an eval ``metadata.json``."""
+    record = metadata.get("step0_best_fallbacks", {})
+    return list(record.get("entries", [])), record.get("count") is not None
 
 
 def method_sort_key(method: str) -> Tuple[int, str]:
@@ -1808,6 +1813,7 @@ def run_merge(args: argparse.Namespace) -> Dict[str, Any]:
         json.dumps(merged_corr, indent=2) + "\n",
     )
 
+    shard_step0 = [_step0_entries(s["metadata"]) for s in shard_metas]
     merged_meta = {
         "merged_at_utc": datetime.now(timezone.utc).isoformat(),
         "command": " ".join(sys.argv),
@@ -1816,7 +1822,9 @@ def run_merge(args: argparse.Namespace) -> Dict[str, Any]:
         "n_latents": len(merged_latents),
         "n_implied_corr_entries": len(merged_corr),
         "shards": shard_metas,
-        "step0_best_fallbacks": _step0_record([e for s in shard_metas for e in _step0_entries(s["metadata"])]),
+        "step0_best_fallbacks": _step0_record(
+            [e for entries, _ in shard_step0 for e in entries], all(complete for _, complete in shard_step0)
+        ),
     }
     atomic_write_text(out_dir / "metadata.json", json.dumps(merged_meta, indent=2) + "\n")
 
@@ -1907,7 +1915,9 @@ def run_replace(args: argparse.Namespace) -> Dict[str, Any]:
     base_meta, override_meta = (
         json.loads(p.read_text(encoding="utf-8")) if p.exists() else {} for p in (base_meta_path, override_meta_path)
     )
-    kept_step0 = [e for e in _step0_entries(base_meta) if e["domain"] not in replaced.get(e["method"], ())]
+    base_step0, base_complete = _step0_entries(base_meta)
+    override_step0, override_complete = _step0_entries(override_meta)
+    kept_step0 = [e for e in base_step0 if e["domain"] not in replaced.get(e["method"], ())]
     metadata = {
         "created_at_utc": datetime.now(timezone.utc).isoformat(),
         "git_head": git_head_sha(default_repo_root()),
@@ -1916,7 +1926,7 @@ def run_replace(args: argparse.Namespace) -> Dict[str, Any]:
         "override_dir": str(override_dir.resolve()),
         "replaced": replaced,
         "override_metadata": override_meta,
-        "step0_best_fallbacks": _step0_record(kept_step0 + _step0_entries(override_meta)),
+        "step0_best_fallbacks": _step0_record(kept_step0 + override_step0, base_complete and override_complete),
         "n_episode_rows": len(ordered_rows),
         "n_latents": len(merged_latents),
         "n_implied_corr_entries": len(merged_corr),

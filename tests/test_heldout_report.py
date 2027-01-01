@@ -39,6 +39,26 @@ class HeldoutSeedTest(unittest.TestCase):
         self.assertEqual(main.call_args_list[0].args[0][6:], ["--domains", "walker"])
 
 
+class PublishedDocsGuardTest(unittest.TestCase):
+    class Loaded(Exception):
+        pass
+
+    def _main(self, *argv: str):
+        with mock.patch.object(sys, "argv", ["build_heldout_report.py", *argv]), \
+                mock.patch.object(report, "load_heldout", side_effect=self.Loaded):
+            report.main()
+
+    def test_other_seeds_need_an_explicit_docs_dir(self):
+        for argv in ((), ("--eval-seeds-start", "25", "--num-eval-seeds", "3")):
+            with self.subTest(argv=argv), contextlib.redirect_stderr(io.StringIO()) as err, \
+                    self.assertRaises(SystemExit):
+                self._main(*argv)
+            self.assertIn("pass --docs-dir", err.getvalue())
+        for argv in (("--eval-seeds-start", "25"), ("--docs-dir", "/tmp/elsewhere")):
+            with self.subTest(argv=argv), self.assertRaises(self.Loaded):
+                self._main(*argv)
+
+
 class LoadHeldoutTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

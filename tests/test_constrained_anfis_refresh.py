@@ -210,6 +210,35 @@ class Step0BestGuardTest(SyntheticEvalCase):
         self.assertEqual(json.loads((replaced / "metadata.json").read_text())["step0_best_fallbacks"]["count"], 0)
 
 
+    def test_a_source_without_the_record_leaves_the_count_unknown(self):
+        legacy, checked = self.root / "legacy", self.root / "checked"
+        manifest = self._fallback_manifest()
+        self._eval(legacy, manifest, "--allow-step0-best")
+        self._eval(checked, manifest, "--allow-step0-best")
+        meta = json.loads((legacy / "metadata.json").read_text())
+        del meta["step0_best_fallbacks"]
+        (legacy / "metadata.json").write_text(json.dumps(meta))
+        known = json.loads((checked / "metadata.json").read_text())["step0_best_fallbacks"]["entries"]
+
+        def record(out: Path) -> dict:
+            return json.loads((out / "metadata.json").read_text())["step0_best_fallbacks"]
+
+        def unknown(entries: list) -> dict:
+            return {"count": None, "status": "unknown_in_legacy_source", "entries": entries}
+
+        merged = self.root / "merged"
+        lzs.main(["--mode", "merge", "--in-dirs", str(legacy), "--out-dir", str(merged)])
+        self.assertEqual(record(merged), unknown([]))
+        mixed = self.root / "mixed"
+        lzs.main(["--mode", "merge", "--in-dirs", str(merged), str(checked), "--out-dir", str(mixed)])
+        self.assertEqual(record(mixed), unknown(known))
+        for name, base, override, entries in (("legacy_base", legacy, checked, known),
+                                              ("legacy_override", checked, legacy, [])):
+            out = self.root / name
+            lzs.main(["--mode", "replace", "--base-dir", str(base), "--override-dir", str(override), "--out-dir", str(out)])
+            self.assertEqual(record(out), unknown(entries), name)
+
+
 class BackboneAndBlsConfigTest(SyntheticEvalCase):
     """``--bls-config`` / ``--softfb-config`` reach the solver and the loader and are recorded."""
 
@@ -336,10 +365,20 @@ class ManifestTest(unittest.TestCase):
 
 
 class CheckpointOptionTest(unittest.TestCase):
-    def test_v2_default_seeds_are_the_constrained_ones(self):
-        args = argparse.Namespace(anfis_root=Path("/c"), anfis_seeds={})
-        seeds = {task: v2.anfis_checkpoint(args, task)[0] for task in ("stand", "walk", "run", "flip")}
-        self.assertEqual(seeds, {"stand": 1000, "walk": 1060, "run": 1070, "flip": 1090})
+    def test_v2_default_seeds_follow_the_anfis_root(self):
+        tasks = ("stand", "walk", "run", "flip")
+        legacy = argparse.Namespace(anfis_root=None, anfis_seeds={})
+        picked = {task: v2.anfis_checkpoint(legacy, task) for task in tasks}
+        self.assertEqual({t: s for t, (s, _) in picked.items()}, {"stand": 1060, "walk": 1090, "run": 1010, "flip": 1000})
+        for task, (seed, path) in picked.items():
+            self.assertEqual(path.name, f"{task}_best.pt")
+            self.assertIn(f"cmaes_anfis_walker_clean_ft{seed}", path.parts)
+
+        given = argparse.Namespace(anfis_root=Path("/c"), anfis_seeds={})
+        picked = {task: v2.anfis_checkpoint(given, task) for task in tasks}
+        self.assertEqual({t: s for t, (s, _) in picked.items()}, {"stand": 1000, "walk": 1060, "run": 1070, "flip": 1090})
+        for task, (seed, path) in picked.items():
+            self.assertEqual(path, Path(f"/c/ft{seed}/models/{task}_best.pt"))
 
     def test_v2_and_p1_read_a_condition_directory(self):
         args = argparse.Namespace(anfis_root=Path("/c"), anfis_seeds=v2.parse_anfis_seeds("walk=1060,flip=1090"))

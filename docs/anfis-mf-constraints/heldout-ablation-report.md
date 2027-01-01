@@ -108,7 +108,7 @@ Mean is the average return. CVaR-20% is the mean of the two worst finetune seeds
 
 - All episodes use clean environments. Nothing here speaks to dynamics shift.
 - The five Stage 2 arms `frozen_mf_3232`, `cumulative_3232`, `bounded_sigbound_3232`, `cumulative_sigbound_3232` and `cumulative_noscale_3232` have only 3 seeds and low power. They appear in Appendix B and are not ranked here.
-- `point_mass_maze.py` lines 160 to 161 sample the initial position with the global `np.random.uniform` instead of the per-environment generator. Maze episodes therefore vary slightly across runs even for identical latents (411.6 here against 413.2 in `latent-z-stability`). Walker and Quadruped reproduce 800/800 episodes with a largest error of 0.0.
+- At evaluation time, prior to commit `5d2df60`, `point_mass_maze.py` sampled the initial position with the global `np.random.uniform` instead of the per-environment generator. Maze episodes therefore varied slightly across runs even for identical latents (411.6 here against 413.2 in `latent-z-stability`). Walker and Quadruped reproduce 800/800 episodes with a largest error of 0.0.
 - All contrasts beyond the pre-registered `latent-z-stability` Stage A check are (post-hoc / descriptive). The intervals are not corrected for multiple comparisons.
 
 ## Appendix A: Protocol, metric definitions, and reproducibility cross-check

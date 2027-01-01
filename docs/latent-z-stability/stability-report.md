@@ -44,7 +44,7 @@
 
 > Note: `Secondary (Backbone Reference)` (`Soft FB (z_r)`) changes the pretrained backbone and is visually separated from Frozen-FB test-time inference (`Frozen FB (z_r)`, `BLS`) and online finetuning arms in all plots and tables.
 
-> Implied-reward correlation is offline. Each latent's implied reward $B(s)^\top z$ is computed on one fixed set of 10,000 dataset states (`ref_seed 42`), not on rollout states.
+> Implied-reward correlation is offline. Each latent's implied reward $B(s)^\top \Sigma_B^{-1} z$ is computed on one fixed set of 10,000 dataset states (`ref_seed 42`), not on rollout states.
 
 ![Stage A Variance Decomposition](figures/variance_decomposition.png)
 
@@ -103,6 +103,8 @@
 ### A.1 Run Status
 
 All 9 arms completed 100% of planned evaluations (10 latents $\times$ 20 held-out test seeds 25..44 $\times$ 12 tasks = 2,400 episodes per arm; 21,600 episodes total).
+
+The published 25..44 tables still include 8 legacy T6.5 Maze `LoLA (z)` checkpoints that fell back to the untrained step-0 latent (`reach_bottom_left` 7, `reach_bottom_right` 1). T6.5 ran at `601c1e0`, before `22d9b3d` excluded step 0 from best-checkpoint selection.
 
 | Group | Arm | Finished (latents) | Running | Missing | Expected |
 |---|---|---:|---:|---:|---:|
