@@ -15,6 +15,7 @@ import yaml
 
 from zero_shot_rl.analysis.table6_aggregate import TASKS as TABLE6_TASKS
 from zero_shot_rl.analysis.table6_aggregate import aggregate as table6_aggregate
+from zero_shot_rl.analysis.table6_aggregate import select_checkpoint
 from zero_shot_rl.envs.sensors import (
     DOMAIN_TASKS,
     SUPPORTED_DOMAINS,
@@ -161,6 +162,24 @@ class ANFISZTest(unittest.TestCase):
             self.assertEqual(res.returncode, 0, res.stderr)
             self.assertIn("selected step 10", res.stdout)
 
+    def test_table6_selection_skips_step0_when_it_scores_highest(self):
+        iqm = {t: {0: 900.0, 10: 450.0, 20: 500.0} for t in TABLE6_TASKS}
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "table6.csv"
+            write_table6_csv(path, TABLE6_TASKS, iqm)
+            res = subprocess.run(
+                [sys.executable, "-m", "zero_shot_rl.analysis.table6_aggregate", str(path)],
+                cwd=REPO,
+                capture_output=True,
+                text=True,
+                env={"PYTHONPATH": str(REPO), "PATH": ""},
+            )
+        self.assertEqual(res.returncode, 0, res.stderr)
+        self.assertIn("selected step 20, all-task IQM 500.0", res.stdout)
+
+    def test_select_checkpoint_keeps_step0_when_nothing_was_trained(self):
+        self.assertEqual(select_checkpoint([0], np.array([7.0])), 0)
+
     def test_train_task_best_excludes_step0(self):
         z_dim = 8
         z_40k = F.normalize(torch.arange(1, z_dim + 1, dtype=torch.float32), dim=0) * math.sqrt(z_dim)
@@ -222,6 +241,7 @@ class ANFISZTest(unittest.TestCase):
             best_ckpt = torch.load(out_dir / "models" / "stand_best.pt", map_location="cpu", weights_only=True)
             final_ckpt = torch.load(out_dir / "models" / "stand_final.pt", map_location="cpu", weights_only=True)
             self.assertAlmostEqual(float(best_ckpt["meta"]["best_iqm"]), 600.0)
+            self.assertEqual(best_ckpt["meta"]["best_step"], 40000)
             torch.testing.assert_close(best_ckpt["meta"]["z"], z_40k, atol=1e-5, rtol=0)
             torch.testing.assert_close(final_ckpt["meta"]["z"], z_80k, atol=1e-5, rtol=0)
 

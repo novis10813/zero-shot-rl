@@ -10,7 +10,7 @@ import yaml
 
 from zero_shot_rl.analysis.anfis_mf_constraints.if_then import physical_terms
 from zero_shot_rl.analysis.anfis_mf_constraints.study import DOMAINS, Arm, Reference
-from zero_shot_rl.analysis.table6_aggregate import aggregate, load_scores
+from zero_shot_rl.analysis.table6_aggregate import aggregate, load_scores, select_checkpoint
 from zero_shot_rl.inference import iqm
 from zero_shot_rl.latent.geometry import angle_deg, latent_from_sum
 from zero_shot_rl.latent.anfis import rule_contributions
@@ -40,7 +40,7 @@ def summarize_returns(arm: Arm, artifacts: Path, seeds: Sequence[int] = ()) -> D
         arm = replace(arm, seeds=tuple(seeds))
     steps, scores, zr = load_returns(arm, artifacts)
     curve = aggregate(scores)
-    best = int(np.argmax(curve))
+    best = select_checkpoint(steps, curve)
     per_seed = [iqm(row) for row in scores[:, -1]]
     per_seed_select = [iqm(row) for row in scores[:, best]]
     return {

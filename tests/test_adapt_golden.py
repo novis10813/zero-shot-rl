@@ -16,6 +16,7 @@ import os
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import numpy as np
 import torch
@@ -158,6 +159,29 @@ def _assert_close(test: unittest.TestCase, got, want, path="") -> None:
             test.assertTrue(math.isclose(got, want, rel_tol=1e-6, abs_tol=1e-6), f"{path}: {got} != {want}")
     else:
         test.assertEqual(got, want, path)
+
+
+class ZeroUpdateBestTest(unittest.TestCase):
+    def test_rela_eval_before_the_first_actor_update_cannot_become_best(self):
+        agent = _tiny_fb()
+        obs = torch.randn(32, 24)
+        with torch.no_grad():
+            backward = agent.FB.backward_representation(obs).detach()
+        overrides = {**CASES["rela_z_scratch"][2], "actor_warmup_steps": 45}
+        # baseline, step 0, step 30 (no actor update yet), step 60: the un-updated latent scores higher
+        scores = iter([5.0, 100.0, 90.0, 1.0])
+        with tempfile.TemporaryDirectory() as tmp, mock.patch(
+            "zero_shot_rl.finetune.anfis_z.evaluate_zs",
+            lambda agent, zs, seeds, reward_fn, **kw: np.full((zs.shape[0], len(seeds)), next(scores)),
+        ):
+            train_task(
+                task="stand", task_index=0, domain="walker", agent=agent, features=None, backward_repr=backward,
+                target_rewards=torch.rand(32, 1), reward_fn=lambda physics: float(physics.torso_upright()),
+                cfg=_cfg("rela", "z", overrides), dynamics=None, out_dir=Path(tmp), device=torch.device("cpu"),
+            )
+            _, best = load_latent_checkpoint(Path(tmp) / "models" / "stand_best.pt")
+        self.assertEqual(best["best_iqm"], 1.0)
+        self.assertEqual(best["best_step"], 60)
 
 
 class AdaptGoldenTest(unittest.TestCase):

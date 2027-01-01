@@ -6,8 +6,9 @@ Aggregates per-seed eval CSVs the way appendix A.5 and Table 6 of Jeen et al. (2
    checkpoint; each task value is already the IQM of that checkpoint's rollouts.
 2. At each checkpoint, a task's score is the mean of that value over seeds.
 3. The all-task IQM of a checkpoint is the IQM (25% trimmed mean) of the task scores.
-4. The reported checkpoint is the one with the highest all-task IQM. Its per-task scores are
-   reported, with a 95% bootstrap interval over seeds (selected checkpoint held fixed).
+4. The reported checkpoint is the one with the highest all-task IQM among steps > 0 (step 0 is
+   the untrained model, used only when there is no other). Its per-task scores are reported, with
+   a 95% bootstrap interval over seeds (selected checkpoint held fixed).
 
 Run from the repo root:
     uv run python -m zero_shot_rl.analysis.table6_aggregate <run dir or csv of seed 0> <seed 1> ...
@@ -29,6 +30,13 @@ def aggregate(scores: np.ndarray) -> np.ndarray:
     """scores: [seeds, steps, tasks] -> all-task IQM per step, shape [steps]."""
     task_scores = scores.mean(axis=0)  # [steps, tasks]
     return np.array([iqm(row) for row in task_scores])
+
+
+def select_checkpoint(steps, curve: np.ndarray) -> int:
+    """Index of the highest all-task IQM among steps > 0; step 0 only when it is the only one."""
+    trained = np.flatnonzero(np.asarray(steps) > 0)
+    candidates = trained if trained.size else np.arange(len(curve))
+    return int(candidates[np.argmax(curve[candidates])])
 
 
 def load_scores(path) -> pd.DataFrame:
@@ -55,7 +63,7 @@ def main() -> None:
     scores = np.stack([run[TASKS].to_numpy() for run in runs])  # [seeds, steps, tasks]
 
     all_task_iqm = aggregate(scores)
-    best = int(np.argmax(all_task_iqm))
+    best = select_checkpoint(steps, all_task_iqm)
     task_scores = scores.mean(axis=0)
 
     rng = np.random.default_rng(args.seed)

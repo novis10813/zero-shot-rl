@@ -50,8 +50,8 @@ def read_rows(directory: Path) -> list:
         return sorted(csv.DictReader(f), key=lambda r: tuple(r.values()))
 
 
-class EvalThenReplaceTest(unittest.TestCase):
-    """``--mode eval --methods ... --manifest-overrides`` spliced into a full eval by ``--mode replace``."""
+class SyntheticEvalCase(unittest.TestCase):
+    """Runs ``latent_z_stability --mode eval`` with fake backbones, data and rollouts."""
 
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
@@ -94,6 +94,10 @@ class EvalThenReplaceTest(unittest.TestCase):
             lzs.main(["--mode", "eval", "--domains", "walker", "--device", "cpu", "--ref-seeds", "0", "1",
                       "--num-eval-seeds", "3", "--out-dir", str(out), "--manifest-overrides", f"walker={manifest}", *extra])
 
+
+class EvalThenReplaceTest(SyntheticEvalCase):
+    """``--mode eval --methods ... --manifest-overrides`` spliced into a full eval by ``--mode replace``."""
+
     def test_only_the_evaluated_method_changes(self):
         base, shard, merged = self.root / "base", self.root / "shard", self.root / "merged"
         self._eval(base, self._manifest("old", {ANFIS_METHOD: 1.0, "CMA-ES (z)": 2.0}))
@@ -135,6 +139,70 @@ class EvalThenReplaceTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "differ from base"):
             lzs.main(["--mode", "replace", "--base-dir", str(base), "--override-dir", str(shard), "--out-dir", str(self.root / "out")])
         self.assertFalse((self.root / "out").exists())
+
+
+class Step0BestGuardTest(SyntheticEvalCase):
+    """A ``*_best.pt`` holding the untrained latent is refused before anything is rolled out."""
+
+    Z_R = torch.tensor([1.0, -1.0, 1.0, -1.0])
+
+    def _checkpoints(self, name: str, cases: dict) -> Path:
+        """cases: latent_id -> (file suffix, z, extra meta, table6 scores by step or None)"""
+        entries = []
+        for latent_id, (suffix, z, meta, table6) in cases.items():
+            run = self.root / f"{name}_{latent_id}"
+            pt = run / "models" / f"stand_{suffix}.pt"
+            pt.parent.mkdir(parents=True)
+            torch.save({"meta": {"z": z, "z_r": self.Z_R, **meta}}, pt)
+            if table6 is not None:
+                (run / "table6.csv").write_text("step,stand\n" + "".join(f"{s},{v:.6f}\n" for s, v in table6.items()))
+            entries.append({"method": "CMA-ES (z)", "run_id": latent_id, "task": "stand", "source_type": "pt",
+                            "source_path": str(pt), "selected_step": 0})
+        path = self.root / f"{name}.json"
+        path.write_text(json.dumps(entries))
+        return path
+
+    def _fallback_manifest(self) -> Path:
+        trained = self.Z_R + 0.5
+        return self._checkpoints("step0", {
+            "ft1000": ("best", self.Z_R + 1e-7, {}, None),
+            "ft1010": ("best", trained, {"best_step": 0}, None),
+            # legacy checkpoint without best_step whose score only step 0 reached
+            "ft1020": ("best", trained, {"best_iqm": 900.0}, {0: 900.0, 40000: 500.0}),
+            # legacy tie (zero-reward task): the manifest says step 0, the latent is a trained one
+            "ft1030": ("best", trained, {"best_iqm": 0.0}, {0: 0.0, 40000: 0.0}),
+            "ft1040": ("final", self.Z_R, {}, None),
+        })
+
+    def test_default_lists_every_offender_and_rolls_nothing_out(self):
+        out = self.root / "out"
+        with self.assertRaises(ValueError) as caught:
+            self._eval(out, self._fallback_manifest())
+        message = str(caught.exception)
+        for latent_id in ("ft1000", "ft1010", "ft1020"):
+            self.assertIn(f"step0_{latent_id}/models/stand_best.pt", message)
+        for latent_id in ("ft1030", "ft1040"):
+            self.assertNotIn(latent_id, message)
+        self.assertIn("walker | CMA-ES (z) | stand", message)
+        self.assertEqual(self.loaded, [])
+        self.assertFalse(out.exists())
+
+    def test_opt_in_evaluates_and_records_the_fallbacks_through_replace(self):
+        base, shard, merged = self.root / "base", self.root / "shard", self.root / "merged"
+        manifest = self._fallback_manifest()
+        self._eval(base, manifest, "--allow-step0-best")
+        recorded = json.loads((base / "metadata.json").read_text())["step0_best_fallbacks"]
+        self.assertEqual(recorded["count"], 3)
+        self.assertEqual([e["latent_id"] for e in recorded["entries"]], ["ft1000", "ft1010", "ft1020"])
+
+        clean = {i: ("best", self.Z_R + 0.5, {"best_step": 40000}, None) for i in ("ft1000", "ft1010", "ft1020", "ft1030", "ft1040")}
+        self._eval(shard, self._checkpoints("clean", clean), "--methods", "CMA-ES (z)")
+        self.assertEqual(json.loads((shard / "metadata.json").read_text())["step0_best_fallbacks"]["count"], 0)
+        lzs.main(["--mode", "merge", "--in-dirs", str(base), "--out-dir", str(merged)])
+        self.assertEqual(json.loads((merged / "metadata.json").read_text())["step0_best_fallbacks"], recorded)
+        replaced = self.root / "replaced"
+        lzs.main(["--mode", "replace", "--base-dir", str(merged), "--override-dir", str(shard), "--out-dir", str(replaced)])
+        self.assertEqual(json.loads((replaced / "metadata.json").read_text())["step0_best_fallbacks"]["count"], 0)
 
 
 class ManifestTest(unittest.TestCase):

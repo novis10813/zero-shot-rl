@@ -222,6 +222,54 @@ def parse_manifest_overrides(
     return out
 
 
+STEP0_Z_TOLERANCE = 1e-5
+
+
+def _beats_every_trained_step(pt_path: Path, task: str, best_iqm: Optional[float]) -> bool:
+    """Whether only step 0 of the run's ``table6.csv`` can have produced ``best_iqm``."""
+    table = pt_path.parent.parent / "table6.csv"
+    if best_iqm is None or not table.is_file():
+        return False
+    with open(table, newline="", encoding="utf-8") as f:
+        trained = [float(row[task]) for row in csv.DictReader(f) if int(row["step"]) > 0]
+    # table6.csv rounds to 6 decimals; a tie with a trained step is not evidence of step 0.
+    return bool(trained) and best_iqm > max(trained) + 1e-5
+
+
+def step0_best_fallbacks(specs: Sequence[OnlineLatentSpec]) -> List[Dict[str, str]]:
+    """``*_best.pt`` entries that hold the untrained step-0 latent rather than a finetuned one."""
+    import torch
+
+    found: List[Dict[str, str]] = []
+    for sp in specs:
+        if not sp.source_path.name.endswith("_best.pt"):
+            continue
+        ckpt = torch.load(sp.source_path, map_location="cpu", weights_only=True)
+        meta = ckpt.get("meta", ckpt)
+        z, z_r = meta.get("z"), meta.get("z_r")
+        if meta.get("best_step") == 0:
+            reason = "best_step == 0"
+        elif z is not None and z_r is not None and float((z - z_r).abs().max()) < STEP0_Z_TOLERANCE:
+            reason = "z == z_r"
+        elif meta.get("best_step") is None and _beats_every_trained_step(sp.source_path, sp.task, meta.get("best_iqm")):
+            reason = "best_iqm is the step-0 score in table6.csv"
+        else:
+            continue
+        found.append({
+            "domain": sp.domain, "method": sp.method, "task": sp.task, "latent_id": sp.latent_id,
+            "path": str(sp.source_path), "reason": reason,
+        })
+    return found
+
+
+def _step0_record(entries: Sequence[Mapping[str, str]]) -> Dict[str, Any]:
+    return {"count": len(entries), "entries": list(entries)}
+
+
+def _step0_entries(metadata: Mapping[str, Any]) -> List[Dict[str, str]]:
+    return list(metadata.get("step0_best_fallbacks", {}).get("entries", []))
+
+
 def method_sort_key(method: str) -> Tuple[int, str]:
     """Stable display ordering for methods across tables and plots."""
     try:
@@ -836,8 +884,6 @@ def run_eval(args: argparse.Namespace) -> None:
     overrides = parse_manifest_overrides(args.manifest_overrides or (), args.domains, repo_root)
     want_refs = bool(methods & {*OFFLINE_METHODS, SOFT_METHOD})
     out_dir = Path(args.out_dir)
-    out_dir.mkdir(parents=True, exist_ok=True)
-
     csv_path = out_dir / "eval_episodes.csv"
     corr_path = out_dir / "implied_rewards_corr.json"
     meta_path = out_dir / "metadata.json"
@@ -845,6 +891,31 @@ def run_eval(args: argparse.Namespace) -> None:
     eval_seeds = [int(args.eval_seeds_start) + i for i in range(int(args.num_eval_seeds))]
     ref_seeds = [int(s) for s in args.ref_seeds]
 
+    online_specs: Dict[str, List[OnlineLatentSpec]] = {}
+    for domain in args.domains:
+        tasks = resolve_domain_tasks(domain, args.tasks, strict_unknown=(len(args.domains) == 1))
+        online_specs[domain] = [
+            sp
+            for sp in load_online_manifest_specs(
+                domain, repo_root=repo_root, manifest_paths=overrides.get(domain), tasks=tasks
+            )
+            if sp.method in methods
+        ]
+        if args.methods:
+            absent = methods - {*OFFLINE_METHODS, SOFT_METHOD} - {sp.method for sp in online_specs[domain]}
+            if absent:
+                raise ValueError(f"{domain}: no manifest entries for requested methods {sorted(absent)}")
+    fallbacks = step0_best_fallbacks([sp for specs in online_specs.values() for sp in specs])
+    if fallbacks and not args.allow_step0_best:
+        listing = "\n".join(
+            f"  {e['domain']} | {e['method']} | {e['task']} | {e['path']} ({e['reason']})" for e in fallbacks
+        )
+        raise ValueError(
+            f"{len(fallbacks)} *_best.pt entries hold the untrained step-0 latent; point the manifest at "
+            f"trained checkpoints, or pass --allow-step0-best for a legacy audit:\n{listing}"
+        )
+
+    out_dir.mkdir(parents=True, exist_ok=True)
     if not args.resume and csv_path.exists():
         raise FileExistsError(f"Refusing to overwrite {csv_path}; pass --resume to continue")
 
@@ -908,6 +979,7 @@ def run_eval(args: argparse.Namespace) -> None:
             "cos_tol": 1e-3,
         },
         "checkpoint_sha256": checkpoint_sha256,
+        "step0_best_fallbacks": _step0_record(fallbacks),
     }
     atomic_write_text(meta_path, json.dumps(metadata, indent=2) + "\n")
 
@@ -1018,19 +1090,8 @@ def run_eval(args: argparse.Namespace) -> None:
             del obs_t, b_repr
 
         # Online finetuned checkpoints from T6.5 clean manifests
-        online_specs = [
-            sp
-            for sp in load_online_manifest_specs(
-                domain, repo_root=repo_root, manifest_paths=overrides.get(domain), tasks=tasks
-            )
-            if sp.method in methods
-        ]
-        if args.methods:
-            absent = methods - {*OFFLINE_METHODS, SOFT_METHOD} - {sp.method for sp in online_specs}
-            if absent:
-                raise ValueError(f"{domain}: no manifest entries for requested methods {sorted(absent)}")
-        print(f"[{domain}] Loaded {len(online_specs)} online finetuned latent specs from manifests", flush=True)
-        for sp in online_specs:
+        print(f"[{domain}] Loaded {len(online_specs[domain])} online finetuned latent specs from manifests", flush=True)
+        for sp in online_specs[domain]:
             z_pt = _load_z_from_pt(sp.source_path, device=device)
             z_pt_np = z_pt.detach().cpu().numpy().astype(np.float32)
             key_pt = (domain, sp.group, sp.method, sp.task, sp.latent_id)
@@ -1707,6 +1768,7 @@ def run_merge(args: argparse.Namespace) -> Dict[str, Any]:
         "n_latents": len(merged_latents),
         "n_implied_corr_entries": len(merged_corr),
         "shards": shard_metas,
+        "step0_best_fallbacks": _step0_record([e for s in shard_metas for e in _step0_entries(s["metadata"])]),
     }
     atomic_write_text(out_dir / "metadata.json", json.dumps(merged_meta, indent=2) + "\n")
 
@@ -1793,7 +1855,11 @@ def run_replace(args: argparse.Namespace) -> Dict[str, Any]:
     replaced: Dict[str, List[str]] = {}
     for domain, method in targets:
         replaced.setdefault(method, []).append(domain)
-    override_meta_path = override_dir / "metadata.json"
+    base_meta_path, override_meta_path = base_dir / "metadata.json", override_dir / "metadata.json"
+    base_meta, override_meta = (
+        json.loads(p.read_text(encoding="utf-8")) if p.exists() else {} for p in (base_meta_path, override_meta_path)
+    )
+    kept_step0 = [e for e in _step0_entries(base_meta) if e["domain"] not in replaced.get(e["method"], ())]
     metadata = {
         "created_at_utc": datetime.now(timezone.utc).isoformat(),
         "git_head": git_head_sha(default_repo_root()),
@@ -1801,9 +1867,8 @@ def run_replace(args: argparse.Namespace) -> Dict[str, Any]:
         "base_dir": str(base_dir.resolve()),
         "override_dir": str(override_dir.resolve()),
         "replaced": replaced,
-        "override_metadata": (
-            json.loads(override_meta_path.read_text(encoding="utf-8")) if override_meta_path.exists() else {}
-        ),
+        "override_metadata": override_meta,
+        "step0_best_fallbacks": _step0_record(kept_step0 + _step0_entries(override_meta)),
         "n_episode_rows": len(ordered_rows),
         "n_latents": len(merged_latents),
         "n_implied_corr_entries": len(merged_corr),
@@ -1860,6 +1925,11 @@ def build_parser() -> argparse.ArgumentParser:
         default=None,
         metavar="DOMAIN=PATH",
         help="In --mode eval, read these manifests for DOMAIN instead of its defaults (repeat DOMAIN for several)",
+    )
+    parser.add_argument(
+        "--allow-step0-best",
+        action="store_true",
+        help="Legacy audits only: evaluate *_best.pt entries that hold the untrained step-0 latent",
     )
     parser.add_argument(
         "--ref-seeds",

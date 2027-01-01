@@ -504,14 +504,19 @@ def train_task(
         device=device,
     )
 
+    latent_param.eval()
+    with torch.no_grad():
+        initial_z = latent_param.compute_z().clone()
+
     eval_rows: List[Dict[str, Any]] = []
     iqm_by_step: Dict[int, float] = {}
     best_iqm = -float("inf")
+    best_step: Optional[int] = None
     best_state: Optional[Dict[str, torch.Tensor]] = None
     best_z: Optional[torch.Tensor] = None
 
     def run_eval(step_labels: Sequence[int]) -> None:
-        nonlocal best_iqm, best_state, best_z
+        nonlocal best_iqm, best_step, best_state, best_z
         latent_param.eval()
         with torch.no_grad():
             mu_z = latent_param.compute_z()
@@ -522,8 +527,11 @@ def train_task(
             iqm_by_step[label] = score
             for s_id, r in zip(eval_seeds, rets):
                 eval_rows.append({"task": task, "step": label, "episode_seed": s_id, "return": float(r)})
-        if any(label > 0 for label in step_labels) and score > best_iqm:
+        # ReLA's warmup can reach an eval step before the first update of the latent.
+        updated = not torch.allclose(mu_z, initial_z, rtol=0, atol=1e-6)
+        if updated and any(label > 0 for label in step_labels) and score > best_iqm:
             best_iqm = score
+            best_step = int(step_labels[-1])
             best_state = latent_param.snapshot_state()
             best_z = mu_z.detach().cpu().clone()
         unit = "env_steps" if budget_cfg["max_env_steps"] is not None else "step"
@@ -591,6 +599,7 @@ def train_task(
             models_dir / f"{task}_best.pt",
             z=best_z,
             best_iqm=best_iqm,
+            best_step=best_step,
             **common_meta,
         )
 

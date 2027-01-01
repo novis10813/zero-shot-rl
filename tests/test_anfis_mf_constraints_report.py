@@ -1,11 +1,16 @@
 """The IF-THEN tables of docs/anfis-mf-constraints describe the ANFIS they were read from."""
 
+import tempfile
 import unittest
+from pathlib import Path
 
 import numpy as np
 import torch
 
 from zero_shot_rl.analysis.anfis_mf_constraints.if_then import as_record, build_rule_table, markdown
+from zero_shot_rl.analysis.anfis_mf_constraints.metrics import summarize_returns
+from zero_shot_rl.analysis.anfis_mf_constraints.study import DOMAINS, Arm
+from zero_shot_rl.finetune.anfis_z import write_table6_csv
 from zero_shot_rl.latent.anfis import ANFIS
 
 
@@ -37,6 +42,21 @@ def rebuild(model, record, x):
         f = rule["intercept"] + (values - np.array(rule["xbar"])) @ np.array(rule["slopes"])
         out += w[:, rule["index"]] * f
     return out
+
+
+class SummarizeReturnsTest(unittest.TestCase):
+    def test_select_skips_step0_when_it_scores_highest(self):
+        tasks = DOMAINS["walker"].tasks
+        arm = Arm("arm", "arm", "walker", "", (1000, 1010), "ft{seed}")
+        with tempfile.TemporaryDirectory() as tmp:
+            for seed in arm.seeds:
+                run = arm.run_dir(Path(tmp), seed)
+                run.mkdir()
+                for name, scores in (("table6.csv", {0: 900.0, 10: 450.0, 20: 500.0}), ("baseline_table6.csv", {0: 900.0})):
+                    write_table6_csv(run / name, tasks, {t: scores for t in tasks})
+            summary = summarize_returns(arm, Path(tmp))
+        self.assertEqual((summary["select_step"], summary["select_iqm"]), (20, 500.0))
+        self.assertEqual(summary["per_seed_select_iqm"], [500.0, 500.0])
 
 
 class RuleTableTest(unittest.TestCase):
