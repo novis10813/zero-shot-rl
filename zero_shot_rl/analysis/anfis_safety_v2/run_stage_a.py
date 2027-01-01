@@ -2,7 +2,9 @@
 
     uv run python -m zero_shot_rl.analysis.anfis_safety_v2.run_stage_a --out artifacts/anfis-semantic-viz/v2 --device cuda:0
 
-``--anfis-root <cond> --anfis-seeds stand=1000,walk=1060,...`` analyses other checkpoints than the T6.5 defaults.
+``--anfis-root <cond>`` analyses other checkpoints than the T6.5 ones. The default seeds are those of the
+constrained ``walker_4d_t3`` condition; to rerun the legacy T6.5 analysis pass
+``--anfis-seeds stand=1060,walk=1090,run=1010,flip=1000``.
 
 The FB policy only runs inference; nothing is trained. Outputs follow the layout of viz-plan.md §6.
 """

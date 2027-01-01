@@ -25,6 +25,7 @@ from zero_shot_rl.analysis.posthoc_anfis_projection import reference as R
 from zero_shot_rl.analysis.posthoc_anfis_projection import run_stage_a as posthoc
 from zero_shot_rl.analysis.posthoc_anfis_projection import solvers as S
 from zero_shot_rl.envs.sensors import SENSOR_REGISTRY
+from zero_shot_rl.latent import bls
 from zero_shot_rl.latent.anfis import ANFIS, ConstrainedGaussianMembership, get_consequent_theta, set_consequent_theta
 
 REPO = Path(__file__).resolve().parents[1]
@@ -60,6 +61,7 @@ class SyntheticEvalCase(unittest.TestCase):
         for name in ("fb.pt", "soft.pt"):
             (self.root / name).write_bytes(name.encode())
         self.loaded = []
+        self.batch_sizes = []
 
     def _manifest(self, name: str, methods: dict, seeds=(1000, 1010)) -> Path:
         entries = []
@@ -83,14 +85,17 @@ class SyntheticEvalCase(unittest.TestCase):
             "fb_checkpoint": str(self.root / "fb.pt"), "softfb_checkpoint": str(self.root / "soft.pt"),
             "dataset_path": str(self.root / "unused.npz"), "tasks": ("stand",), "manifests": (),
         }
+        def evaluate_zs(agent, zs, seeds, reward_fn, **kw):
+            self.batch_sizes.append(len(zs))
+            return np.tile(zs[:, :1].numpy() * 100, (1, len(seeds)))
+
         rng = np.random.default_rng(0)
         obs, rewards = rng.standard_normal((200, 4)).astype(np.float32), rng.random((200, 1)).astype(np.float32)
         with mock.patch.dict(lzs.DOMAIN_CONFIGS, {"walker": config}), \
                 mock.patch.object(lzs, "_load_domain_dataset_once", return_value=(obs, obs, SimpleNamespace(reward_functions={"stand": None}))), \
                 mock.patch.object(lzs, "_sample_reference_subset_from_pool", return_value=(obs, {"stand": rewards})), \
                 mock.patch("zero_shot_rl.agents.base.load_agent", load_agent), \
-                mock.patch("zero_shot_rl.adapt.common.evaluate_zs",
-                           lambda agent, zs, seeds, reward_fn, **kw: np.tile(zs[:, :1].numpy() * 100, (1, len(seeds)))):
+                mock.patch("zero_shot_rl.adapt.common.evaluate_zs", evaluate_zs):
             lzs.main(["--mode", "eval", "--domains", "walker", "--device", "cpu", "--ref-seeds", "0", "1",
                       "--num-eval-seeds", "3", "--out-dir", str(out), "--manifest-overrides", f"walker={manifest}", *extra])
 
@@ -205,6 +210,97 @@ class Step0BestGuardTest(SyntheticEvalCase):
         self.assertEqual(json.loads((replaced / "metadata.json").read_text())["step0_best_fallbacks"]["count"], 0)
 
 
+class BackboneAndBlsConfigTest(SyntheticEvalCase):
+    """``--bls-config`` / ``--softfb-config`` reach the solver and the loader and are recorded."""
+
+    TUNED = {"target_cos": 0.99, "lr": 0.003, "top_frac": 0.2, "steps": 7}
+
+    def _json(self, name: str, payload: dict) -> str:
+        path = self.root / name
+        path.write_text(json.dumps(payload))
+        return str(path)
+
+    def _eval_recording_bls(self, out: Path, *extra: str) -> list:
+        calls = []
+        real = bls.bls_infer_z
+
+        def recording(**kwargs):
+            calls.append({k: kwargs[k] for k in self.TUNED})
+            return real(**kwargs)
+
+        with mock.patch.object(bls, "bls_infer_z", recording):
+            self._eval(out, self._manifest(out.name, {ANFIS_METHOD: 1.0}), *extra)
+        return calls
+
+    def test_configs_replace_the_defaults_and_soft_fb_keeps_batch_one(self):
+        (self.root / "s2.pt").write_bytes(b"s2")
+        bls_config = self._json("bls.json", {"walker": {"stand": self.TUNED}})
+        softfb_config = self._json("softfb.json", {"walker": str(self.root / "s2.pt")})
+        calls = self._eval_recording_bls(self.root / "out", "--bls-config", bls_config, "--softfb-config", softfb_config)
+
+        self.assertEqual(calls, [self.TUNED, self.TUNED])  # one per ref seed
+        self.assertEqual(self.loaded, ["fb.pt", "s2.pt"])
+        self.assertEqual(set(self.batch_sizes), {1})
+        meta = json.loads((self.root / "out" / "metadata.json").read_text())
+        self.assertEqual(meta["bls_config"]["params"], {"walker": {"stand": self.TUNED}})
+        self.assertEqual(meta["softfb_config"]["checkpoints"], {"walker": str(self.root / "s2.pt")})
+        self.assertIn(str(self.root / "s2.pt"), meta["checkpoint_sha256"])
+
+    def test_without_configs_the_defaults_apply(self):
+        calls = self._eval_recording_bls(self.root / "out")
+        self.assertEqual(calls[0], {"target_cos": 0.95, "lr": 0.03, "top_frac": 0.05, "steps": 500})
+        self.assertEqual(self.loaded, ["fb.pt", "soft.pt"])
+        meta = json.loads((self.root / "out" / "metadata.json").read_text())
+        self.assertEqual((meta["bls_config"], meta["softfb_config"]), (None, None))
+
+    def test_partial_configs_are_refused_before_any_output(self):
+        manifest = self._manifest("m", {ANFIS_METHOD: 1.0})
+        bad = {
+            "--bls-config": [{"walker": {}}, {"walker": {"stand": {"lr": 0.1}}}, {"ant": {}}],
+            "--softfb-config": [{}, {"walker": "a.pt", "ant": "b.pt"}],
+        }
+        for flag, payloads in bad.items():
+            for payload in payloads:
+                with self.subTest(flag=flag, payload=payload), self.assertRaises(ValueError):
+                    self._eval(self.root / "out", manifest, flag, self._json("bad.json", payload))
+        self.assertFalse((self.root / "out").exists())
+
+    def test_resume_refuses_another_config(self):
+        bls_config = self._json("bls.json", {"walker": {"stand": self.TUNED}})
+        manifest = self._manifest("m", {ANFIS_METHOD: 1.0})
+        self._eval(self.root / "out", manifest, "--bls-config", bls_config)
+        with self.assertRaises(ValueError):
+            self._eval(self.root / "out", manifest, "--resume")
+        self._eval(self.root / "out", manifest, "--bls-config", bls_config, "--resume")
+
+    def test_tracked_s2_configs_cover_the_tuned_domains_and_all_backbones(self):
+        configs = REPO / "configs" / "latent-z-stability"
+        tuned = lzs.load_bls_config(configs / "bls_tuned_s2.json")
+        self.assertEqual(set(tuned), {"walker", "quadruped"})
+        self.assertEqual(tuned["walker"]["flip"], {"target_cos": 0.995, "lr": 0.003, "top_frac": 0.2, "steps": 500})
+        self.assertEqual(tuned["quadruped"]["jump"], {"target_cos": 0.98, "lr": 0.03, "top_frac": 0.05, "steps": 500})
+        ckpts = lzs.load_softfb_config(configs / "softfb_s2_checkpoints.json", tuple(lzs.DOMAIN_CONFIGS), REPO)
+        self.assertEqual({d: p.name for d, p in ckpts.items()},
+                         {"walker": "900000.pt", "quadruped": "300000.pt", "point_mass_maze": "820000.pt"})
+
+
+class CustomMethodLabelTest(SyntheticEvalCase):
+    ARM = "bounded_3232 (best)"
+
+    def test_manifest_labels_are_evaluated_without_methods(self):
+        out = self.root / "out"
+        self._eval(out, self._manifest("m", {self.ARM: 1.0, "LoLA": 2.0}))
+        self.assertEqual({r["method"] for r in read_rows(out)},
+                         {"Frozen FB (z_r)", "BLS", "Soft FB (z_r)", "LoLA (z)", self.ARM})
+
+    def test_methods_selects_a_manifest_label_and_rejects_a_typo(self):
+        manifest = self._manifest("m", {self.ARM: 1.0, "LoLA": 2.0})
+        self._eval(self.root / "out", manifest, "--methods", self.ARM)
+        self.assertEqual({r["method"] for r in read_rows(self.root / "out")}, {self.ARM})
+        with self.assertRaises(ValueError):
+            self._eval(self.root / "typo", manifest, "--methods", "bounded_3232 (bset)")
+
+
 class ManifestTest(unittest.TestCase):
     def test_each_domain_lists_40_benchmark_anfis_checkpoints(self):
         conditions = {"walker": "walker_4d_t3", "quadruped": "quadruped_3d_t3", "point_mass_maze": "maze_2d_t3"}
@@ -240,6 +336,11 @@ class ManifestTest(unittest.TestCase):
 
 
 class CheckpointOptionTest(unittest.TestCase):
+    def test_v2_default_seeds_are_the_constrained_ones(self):
+        args = argparse.Namespace(anfis_root=Path("/c"), anfis_seeds={})
+        seeds = {task: v2.anfis_checkpoint(args, task)[0] for task in ("stand", "walk", "run", "flip")}
+        self.assertEqual(seeds, {"stand": 1000, "walk": 1060, "run": 1070, "flip": 1090})
+
     def test_v2_and_p1_read_a_condition_directory(self):
         args = argparse.Namespace(anfis_root=Path("/c"), anfis_seeds=v2.parse_anfis_seeds("walk=1060,flip=1090"))
         self.assertEqual(v2.anfis_checkpoint(args, "walk"), (1060, Path("/c/ft1060/models/walk_best.pt")))

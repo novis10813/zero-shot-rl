@@ -1,0 +1,5 @@
+{
+  "walker": "artifacts/runs/soft_fb/walker-softfb-min-b512-s4/checkpoints/900000.pt",
+  "quadruped": "artifacts/runs/soft_fb/quadruped-softfb-min-b512-s3/checkpoints/300000.pt",
+  "point_mass_maze": "artifacts/runs/soft_fb/point_mass_maze-softfb-min-b512-s3/checkpoints/820000.pt"
+}

@@ -2,7 +2,8 @@
 
 from zero_shot_rl.analysis.anfis_semantic_viz.paths import DOMAIN, SENSORS, TASKS  # noqa: F401
 
-ANFIS_SEEDS = {"stand": 1060, "walk": 1090, "run": 1010, "flip": 1000}
+# Seeds adopted for the constrained walker_4d_t3 checkpoints (docs/anfis-semantic-viz/report.md).
+ANFIS_SEEDS = {"stand": 1000, "walk": 1060, "run": 1070, "flip": 1090}
 SUPPRESSED = {
     "stand": ("torso_height",),
     "walk": ("horizontal_velocity",),

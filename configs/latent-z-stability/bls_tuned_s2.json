@@ -1,0 +1,54 @@
+{
+  "walker": {
+    "stand": {
+      "target_cos": 0.99,
+      "lr": 0.03,
+      "top_frac": 0.1,
+      "steps": 500
+    },
+    "walk": {
+      "target_cos": 0.995,
+      "lr": 0.03,
+      "top_frac": 0.05,
+      "steps": 500
+    },
+    "run": {
+      "target_cos": 0.995,
+      "lr": 0.003,
+      "top_frac": 0.2,
+      "steps": 500
+    },
+    "flip": {
+      "target_cos": 0.995,
+      "lr": 0.003,
+      "top_frac": 0.2,
+      "steps": 500
+    }
+  },
+  "quadruped": {
+    "stand": {
+      "target_cos": 0.99,
+      "lr": 0.03,
+      "top_frac": 0.2,
+      "steps": 500
+    },
+    "jump": {
+      "target_cos": 0.98,
+      "lr": 0.03,
+      "top_frac": 0.05,
+      "steps": 500
+    },
+    "roll": {
+      "target_cos": 0.99,
+      "lr": 0.03,
+      "top_frac": 0.2,
+      "steps": 500
+    },
+    "roll_fast": {
+      "target_cos": 0.98,
+      "lr": 0.003,
+      "top_frac": 0.05,
+      "steps": 500
+    }
+  }
+}

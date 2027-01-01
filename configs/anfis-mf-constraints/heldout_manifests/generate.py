@@ -2,8 +2,10 @@
 
 ``python generate.py`` writes the three domain manifests next to this file.
 ``python generate.py eval --manifest-overrides ... --out-dir ...`` runs
-``latent_z_stability --mode eval`` on them. The stock CLI silently skips method labels that are
-not in its ``METHOD_ORDER``, so ``eval`` registers this file's labels first.
+``latent_z_stability --mode eval`` on them, on held-out seeds that must not touch the selection
+seeds 5..24 (default ``--eval-seeds-start 45 --num-eval-seeds 20``; the published report used 25).
+``eval`` registers this file's labels in ``METHOD_ORDER`` so outputs list the arms in ``ARMS`` order.
+Without ``--methods``, it also scores the built-in baselines such as ``Frozen FB (z_r)``.
 """
 
 from __future__ import annotations
@@ -11,6 +13,7 @@ from __future__ import annotations
 import csv
 import json
 import sys
+from argparse import ArgumentParser
 from pathlib import Path
 
 import torch
@@ -24,6 +27,7 @@ STAGE3 = "artifacts/anfis-mf-constraints/stage3-multidomain"
 CHECKPOINTS = ("best", "final")
 TEN_SEEDS = tuple(f"ft{n}" for n in range(1000, 1100, 10))
 THREE_SEEDS = TEN_SEEDS[:3]
+SELECTION_SEEDS = tuple(range(5, 25))  # the training-loop episodes that picked *_best.pt
 
 # domain -> (stage directory, arm directory, method label, seeds)
 ARMS = {
@@ -49,6 +53,18 @@ ARMS = {
 
 def method_label(label: str, checkpoint: str) -> str:
     return f"{label} ({checkpoint})"
+
+
+def heldout_seeds(start: int, num: int) -> tuple[int, ...]:
+    seeds = tuple(range(start, start + num))
+    if not seeds or set(seeds) & set(SELECTION_SEEDS):
+        raise ValueError(f"held-out seeds {seeds} must be non-empty and disjoint from selection seeds 5..24")
+    return seeds
+
+
+def add_seed_args(parser: ArgumentParser) -> None:
+    parser.add_argument("--eval-seeds-start", type=int, default=45)
+    parser.add_argument("--num-eval-seeds", type=int, default=20)
 
 
 def selected_step(run_dir: Path, task: str, checkpoint: str) -> int:
@@ -101,6 +117,10 @@ def write_manifests() -> None:
 
 
 def run_eval(argv: list[str]) -> None:
+    parser = ArgumentParser(add_help=False, allow_abbrev=False)
+    add_seed_args(parser)
+    args, rest = parser.parse_known_args(argv)
+    heldout_seeds(args.eval_seeds_start, args.num_eval_seeds)
     labels = tuple(
         method_label(label, checkpoint)
         for arms in ARMS.values()
@@ -108,7 +128,8 @@ def run_eval(argv: list[str]) -> None:
         for checkpoint in CHECKPOINTS
     )
     latent_z_stability.METHOD_ORDER = (*latent_z_stability.METHOD_ORDER, *labels)
-    latent_z_stability.main(["--mode", "eval", *argv])
+    seeds = ["--eval-seeds-start", str(args.eval_seeds_start), "--num-eval-seeds", str(args.num_eval_seeds)]
+    latent_z_stability.main(["--mode", "eval", *seeds, *rest])
 
 
 if __name__ == "__main__":

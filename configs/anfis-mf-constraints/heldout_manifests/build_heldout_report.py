@@ -3,6 +3,10 @@
 Run from the repo root:
     CUDA_VISIBLE_DEVICES="" uv run python configs/anfis-mf-constraints/heldout_manifests/build_heldout_report.py
 
+The held-out seeds are checked against the ``metadata.json`` of ``--heldout-dir`` and must be disjoint
+from the selection seeds 5..24. The published report is on seeds 25..44, so rebuild it with
+``--eval-seeds-start 25``. ``Frozen FB (z_r)`` rows are added to the tables when the evaluation has them.
+
 No policy is rolled out. MF health of the sensor-expansion arms replays stored dataset transitions to
 read sensor values. Tables are printed to stdout and spliced into the `<!-- BEGIN generated: name -->`
 blocks of the report.
@@ -20,7 +24,16 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import torch
-from generate import ARMS, CHECKPOINTS, REPO_ROOT, TEN_SEEDS, method_label
+from generate import (
+    ARMS,
+    CHECKPOINTS,
+    REPO_ROOT,
+    SELECTION_SEEDS,
+    TEN_SEEDS,
+    add_seed_args,
+    heldout_seeds,
+    method_label,
+)
 from matplotlib.lines import Line2D
 
 from zero_shot_rl.analysis.anfis_mf_constraints.build_report import splice, table
@@ -33,12 +46,13 @@ ARTIFACTS = REPO_ROOT / "artifacts"
 HELDOUT = ARTIFACTS / "anfis-mf-constraints" / "heldout_eval" / "merged"
 LZS_REFERENCE = ARTIFACTS / "latent-z-stability" / "stage_a_s2_optibfm_anfis_rela_merged"
 DOCS = REPO_ROOT / "docs" / "anfis-mf-constraints"
-HELDOUT_SEEDS = tuple(range(25, 45))
+ZR_METHOD = "Frozen FB (z_r)"
 FINAL_STEP = 800_000
 NEW_ARMS = ("maze_4d_t3", "quadruped_4d_t3", "walker_5d_t3")
 # existing arms re-audited on the same reference states, to prove the new health numbers are comparable
 AUDIT_CONTROLS = ("walker_4d_t3", "quadruped_3d_t3", "maze_2d_t3")
 METRICS = ("mean", "iqm", "cvar_20", "sigma_z", "sigma_e", "mean_pairwise_cos")
+SUMMARY_FORMATS = tuple(zip(METRICS, (".1f", ".1f", ".1f", ".1f", ".1f", ".3f")))
 
 CONTRASTS = (
     ("MF constraints", "bounded_3232", "unconstrained_3232"),
@@ -78,23 +92,47 @@ THREE_SEED_ORDER = tuple(label for label in ARM if label not in TEN_SEED_ORDER)
 ALL_ORDER = TEN_SEED_ORDER + THREE_SEED_ORDER
 
 
-def load_heldout():
-    """Per-seed domain means from the raw episodes, checked against the two summary CSVs."""
-    episodes = pd.read_csv(HELDOUT / "eval_episodes.csv")
-    domain = pd.read_csv(HELDOUT / "summary" / "stability_domain_summary.csv").set_index("method")
-    per_task = pd.read_csv(HELDOUT / "summary" / "stability_per_task.csv")
-    if sorted(episodes.eval_seed.unique()) != list(HELDOUT_SEEDS):
-        raise ValueError("eval_episodes.csv does not hold exactly the held-out seeds 25..44")
-    if episodes.duplicated(["method", "task", "latent_id", "eval_seed"]).any():
+def recorded_eval_seeds(metadata: dict) -> tuple:
+    """The eval seeds of a plain, merged (``shards``) or spliced eval directory; all parts must agree."""
+    if "shards" in metadata:
+        seeds = {recorded_eval_seeds(shard["metadata"]) for shard in metadata["shards"]}
+    elif "override_metadata" in metadata:
+        seeds = {recorded_eval_seeds(metadata["override_metadata"])}
+    else:
+        seeds = {tuple(metadata.get("eval_seeds", ()))}
+    if len(seeds) != 1 or not next(iter(seeds)):
+        raise ValueError(f"metadata.json does not record one set of eval seeds: {sorted(seeds)}")
+    return seeds.pop()
+
+
+def load_heldout(heldout: Path, seeds: tuple):
+    """Per-seed domain means from the raw episodes, checked against the two summary CSVs.
+
+    Returns the arm rows of the domain and per-task summaries separately from the ``Frozen FB (z_r)``
+    rows (``None`` when the evaluation has none), whose method label repeats across domains.
+    """
+    recorded = recorded_eval_seeds(json.loads((heldout / "metadata.json").read_text()))
+    if recorded != seeds:
+        raise ValueError(f"{heldout}: metadata.json has eval seeds {recorded[0]}..{recorded[-1]}, expected "
+                         f"{seeds[0]}..{seeds[-1]}; pass --eval-seeds-start/--num-eval-seeds")
+    episodes = pd.read_csv(heldout / "eval_episodes.csv")
+    if sorted(episodes.eval_seed.unique()) != list(seeds):
+        raise ValueError(f"eval_episodes.csv does not hold exactly the held-out seeds {seeds[0]}..{seeds[-1]}")
+    if episodes.duplicated(["domain", "method", "task", "latent_id", "eval_seed"]).any():
         raise ValueError("duplicate episode rows")
+    domain_all = pd.read_csv(heldout / "summary" / "stability_domain_summary.csv")
+    per_task_all = pd.read_csv(heldout / "summary" / "stability_per_task.csv")
+    labels = [method_label(label, checkpoint) for label in ARM for checkpoint in CHECKPOINTS]
+    domain = domain_all[domain_all.method.isin(labels)].set_index("method")
+    per_task = per_task_all[per_task_all.method.isin(labels)]
     per_seed = {}
     for label, arm in ARM.items():
         for checkpoint in CHECKPOINTS:
             method = method_label(label, checkpoint)
             part = episodes[episodes.method == method]
             counts = part.groupby("latent_id").size()
-            seeds = [f"ft{s}" for s in arm.seeds]
-            if list(counts.index) != seeds or not (counts == len(HELDOUT_SEEDS) * 4).all():
+            ids = [f"ft{s}" for s in arm.seeds]
+            if list(counts.index) != ids or not (counts == len(seeds) * 4).all():
                 raise ValueError(f"{method}: incomplete episodes")
             per_seed[label, checkpoint] = part.groupby("latent_id").episode_return.mean().to_numpy()
             if abs(per_seed[label, checkpoint].mean() - domain.loc[method, "mean"]) > 1e-8:
@@ -103,7 +141,21 @@ def load_heldout():
             for metric in METRICS:
                 if abs(rows[metric].mean() - domain.loc[method, metric]) > 1e-8:
                     raise ValueError(f"{method}: {metric} differs between the two summary CSVs")
-    return episodes, domain, per_task, per_seed
+    return episodes, domain, per_task, per_seed, load_zr_rows(episodes, domain_all, per_task_all, seeds)
+
+
+def load_zr_rows(episodes: pd.DataFrame, domain: pd.DataFrame, per_task: pd.DataFrame, seeds: tuple):
+    """``(domain rows by domain, per-task rows by (domain, task))`` of ``Frozen FB (z_r)``, or ``None``."""
+    part = episodes[episodes.method == ZR_METHOD]
+    if part.empty:
+        return None
+    for name, spec in DOMAINS.items():
+        rows = part[part.domain == name]
+        counts = rows.groupby(["task", "latent_id"]).size()
+        if rows.task.nunique() != len(spec.tasks) or not (counts == len(seeds)).all():
+            raise ValueError(f"{ZR_METHOD} / {name}: incomplete episodes")
+    return (domain[domain.method == ZR_METHOD].set_index("domain"),
+            per_task[per_task.method == ZR_METHOD].set_index(["domain", "task"]))
 
 
 def bootstrap(diff: np.ndarray, reps: int = 10_000) -> dict:
@@ -115,7 +167,7 @@ def bootstrap(diff: np.ndarray, reps: int = 10_000) -> dict:
             "wins": int((diff > 0).sum()), "seeds": len(diff)}
 
 
-def selection_gap(label: str) -> float:
+def selection_gap(label: str, seeds: tuple) -> float:
     """`best - final` mean return on the selection episodes (seeds 5..24) that picked `best`."""
     arm = ARM[label]
     manifest = json.loads((Path(__file__).parent / f"{arm.domain}.json").read_text())
@@ -124,7 +176,7 @@ def selection_gap(label: str) -> float:
     gaps = []
     for seed in arm.seeds:
         frame = pd.read_csv(arm.run_dir(ARTIFACTS, seed) / "eval_episodes.csv")
-        if set(frame.episode_seed) & set(HELDOUT_SEEDS):
+        if set(frame.episode_seed) & set(seeds):
             raise ValueError(f"{label}/ft{seed}: selection episodes overlap the held-out seeds")
         means = frame.groupby(["task", "step"])["return"].mean()
         for task in DOMAINS[arm.domain].tasks:
@@ -203,12 +255,17 @@ def mf_health() -> dict:
     return out
 
 
-def reproducibility(episodes: pd.DataFrame) -> list:
-    """Compare the arms this run shares with the latent-z-stability evaluation, episode by episode."""
+def reproducibility(episodes: pd.DataFrame, heldout: Path) -> list:
+    """Compare the arms this run shares with the latent-z-stability evaluation, episode by episode.
+
+    Empty when that evaluation ran other eval seeds, since no episode is shared.
+    """
     reference = pd.read_csv(LZS_REFERENCE / "eval_episodes.csv")
+    if not set(episodes.eval_seed) <= set(reference.eval_seed):
+        return []
     reference = reference[reference.method == "ANFIS (sep-CMA-ES)"]
     ref_z = load_latents_bundle(LZS_REFERENCE)
-    new_z = load_latents_bundle(HELDOUT)
+    new_z = load_latents_bundle(heldout)
     rows = []
     for domain, label in (("walker", "walker_4d_t3"), ("quadruped", "quadruped_3d_t3"),
                           ("point_mass_maze", "maze_2d_t3")):
@@ -216,8 +273,9 @@ def reproducibility(episodes: pd.DataFrame) -> list:
         keys = ["task", "latent_id", "eval_seed"]
         merged = episodes[episodes.method == method].merge(
             reference[reference.domain == domain], on=keys, suffixes=("_new", "_ref"), validate="one_to_one")
-        if len(merged) != 800:
-            raise ValueError(f"{domain}: expected 800 shared episodes, got {len(merged)}")
+        expected = 40 * episodes.eval_seed.nunique()
+        if len(merged) != expected:
+            raise ValueError(f"{domain}: expected {expected} shared episodes, got {len(merged)}")
         z_new = {(k[3], k[4]): v for k, v in new_z.items() if k[0] == domain and k[2] == method}
         z_ref = {(k[3], k[4]): v for k, v in ref_z.items() if k[0] == domain and k[2] == "ANFIS (sep-CMA-ES)"}
         if set(z_new) != set(z_ref) or len(z_new) != 40:
@@ -253,8 +311,11 @@ def run_provenance() -> list:
     return records
 
 
+DOMAIN_NAMES = {"walker": "Walker", "quadruped": "Quadruped", "point_mass_maze": "Maze"}
+
+
 def domain_name(label: str) -> str:
-    return {"walker": "Walker", "quadruped": "Quadruped", "point_mass_maze": "Maze"}[ARM[label].domain]
+    return DOMAIN_NAMES[ARM[label].domain]
 
 
 def code(label: str) -> str:
@@ -273,7 +334,8 @@ def details(summary: str, body: str) -> str:
     return f'<details markdown="1">\n<summary>{summary}</summary>\n\n{body}\n\n</details>'
 
 
-def build_tables(domain, per_task, health, shapes, contrasts, checkpoint_gaps, repro, records) -> dict:
+def build_tables(domain, per_task, health, shapes, contrasts, checkpoint_gaps, repro, records, zr, seeds) -> dict:
+    seed_span = f"{seeds[0]}..{seeds[-1]}"
     def metric(name, spec):
         values = {(label, kind): domain.loc[method_label(label, kind), name]
                   for label in ARM for kind in CHECKPOINTS}
@@ -289,7 +351,10 @@ def build_tables(domain, per_task, health, shapes, contrasts, checkpoint_gaps, r
     blocks["summary"] = table(
         ["Domain", "Arm", "Rules", "Mean", "IQM", "CVaR-20%", r"$\hat{\sigma}_z$", r"$\hat{\sigma}_e$",
          r"$\overline{\cos}$", "Dead rules (%)"],
-        [[domain_name(a), code(a), shapes[a]["rules"], *(cell(a) for cell in cells)] for a in TEN_SEED_ORDER])
+        [[domain_name(a), code(a), shapes[a]["rules"], *(cell(a) for cell in cells)] for a in TEN_SEED_ORDER]
+        + [[DOMAIN_NAMES[dom], f"`{ZR_METHOD}`", "-",
+            *(format(zr[0].loc[dom, name], fmt) for name, fmt in SUMMARY_FORMATS), "-"]
+           for dom in DOMAINS if zr])
 
     def contrast_rows(group):
         return [[code(a), code(b), interval(contrasts[a, b, "best"]), f"{contrasts[a, b, 'best']['wins']}/10",
@@ -304,7 +369,8 @@ def build_tables(domain, per_task, health, shapes, contrasts, checkpoint_gaps, r
         [[g, *row] for g in dict.fromkeys(c[0] for c in CONTRASTS) for row in contrast_rows(g)])
 
     blocks["checkpoint_gaps"] = table(
-        ["Arm", "Held-out `best` minus final [95% CI]", "Seeds `best` wins", "Same gap on selection seeds 5..24"],
+        ["Arm", "Held-out `best` minus final [95% CI]", "Seeds `best` wins",
+         f"Same gap on selection seeds {SELECTION_SEEDS[0]}..{SELECTION_SEEDS[-1]}"],
         [[code(a), interval(d["heldout"]), f"{d['heldout']['wins']}/10", f"{d['selection']:+.1f}"]
          for a, d in checkpoint_gaps.items()])
 
@@ -315,6 +381,9 @@ def build_tables(domain, per_task, health, shapes, contrasts, checkpoint_gaps, r
             rows.append([domain_name(a), code(a), kind, len(ARM[a].seeds), shapes[a]["rules"], shapes[a]["params"],
                          f"{r['mean']:.1f}", f"{r['iqm']:.1f}", f"{r['cvar_20']:.1f}", f"{r['sigma_z']:.1f}",
                          f"{r['sigma_e']:.1f}", f"{r['mean_pairwise_cos']:.3f}"])
+    for dom, spec in DOMAINS.items() if zr else ():
+        rows.append([DOMAIN_NAMES[dom], f"`{ZR_METHOD}`", "-", int(zr[1].loc[(dom, spec.tasks[0]), "n_latents"]), "-", "-",
+                     *(format(zr[0].loc[dom, name], fmt) for name, fmt in SUMMARY_FORMATS)])
     blocks["all_arms"] = details("All 17 arms, one row per checkpoint", table(
         ["Domain", "Arm", "Checkpoint", "Seeds", "Rules", "Params", "Mean", "IQM", "CVaR-20%",
          r"$\hat{\sigma}_z$", r"$\hat{\sigma}_e$", r"$\overline{\cos}$"], rows))
@@ -339,10 +408,12 @@ def build_tables(domain, per_task, health, shapes, contrasts, checkpoint_gaps, r
             for a in (x for x in ALL_ORDER if ARM[x].domain == dom):
                 part = per_task[per_task.task == task].set_index("method")
                 values = []
-                for name, fmt in (("mean", ".1f"), ("iqm", ".1f"), ("cvar_20", ".1f"), ("sigma_z", ".1f"),
-                                  ("sigma_e", ".1f"), ("mean_pairwise_cos", ".3f")):
+                for name, fmt in SUMMARY_FORMATS:
                     values.append(" / ".join(format(part.loc[method_label(a, k), name], fmt) for k in CHECKPOINTS))
                 rows.append([f"`{task}`", code(a), *values])
+            if zr:
+                rows.append([f"`{task}`", f"`{ZR_METHOD}`",
+                             *(format(zr[1].loc[(dom, task), name], fmt) for name, fmt in SUMMARY_FORMATS)])
         parts.append(details(f"{spec.title}, per task (cells are `best` / final)", table(
             ["Task", "Arm", "Mean", "IQM", "CVaR-20%", r"$\hat{\sigma}_z$", r"$\hat{\sigma}_e$",
              r"$\overline{\cos}$"], rows)))
@@ -353,7 +424,8 @@ def build_tables(domain, per_task, health, shapes, contrasts, checkpoint_gaps, r
          "Mean, this run", "Mean, `latent-z-stability`"],
         [[r["domain"], code(r["arm"]), f"{r['identical_latents']}/40",
           f"{r['identical_episodes']}/{r['episodes']}", f"{r['max_abs_diff']:.1f}", f"{r['mean_new']:.1f}",
-          f"{r['mean_ref']:.1f}"] for r in repro])
+          f"{r['mean_ref']:.1f}"] for r in repro]
+    ) if repro else f"Not compared: `latent-z-stability` has no episodes on seeds {seed_span}."
 
     frame = pd.DataFrame(records)
     blocks["runs"] = table(
@@ -377,7 +449,7 @@ def save(figure, path: Path) -> None:
     plt.close(figure)
 
 
-def overview_figure(domain, path: Path) -> None:
+def overview_figure(domain, path: Path, seeds: tuple) -> None:
     ratios = [len(DOMAIN_ARMS[d]) + 1 for d in DOMAINS]
     figure, axes = plt.subplots(3, 3, figsize=(13, 9.5), gridspec_kw={"height_ratios": ratios},
                                 layout="constrained")
@@ -403,11 +475,12 @@ def overview_figure(domain, path: Path) -> None:
     handles = [Line2D([], [], marker="o", linestyle="", color="black", markerfacecolor=face, label=name)
                for name, face in (("best", "black"), ("final (800k)", "white"))]
     figure.legend(handles=handles, loc="outside lower center", ncols=2, frameon=False)
-    figure.suptitle("Held-out seeds 25..44, 10 finetune seeds per arm (each panel has its own x range)")
+    figure.suptitle(f"Held-out seeds {seeds[0]}..{seeds[-1]}, 10 finetune seeds per arm "
+                    "(each panel has its own x range)")
     save(figure, path)
 
 
-def tradeoff_figure(domain, health, path: Path) -> None:
+def tradeoff_figure(domain, health, path: Path, seeds: tuple) -> None:
     short = {a: a.replace("walker_", "").replace("quadruped_", "").replace("maze_", "") for a in TEN_SEED_ORDER}
     figure, axes = plt.subplots(3, 2, figsize=(12, 12), layout="constrained")
     for row, (dom, spec) in enumerate(DOMAINS.items()):
@@ -435,16 +508,20 @@ def tradeoff_figure(domain, health, path: Path) -> None:
     axes[0][1].set_title("Latent agreement against between-seed spread")
     axes[2][0].set_xlabel("Dead rules (%, mean firing below 0.001)")
     axes[2][1].set_xlabel(r"Between-seed return std $\hat{\sigma}_z$")
-    figure.suptitle("Held-out seeds 25..44. Filled: best. Open: final (800k). Axes differ by domain.")
+    figure.suptitle(f"Held-out seeds {seeds[0]}..{seeds[-1]}. Filled: best. Open: final (800k). "
+                    "Axes differ by domain.")
     save(figure, path)
 
 
 def main() -> None:
     parser = ArgumentParser(description=__doc__)
     parser.add_argument("--docs-dir", type=Path, default=DOCS)
+    parser.add_argument("--heldout-dir", type=Path, default=HELDOUT, help="merged held-out eval directory")
+    add_seed_args(parser)
     args = parser.parse_args()
+    seeds = heldout_seeds(args.eval_seeds_start, args.num_eval_seeds)
 
-    episodes, domain, per_task, per_seed = load_heldout()
+    episodes, domain, per_task, per_seed, zr = load_heldout(args.heldout_dir, seeds)
     contrasts = {}
     for _, a, b in CONTRASTS:
         if ARM[a].seeds != ARM[b].seeds or len(ARM[a].seeds) != len(TEN_SEEDS):
@@ -452,19 +529,19 @@ def main() -> None:
         for kind in CHECKPOINTS:
             contrasts[a, b, kind] = bootstrap(per_seed[a, kind] - per_seed[b, kind])
     checkpoint_gaps = {a: {"heldout": bootstrap(per_seed[a, "best"] - per_seed[a, "final"]),
-                           "selection": selection_gap(a)} for a in TEN_SEED_ORDER}
+                           "selection": selection_gap(a, seeds)} for a in TEN_SEED_ORDER}
     health = mf_health()
     shapes = arm_shapes()
-    repro = reproducibility(episodes)
+    repro = reproducibility(episodes, args.heldout_dir)
     records = run_provenance()
-    blocks = build_tables(domain, per_task, health, shapes, contrasts, checkpoint_gaps, repro, records)
+    blocks = build_tables(domain, per_task, health, shapes, contrasts, checkpoint_gaps, repro, records, zr, seeds)
 
     figures = args.docs_dir / "figures"
-    overview_figure(domain, figures / "fig7_heldout_ablation_overview.png")
-    tradeoff_figure(domain, health, figures / "fig8_heldout_tradeoffs.png")
+    overview_figure(domain, figures / "fig7_heldout_ablation_overview.png", seeds)
+    tradeoff_figure(domain, health, figures / "fig8_heldout_tradeoffs.png", seeds)
 
     payload = {
-        "heldout_seeds": list(HELDOUT_SEEDS),
+        "heldout_seeds": list(seeds),
         "domain_summary": {m: {k: float(domain.loc[m, k]) for k in METRICS} for m in domain.index},
         "per_seed_domain_mean": {method_label(*key): v.tolist() for key, v in per_seed.items()},
         "contrasts": [{"group": g, "a": a, "b": b, "checkpoint": k, **contrasts[a, b, k]}
@@ -474,7 +551,7 @@ def main() -> None:
         "arm_shapes": shapes,
         "reproducibility": repro,
     }
-    summary = HELDOUT / "summary" / "heldout_ablation_summary.json"
+    summary = args.heldout_dir / "summary" / "heldout_ablation_summary.json"
     summary.write_text(json.dumps(payload, indent=1) + "\n")
 
     for name, body in blocks.items():

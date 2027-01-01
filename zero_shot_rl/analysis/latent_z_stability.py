@@ -125,6 +125,20 @@ DOMAIN_CONFIGS: Dict[str, Dict[str, Any]] = {
     },
 }
 
+BLS_DEFAULTS: Dict[str, Any] = {
+    "top_frac": 0.05,
+    "g_mode": "top_frac",
+    "lam": None,
+    "target_cos": 0.95,
+    "lr": 0.03,
+    "steps": 500,
+    "lam_min": 1e-4,
+    "lam_max": 1e6,
+    "bisect_iters": 20,
+    "cos_tol": 1e-3,
+}
+BLS_CONFIG_KEYS: Tuple[str, ...] = ("target_cos", "lr", "top_frac", "steps")
+
 EVAL_EPISODE_FIELDS: Tuple[str, ...] = (
     "domain",
     "group",
@@ -220,6 +234,29 @@ def parse_manifest_overrides(
         path = Path(raw)
         out.setdefault(domain, []).append(path if path.is_absolute() else repo_root / path)
     return out
+
+
+def load_bls_config(path: Path) -> Dict[str, Dict[str, Dict[str, float]]]:
+    """``{domain: {task: BLS_CONFIG_KEYS}}``; a listed domain lists all of its tasks, others keep BLS_DEFAULTS."""
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    for domain, per_task in payload.items():
+        tasks = DOMAIN_CONFIGS.get(domain, {}).get("tasks")
+        if tasks is None or set(per_task) != set(tasks):
+            raise ValueError(f"{path}: {domain!r} must be a known domain listing exactly its tasks {tasks}")
+        for task, params in per_task.items():
+            if set(params) != set(BLS_CONFIG_KEYS):
+                raise ValueError(f"{path}: {domain}/{task} needs exactly {BLS_CONFIG_KEYS}, got {sorted(params)}")
+    return payload
+
+
+def load_softfb_config(path: Path, domains: Sequence[str], repo_root: Path) -> Dict[str, Path]:
+    """``{domain: checkpoint}`` covering every evaluated domain; relative paths are taken from ``repo_root``."""
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    unknown = sorted(set(payload) - set(DOMAIN_CONFIGS))
+    missing = sorted(set(domains) - set(payload))
+    if unknown or missing:
+        raise ValueError(f"{path}: unknown domains {unknown}, missing evaluated domains {missing}")
+    return {domain: repo_root / ckpt for domain, ckpt in payload.items()}
 
 
 STEP0_Z_TOLERANCE = 1e-5
@@ -880,13 +917,43 @@ def run_eval(args: argparse.Namespace) -> None:
     from zero_shot_rl.latent.bls import bls_infer_z
 
     repo_root = Path(args.repo_root).resolve() if args.repo_root else default_repo_root()
-    methods = set(args.methods or METHOD_ORDER)
+    requested = [normalize_method_name(m) for m in args.methods or ()]
+    methods = set(requested or METHOD_ORDER)
     overrides = parse_manifest_overrides(args.manifest_overrides or (), args.domains, repo_root)
     want_refs = bool(methods & {*OFFLINE_METHODS, SOFT_METHOD})
     out_dir = Path(args.out_dir)
     csv_path = out_dir / "eval_episodes.csv"
     corr_path = out_dir / "implied_rewards_corr.json"
     meta_path = out_dir / "metadata.json"
+
+    bls_path = repo_root / args.bls_config if args.bls_config else None
+    bls_overrides = load_bls_config(bls_path) if bls_path else {}
+    bls_params = {
+        domain: {
+            task: {**BLS_DEFAULTS, **bls_overrides.get(domain, {}).get(task, {})}
+            for task in DOMAIN_CONFIGS[domain]["tasks"]
+        }
+        for domain in args.domains
+    }
+    softfb_path = repo_root / args.softfb_config if args.softfb_config else None
+    softfb_ckpts = {domain: Path(DOMAIN_CONFIGS[domain]["softfb_checkpoint"]) for domain in args.domains}
+    if softfb_path:
+        softfb_ckpts = load_softfb_config(softfb_path, args.domains, repo_root)
+    bls_record = None
+    if bls_path:
+        bls_record = {"path": str(bls_path), "sha256": sha256_file(bls_path), "params": bls_overrides}
+    softfb_record = None
+    if softfb_path:
+        softfb_record = {
+            "path": str(softfb_path),
+            "sha256": sha256_file(softfb_path),
+            "checkpoints": {domain: str(softfb_ckpts[domain]) for domain in args.domains},
+        }
+    if args.resume and meta_path.exists():
+        previous = json.loads(meta_path.read_text(encoding="utf-8"))
+        for key, record in (("bls_config", bls_record), ("softfb_config", softfb_record)):
+            if (previous.get(key) or {}).get("sha256") != (record or {}).get("sha256"):
+                raise ValueError(f"{meta_path}: {key} differs from the run being resumed; use a new --out-dir")
 
     eval_seeds = [int(args.eval_seeds_start) + i for i in range(int(args.num_eval_seeds))]
     ref_seeds = [int(s) for s in args.ref_seeds]
@@ -899,9 +966,9 @@ def run_eval(args: argparse.Namespace) -> None:
             for sp in load_online_manifest_specs(
                 domain, repo_root=repo_root, manifest_paths=overrides.get(domain), tasks=tasks
             )
-            if sp.method in methods
+            if not requested or sp.method in methods
         ]
-        if args.methods:
+        if requested:
             absent = methods - {*OFFLINE_METHODS, SOFT_METHOD} - {sp.method for sp in online_specs[domain]}
             if absent:
                 raise ValueError(f"{domain}: no manifest entries for requested methods {sorted(absent)}")
@@ -938,11 +1005,10 @@ def run_eval(args: argparse.Namespace) -> None:
 
     checkpoint_sha256: Dict[str, str] = {}
     for domain in args.domains:
-        cfg = DOMAIN_CONFIGS[domain]
-        for ckpt_key in ("fb_checkpoint", "softfb_checkpoint"):
-            if ckpt_key == "softfb_checkpoint" and SOFT_METHOD not in methods:
-                continue
-            ckpt_path = Path(cfg[ckpt_key])
+        ckpt_paths = {"fb_checkpoint": Path(DOMAIN_CONFIGS[domain]["fb_checkpoint"])}
+        if SOFT_METHOD in methods:
+            ckpt_paths["softfb_checkpoint"] = softfb_ckpts[domain]
+        for ckpt_key, ckpt_path in ckpt_paths.items():
             if not ckpt_path.exists():
                 raise FileNotFoundError(f"Missing checkpoint for {domain} ({ckpt_key}): {ckpt_path}")
             checkpoint_sha256[str(ckpt_path)] = sha256_file(ckpt_path)
@@ -957,7 +1023,7 @@ def run_eval(args: argparse.Namespace) -> None:
         ),
         "domains": list(args.domains),
         "tasks": list(args.tasks) if args.tasks is not None else None,
-        "methods": list(args.methods) if args.methods else None,
+        "methods": requested or None,
         "manifest_overrides": {d: [str(p) for p in ps] for d, ps in overrides.items()},
         "ref_seeds": ref_seeds,
         "implied_ref_seed": int(args.implied_ref_seed),
@@ -966,18 +1032,9 @@ def run_eval(args: argparse.Namespace) -> None:
         "dataset_transitions": int(args.dataset_transitions),
         "z_inference_steps": int(args.z_inference_steps),
         "discount": float(args.discount),
-        "bls_defaults": {
-            "top_frac": 0.05,
-            "g_mode": "top_frac",
-            "lam": None,
-            "target_cos": 0.95,
-            "lr": 0.03,
-            "steps": 500,
-            "lam_min": 1e-4,
-            "lam_max": 1e6,
-            "bisect_iters": 20,
-            "cos_tol": 1e-3,
-        },
+        "bls_defaults": BLS_DEFAULTS,
+        "bls_config": bls_record,
+        "softfb_config": softfb_record,
         "checkpoint_sha256": checkpoint_sha256,
         "step0_best_fallbacks": _step0_record(fallbacks),
     }
@@ -993,7 +1050,7 @@ def run_eval(args: argparse.Namespace) -> None:
         task_set = set(tasks)
         dataset_path = Path(cfg["dataset_path"])
         fb_ckpt = Path(cfg["fb_checkpoint"])
-        softfb_ckpt = Path(cfg["softfb_checkpoint"])
+        softfb_ckpt = softfb_ckpts[domain]
 
         print(f"\n=== Domain: {domain} | Loading 100k dataset once from {dataset_path} ===", flush=True)
         physics, actions, rc = _load_domain_dataset_once(
@@ -1071,17 +1128,8 @@ def run_eval(args: argparse.Namespace) -> None:
                     features=b_repr,
                     rewards=rew_t,
                     z_anchor=z_r,
-                    top_frac=0.05,
-                    g_mode="top_frac",
-                    lam=None,
-                    target_cos=0.95,
-                    lr=0.03,
-                    steps=500,
-                    lam_min=1e-4,
-                    lam_max=1e6,
-                    bisect_iters=20,
-                    cos_tol=1e-3,
                     trace_every=0,
+                    **bls_params[domain][task],
                 )
                 z_bls_np = bls_res.z.detach().cpu().numpy().astype(np.float32)
                 key_bls = (domain, GROUP_PRIMARY_OFFLINE, "BLS", task, lid)
@@ -1915,8 +1963,8 @@ def build_parser() -> argparse.ArgumentParser:
         type=str,
         nargs="+",
         default=None,
-        choices=METHOD_ORDER,
-        help="Only evaluate these methods in --mode eval (default: all)",
+        help="Only evaluate these methods in --mode eval, including custom manifest labels "
+        "(default: the built-in methods plus every manifest method)",
     )
     parser.add_argument(
         "--manifest-overrides",
@@ -1930,6 +1978,18 @@ def build_parser() -> argparse.ArgumentParser:
         "--allow-step0-best",
         action="store_true",
         help="Legacy audits only: evaluate *_best.pt entries that hold the untrained step-0 latent",
+    )
+    parser.add_argument(
+        "--bls-config",
+        type=Path,
+        default=None,
+        help="JSON of per-task BLS target_cos/lr/top_frac/steps (default: BLS_DEFAULTS)",
+    )
+    parser.add_argument(
+        "--softfb-config",
+        type=Path,
+        default=None,
+        help="JSON of {domain: Soft FB checkpoint} (default: DOMAIN_CONFIGS)",
     )
     parser.add_argument(
         "--ref-seeds",

@@ -474,6 +474,6 @@ uv run python zero_shot_rl/analysis/latent_z_stability.py --mode merge \
   --in-dirs $OUT/shards/walker $OUT/shards/quadruped $OUT/shards/point_mass_maze --out-dir $OUT/merged
 uv run python zero_shot_rl/analysis/latent_z_stability.py --mode analyze --in-dir $OUT/merged
 
-# 4. tables, figures 7 and 8, summary JSON
-CUDA_VISIBLE_DEVICES="" uv run python $MANIFESTS/build_heldout_report.py
+# 4. tables, figures 7 and 8, summary JSON (the default held-out seeds are 45..64, this report is on 25..44)
+CUDA_VISIBLE_DEVICES="" uv run python $MANIFESTS/build_heldout_report.py --eval-seeds-start 25
 ```
