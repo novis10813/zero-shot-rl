@@ -848,6 +848,7 @@ def build_parser() -> argparse.ArgumentParser:
     ap.add_argument("--tasks", nargs="*", help="default: all tasks of the domain")
     ap.add_argument("--latents-dir", type=Path, help="default: the domain's merged latents directory")
     ap.add_argument("--soft-fb-ckpt", type=Path, help="default: the domain's Soft FB checkpoint; an override is not hash-checked")
+    ap.add_argument("--rnd-dataset", type=Path, help="default: the domain's RND dataset path")
     ap.add_argument("--exclude-plot-methods", nargs="*", default=(), help="method names to omit from RQ1 Pareto and View B plots")
     return ap
 
@@ -859,6 +860,8 @@ def effective_spec(args) -> C.DomainSpec:
         spec = replace(spec, latents_dir=args.latents_dir)
     if args.soft_fb_ckpt is not None:
         spec = replace(spec, soft_fb_ckpt=args.soft_fb_ckpt, soft_fb_sha256=None)
+    if args.rnd_dataset is not None:
+        spec = replace(spec, rnd_dataset=args.rnd_dataset)
     return spec
 
 

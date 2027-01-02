@@ -606,6 +606,12 @@ class DomainSpecTest(unittest.TestCase):
         self.assertEqual((spec.soft_fb_ckpt, spec.soft_fb_sha256, spec.eval_episodes_csv), (Path("/x.pt"), None, Path("/lat/eval_episodes.csv")))
         self.assertEqual(run.effective_spec(run.build_parser().parse_args(["--domain", "quadruped"])), QUAD)
 
+    def test_rnd_dataset_override_replaces_only_that_path(self):
+        argv = ["--domain", "quadruped", "--rnd-dataset", "datasets/quadruped/rnd/dataset.npz"]
+        spec = run.effective_spec(run.build_parser().parse_args(argv))
+        self.assertEqual(spec, replace(QUAD, rnd_dataset=Path("datasets/quadruped/rnd/dataset.npz")))
+        self.assertEqual(run.effective_spec(run.build_parser().parse_args(argv[:2])).rnd_dataset, QUAD.rnd_dataset)
+
     def test_fb_checkpoint_with_the_wrong_hash_is_rejected(self):
         with tempfile.TemporaryDirectory() as tmp:
             ckpt = Path(tmp) / "fb.pt"
