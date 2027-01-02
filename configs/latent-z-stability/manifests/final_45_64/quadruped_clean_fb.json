@@ -1,0 +1,1922 @@
+[
+  {
+    "method": "CMA-ES (z)",
+    "run_id": "ft1000",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/zero-shot-rl-182_idlab1/models/stand_best.pt",
+    "selected_step": 760000
+  },
+  {
+    "method": "CMA-ES (z)",
+    "run_id": "ft1000",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/zero-shot-rl-182_idlab1/models/jump_best.pt",
+    "selected_step": 600000
+  },
+  {
+    "method": "CMA-ES (z)",
+    "run_id": "ft1000",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/zero-shot-rl-182_idlab1/models/roll_best.pt",
+    "selected_step": 160000
+  },
+  {
+    "method": "CMA-ES (z)",
+    "run_id": "ft1000",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/zero-shot-rl-182_idlab1/models/roll_fast_best.pt",
+    "selected_step": 520000
+  },
+  {
+    "method": "CMA-ES (z)",
+    "run_id": "ft1010",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/zero-shot-rl-223_idlab1/models/stand_best.pt",
+    "selected_step": 680000
+  },
+  {
+    "method": "CMA-ES (z)",
+    "run_id": "ft1010",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/zero-shot-rl-223_idlab1/models/jump_best.pt",
+    "selected_step": 760000
+  },
+  {
+    "method": "CMA-ES (z)",
+    "run_id": "ft1010",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/zero-shot-rl-223_idlab1/models/roll_best.pt",
+    "selected_step": 560000
+  },
+  {
+    "method": "CMA-ES (z)",
+    "run_id": "ft1010",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/zero-shot-rl-223_idlab1/models/roll_fast_best.pt",
+    "selected_step": 680000
+  },
+  {
+    "method": "CMA-ES (z)",
+    "run_id": "ft1020",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/zero-shot-rl-224_idlab1/models/stand_best.pt",
+    "selected_step": 760000
+  },
+  {
+    "method": "CMA-ES (z)",
+    "run_id": "ft1020",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/zero-shot-rl-224_idlab1/models/jump_best.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "CMA-ES (z)",
+    "run_id": "ft1020",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/zero-shot-rl-224_idlab1/models/roll_best.pt",
+    "selected_step": 560000
+  },
+  {
+    "method": "CMA-ES (z)",
+    "run_id": "ft1020",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/zero-shot-rl-224_idlab1/models/roll_fast_best.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "CMA-ES (z)",
+    "run_id": "ft1030",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/zero-shot-rl-225_idlab1/models/stand_best.pt",
+    "selected_step": 320000
+  },
+  {
+    "method": "CMA-ES (z)",
+    "run_id": "ft1030",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/zero-shot-rl-225_idlab1/models/jump_best.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "CMA-ES (z)",
+    "run_id": "ft1030",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/zero-shot-rl-225_idlab1/models/roll_best.pt",
+    "selected_step": 600000
+  },
+  {
+    "method": "CMA-ES (z)",
+    "run_id": "ft1030",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/zero-shot-rl-225_idlab1/models/roll_fast_best.pt",
+    "selected_step": 560000
+  },
+  {
+    "method": "CMA-ES (z)",
+    "run_id": "ft1040",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/zero-shot-rl-186_idlab1/models/stand_best.pt",
+    "selected_step": 160000
+  },
+  {
+    "method": "CMA-ES (z)",
+    "run_id": "ft1040",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/zero-shot-rl-186_idlab1/models/jump_best.pt",
+    "selected_step": 480000
+  },
+  {
+    "method": "CMA-ES (z)",
+    "run_id": "ft1040",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/zero-shot-rl-186_idlab1/models/roll_best.pt",
+    "selected_step": 440000
+  },
+  {
+    "method": "CMA-ES (z)",
+    "run_id": "ft1040",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/zero-shot-rl-186_idlab1/models/roll_fast_best.pt",
+    "selected_step": 160000
+  },
+  {
+    "method": "CMA-ES (z)",
+    "run_id": "ft1050",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/zero-shot-rl-227_idlab1/models/stand_best.pt",
+    "selected_step": 320000
+  },
+  {
+    "method": "CMA-ES (z)",
+    "run_id": "ft1050",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/zero-shot-rl-227_idlab1/models/jump_best.pt",
+    "selected_step": 640000
+  },
+  {
+    "method": "CMA-ES (z)",
+    "run_id": "ft1050",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/zero-shot-rl-227_idlab1/models/roll_best.pt",
+    "selected_step": 440000
+  },
+  {
+    "method": "CMA-ES (z)",
+    "run_id": "ft1050",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/zero-shot-rl-227_idlab1/models/roll_fast_best.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "CMA-ES (z)",
+    "run_id": "ft1060",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/zero-shot-rl-228_idlab1/models/stand_best.pt",
+    "selected_step": 320000
+  },
+  {
+    "method": "CMA-ES (z)",
+    "run_id": "ft1060",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/zero-shot-rl-228_idlab1/models/jump_best.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "CMA-ES (z)",
+    "run_id": "ft1060",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/zero-shot-rl-228_idlab1/models/roll_best.pt",
+    "selected_step": 200000
+  },
+  {
+    "method": "CMA-ES (z)",
+    "run_id": "ft1060",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/zero-shot-rl-228_idlab1/models/roll_fast_best.pt",
+    "selected_step": 600000
+  },
+  {
+    "method": "CMA-ES (z)",
+    "run_id": "ft1070",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/zero-shot-rl-229_idlab1/models/stand_best.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "CMA-ES (z)",
+    "run_id": "ft1070",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/zero-shot-rl-229_idlab1/models/jump_best.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "CMA-ES (z)",
+    "run_id": "ft1070",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/zero-shot-rl-229_idlab1/models/roll_best.pt",
+    "selected_step": 120000
+  },
+  {
+    "method": "CMA-ES (z)",
+    "run_id": "ft1070",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/zero-shot-rl-229_idlab1/models/roll_fast_best.pt",
+    "selected_step": 480000
+  },
+  {
+    "method": "CMA-ES (z)",
+    "run_id": "ft1080",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/zero-shot-rl-231_idlab1/models/stand_best.pt",
+    "selected_step": 480000
+  },
+  {
+    "method": "CMA-ES (z)",
+    "run_id": "ft1080",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/zero-shot-rl-231_idlab1/models/jump_best.pt",
+    "selected_step": 280000
+  },
+  {
+    "method": "CMA-ES (z)",
+    "run_id": "ft1080",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/zero-shot-rl-231_idlab1/models/roll_best.pt",
+    "selected_step": 480000
+  },
+  {
+    "method": "CMA-ES (z)",
+    "run_id": "ft1080",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/zero-shot-rl-231_idlab1/models/roll_fast_best.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "CMA-ES (z)",
+    "run_id": "ft1090",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/zero-shot-rl-191_idlab1/models/stand_best.pt",
+    "selected_step": 720000
+  },
+  {
+    "method": "CMA-ES (z)",
+    "run_id": "ft1090",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/zero-shot-rl-191_idlab1/models/jump_best.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "CMA-ES (z)",
+    "run_id": "ft1090",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/zero-shot-rl-191_idlab1/models/roll_best.pt",
+    "selected_step": 720000
+  },
+  {
+    "method": "CMA-ES (z)",
+    "run_id": "ft1090",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/zero-shot-rl-191_idlab1/models/roll_fast_best.pt",
+    "selected_step": 720000
+  },
+  {
+    "method": "ANFIS (sep-CMA-ES)",
+    "run_id": "ft1000",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t3/ft1000/models/stand_best.pt",
+    "selected_step": 680000
+  },
+  {
+    "method": "ANFIS (sep-CMA-ES)",
+    "run_id": "ft1010",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t3/ft1010/models/stand_best.pt",
+    "selected_step": 680000
+  },
+  {
+    "method": "ANFIS (sep-CMA-ES)",
+    "run_id": "ft1020",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t3/ft1020/models/stand_best.pt",
+    "selected_step": 240000
+  },
+  {
+    "method": "ANFIS (sep-CMA-ES)",
+    "run_id": "ft1030",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t3/ft1030/models/stand_best.pt",
+    "selected_step": 440000
+  },
+  {
+    "method": "ANFIS (sep-CMA-ES)",
+    "run_id": "ft1040",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t3/ft1040/models/stand_best.pt",
+    "selected_step": 760000
+  },
+  {
+    "method": "ANFIS (sep-CMA-ES)",
+    "run_id": "ft1050",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t3/ft1050/models/stand_best.pt",
+    "selected_step": 560000
+  },
+  {
+    "method": "ANFIS (sep-CMA-ES)",
+    "run_id": "ft1060",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t3/ft1060/models/stand_best.pt",
+    "selected_step": 360000
+  },
+  {
+    "method": "ANFIS (sep-CMA-ES)",
+    "run_id": "ft1070",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t3/ft1070/models/stand_best.pt",
+    "selected_step": 480000
+  },
+  {
+    "method": "ANFIS (sep-CMA-ES)",
+    "run_id": "ft1080",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t3/ft1080/models/stand_best.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "ANFIS (sep-CMA-ES)",
+    "run_id": "ft1090",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t3/ft1090/models/stand_best.pt",
+    "selected_step": 200000
+  },
+  {
+    "method": "ANFIS (sep-CMA-ES)",
+    "run_id": "ft1000",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t3/ft1000/models/jump_best.pt",
+    "selected_step": 320000
+  },
+  {
+    "method": "ANFIS (sep-CMA-ES)",
+    "run_id": "ft1010",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t3/ft1010/models/jump_best.pt",
+    "selected_step": 680000
+  },
+  {
+    "method": "ANFIS (sep-CMA-ES)",
+    "run_id": "ft1020",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t3/ft1020/models/jump_best.pt",
+    "selected_step": 240000
+  },
+  {
+    "method": "ANFIS (sep-CMA-ES)",
+    "run_id": "ft1030",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t3/ft1030/models/jump_best.pt",
+    "selected_step": 400000
+  },
+  {
+    "method": "ANFIS (sep-CMA-ES)",
+    "run_id": "ft1040",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t3/ft1040/models/jump_best.pt",
+    "selected_step": 440000
+  },
+  {
+    "method": "ANFIS (sep-CMA-ES)",
+    "run_id": "ft1050",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t3/ft1050/models/jump_best.pt",
+    "selected_step": 360000
+  },
+  {
+    "method": "ANFIS (sep-CMA-ES)",
+    "run_id": "ft1060",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t3/ft1060/models/jump_best.pt",
+    "selected_step": 280000
+  },
+  {
+    "method": "ANFIS (sep-CMA-ES)",
+    "run_id": "ft1070",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t3/ft1070/models/jump_best.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "ANFIS (sep-CMA-ES)",
+    "run_id": "ft1080",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t3/ft1080/models/jump_best.pt",
+    "selected_step": 680000
+  },
+  {
+    "method": "ANFIS (sep-CMA-ES)",
+    "run_id": "ft1090",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t3/ft1090/models/jump_best.pt",
+    "selected_step": 560000
+  },
+  {
+    "method": "ANFIS (sep-CMA-ES)",
+    "run_id": "ft1000",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t3/ft1000/models/roll_best.pt",
+    "selected_step": 680000
+  },
+  {
+    "method": "ANFIS (sep-CMA-ES)",
+    "run_id": "ft1010",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t3/ft1010/models/roll_best.pt",
+    "selected_step": 640000
+  },
+  {
+    "method": "ANFIS (sep-CMA-ES)",
+    "run_id": "ft1020",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t3/ft1020/models/roll_best.pt",
+    "selected_step": 680000
+  },
+  {
+    "method": "ANFIS (sep-CMA-ES)",
+    "run_id": "ft1030",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t3/ft1030/models/roll_best.pt",
+    "selected_step": 520000
+  },
+  {
+    "method": "ANFIS (sep-CMA-ES)",
+    "run_id": "ft1040",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t3/ft1040/models/roll_best.pt",
+    "selected_step": 200000
+  },
+  {
+    "method": "ANFIS (sep-CMA-ES)",
+    "run_id": "ft1050",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t3/ft1050/models/roll_best.pt",
+    "selected_step": 400000
+  },
+  {
+    "method": "ANFIS (sep-CMA-ES)",
+    "run_id": "ft1060",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t3/ft1060/models/roll_best.pt",
+    "selected_step": 280000
+  },
+  {
+    "method": "ANFIS (sep-CMA-ES)",
+    "run_id": "ft1070",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t3/ft1070/models/roll_best.pt",
+    "selected_step": 120000
+  },
+  {
+    "method": "ANFIS (sep-CMA-ES)",
+    "run_id": "ft1080",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t3/ft1080/models/roll_best.pt",
+    "selected_step": 560000
+  },
+  {
+    "method": "ANFIS (sep-CMA-ES)",
+    "run_id": "ft1090",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t3/ft1090/models/roll_best.pt",
+    "selected_step": 160000
+  },
+  {
+    "method": "ANFIS (sep-CMA-ES)",
+    "run_id": "ft1000",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t3/ft1000/models/roll_fast_best.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "ANFIS (sep-CMA-ES)",
+    "run_id": "ft1010",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t3/ft1010/models/roll_fast_best.pt",
+    "selected_step": 360000
+  },
+  {
+    "method": "ANFIS (sep-CMA-ES)",
+    "run_id": "ft1020",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t3/ft1020/models/roll_fast_best.pt",
+    "selected_step": 80000
+  },
+  {
+    "method": "ANFIS (sep-CMA-ES)",
+    "run_id": "ft1030",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t3/ft1030/models/roll_fast_best.pt",
+    "selected_step": 720000
+  },
+  {
+    "method": "ANFIS (sep-CMA-ES)",
+    "run_id": "ft1040",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t3/ft1040/models/roll_fast_best.pt",
+    "selected_step": 200000
+  },
+  {
+    "method": "ANFIS (sep-CMA-ES)",
+    "run_id": "ft1050",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t3/ft1050/models/roll_fast_best.pt",
+    "selected_step": 760000
+  },
+  {
+    "method": "ANFIS (sep-CMA-ES)",
+    "run_id": "ft1060",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t3/ft1060/models/roll_fast_best.pt",
+    "selected_step": 400000
+  },
+  {
+    "method": "ANFIS (sep-CMA-ES)",
+    "run_id": "ft1070",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t3/ft1070/models/roll_fast_best.pt",
+    "selected_step": 280000
+  },
+  {
+    "method": "ANFIS (sep-CMA-ES)",
+    "run_id": "ft1080",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t3/ft1080/models/roll_fast_best.pt",
+    "selected_step": 480000
+  },
+  {
+    "method": "ANFIS (sep-CMA-ES)",
+    "run_id": "ft1090",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "artifacts/anfis-mf-constraints/stage3-multidomain/quadruped_3d_t3/ft1090/models/roll_fast_best.pt",
+    "selected_step": 240000
+  },
+  {
+    "method": "OpTI-BFM (UCB)",
+    "run_id": "ft1000",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_z_quadruped_clean_ft1000/out/optibfm_z_quadruped_clean_ft1000/models/stand_best.pt",
+    "selected_step": 640000
+  },
+  {
+    "method": "OpTI-BFM (UCB)",
+    "run_id": "ft1000",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_z_quadruped_clean_ft1000/out/optibfm_z_quadruped_clean_ft1000/models/jump_best.pt",
+    "selected_step": 680000
+  },
+  {
+    "method": "OpTI-BFM (UCB)",
+    "run_id": "ft1000",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_z_quadruped_clean_ft1000/out/optibfm_z_quadruped_clean_ft1000/models/roll_best.pt",
+    "selected_step": 440000
+  },
+  {
+    "method": "OpTI-BFM (UCB)",
+    "run_id": "ft1000",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_z_quadruped_clean_ft1000/out/optibfm_z_quadruped_clean_ft1000/models/roll_fast_best.pt",
+    "selected_step": 440000
+  },
+  {
+    "method": "OpTI-BFM (UCB)",
+    "run_id": "ft1010",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_z_quadruped_clean_ft1010/out/optibfm_z_quadruped_clean_ft1010/models/stand_best.pt",
+    "selected_step": 360000
+  },
+  {
+    "method": "OpTI-BFM (UCB)",
+    "run_id": "ft1010",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_z_quadruped_clean_ft1010/out/optibfm_z_quadruped_clean_ft1010/models/jump_best.pt",
+    "selected_step": 560000
+  },
+  {
+    "method": "OpTI-BFM (UCB)",
+    "run_id": "ft1010",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_z_quadruped_clean_ft1010/out/optibfm_z_quadruped_clean_ft1010/models/roll_best.pt",
+    "selected_step": 80000
+  },
+  {
+    "method": "OpTI-BFM (UCB)",
+    "run_id": "ft1010",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_z_quadruped_clean_ft1010/out/optibfm_z_quadruped_clean_ft1010/models/roll_fast_best.pt",
+    "selected_step": 440000
+  },
+  {
+    "method": "OpTI-BFM (UCB)",
+    "run_id": "ft1020",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_z_quadruped_clean_ft1020/out/optibfm_z_quadruped_clean_ft1020/models/stand_best.pt",
+    "selected_step": 520000
+  },
+  {
+    "method": "OpTI-BFM (UCB)",
+    "run_id": "ft1020",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_z_quadruped_clean_ft1020/out/optibfm_z_quadruped_clean_ft1020/models/jump_best.pt",
+    "selected_step": 320000
+  },
+  {
+    "method": "OpTI-BFM (UCB)",
+    "run_id": "ft1020",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_z_quadruped_clean_ft1020/out/optibfm_z_quadruped_clean_ft1020/models/roll_best.pt",
+    "selected_step": 720000
+  },
+  {
+    "method": "OpTI-BFM (UCB)",
+    "run_id": "ft1020",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_z_quadruped_clean_ft1020/out/optibfm_z_quadruped_clean_ft1020/models/roll_fast_best.pt",
+    "selected_step": 40000
+  },
+  {
+    "method": "OpTI-BFM (UCB)",
+    "run_id": "ft1030",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_z_quadruped_clean_ft1030/out/optibfm_z_quadruped_clean_ft1030/models/stand_best.pt",
+    "selected_step": 600000
+  },
+  {
+    "method": "OpTI-BFM (UCB)",
+    "run_id": "ft1030",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_z_quadruped_clean_ft1030/out/optibfm_z_quadruped_clean_ft1030/models/jump_best.pt",
+    "selected_step": 80000
+  },
+  {
+    "method": "OpTI-BFM (UCB)",
+    "run_id": "ft1030",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_z_quadruped_clean_ft1030/out/optibfm_z_quadruped_clean_ft1030/models/roll_best.pt",
+    "selected_step": 160000
+  },
+  {
+    "method": "OpTI-BFM (UCB)",
+    "run_id": "ft1030",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_z_quadruped_clean_ft1030/out/optibfm_z_quadruped_clean_ft1030/models/roll_fast_best.pt",
+    "selected_step": 80000
+  },
+  {
+    "method": "OpTI-BFM (UCB)",
+    "run_id": "ft1040",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_z_quadruped_clean_ft1040/out/optibfm_z_quadruped_clean_ft1040/models/stand_best.pt",
+    "selected_step": 720000
+  },
+  {
+    "method": "OpTI-BFM (UCB)",
+    "run_id": "ft1040",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_z_quadruped_clean_ft1040/out/optibfm_z_quadruped_clean_ft1040/models/jump_best.pt",
+    "selected_step": 440000
+  },
+  {
+    "method": "OpTI-BFM (UCB)",
+    "run_id": "ft1040",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_z_quadruped_clean_ft1040/out/optibfm_z_quadruped_clean_ft1040/models/roll_best.pt",
+    "selected_step": 440000
+  },
+  {
+    "method": "OpTI-BFM (UCB)",
+    "run_id": "ft1040",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_z_quadruped_clean_ft1040/out/optibfm_z_quadruped_clean_ft1040/models/roll_fast_best.pt",
+    "selected_step": 640000
+  },
+  {
+    "method": "OpTI-BFM (UCB)",
+    "run_id": "ft1050",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_z_quadruped_clean_ft1050/out/optibfm_z_quadruped_clean_ft1050/models/stand_best.pt",
+    "selected_step": 680000
+  },
+  {
+    "method": "OpTI-BFM (UCB)",
+    "run_id": "ft1050",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_z_quadruped_clean_ft1050/out/optibfm_z_quadruped_clean_ft1050/models/jump_best.pt",
+    "selected_step": 40000
+  },
+  {
+    "method": "OpTI-BFM (UCB)",
+    "run_id": "ft1050",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_z_quadruped_clean_ft1050/out/optibfm_z_quadruped_clean_ft1050/models/roll_best.pt",
+    "selected_step": 680000
+  },
+  {
+    "method": "OpTI-BFM (UCB)",
+    "run_id": "ft1050",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_z_quadruped_clean_ft1050/out/optibfm_z_quadruped_clean_ft1050/models/roll_fast_best.pt",
+    "selected_step": 40000
+  },
+  {
+    "method": "OpTI-BFM (UCB)",
+    "run_id": "ft1060",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_z_quadruped_clean_ft1060/out/optibfm_z_quadruped_clean_ft1060/models/stand_best.pt",
+    "selected_step": 680000
+  },
+  {
+    "method": "OpTI-BFM (UCB)",
+    "run_id": "ft1060",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_z_quadruped_clean_ft1060/out/optibfm_z_quadruped_clean_ft1060/models/jump_best.pt",
+    "selected_step": 760000
+  },
+  {
+    "method": "OpTI-BFM (UCB)",
+    "run_id": "ft1060",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_z_quadruped_clean_ft1060/out/optibfm_z_quadruped_clean_ft1060/models/roll_best.pt",
+    "selected_step": 640000
+  },
+  {
+    "method": "OpTI-BFM (UCB)",
+    "run_id": "ft1060",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_z_quadruped_clean_ft1060/out/optibfm_z_quadruped_clean_ft1060/models/roll_fast_best.pt",
+    "selected_step": 200000
+  },
+  {
+    "method": "OpTI-BFM (UCB)",
+    "run_id": "ft1070",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_z_quadruped_clean_ft1070/out/optibfm_z_quadruped_clean_ft1070/models/stand_best.pt",
+    "selected_step": 680000
+  },
+  {
+    "method": "OpTI-BFM (UCB)",
+    "run_id": "ft1070",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_z_quadruped_clean_ft1070/out/optibfm_z_quadruped_clean_ft1070/models/jump_best.pt",
+    "selected_step": 520000
+  },
+  {
+    "method": "OpTI-BFM (UCB)",
+    "run_id": "ft1070",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_z_quadruped_clean_ft1070/out/optibfm_z_quadruped_clean_ft1070/models/roll_best.pt",
+    "selected_step": 40000
+  },
+  {
+    "method": "OpTI-BFM (UCB)",
+    "run_id": "ft1070",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_z_quadruped_clean_ft1070/out/optibfm_z_quadruped_clean_ft1070/models/roll_fast_best.pt",
+    "selected_step": 720000
+  },
+  {
+    "method": "OpTI-BFM (UCB)",
+    "run_id": "ft1080",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_z_quadruped_clean_ft1080/out/optibfm_z_quadruped_clean_ft1080/models/stand_best.pt",
+    "selected_step": 320000
+  },
+  {
+    "method": "OpTI-BFM (UCB)",
+    "run_id": "ft1080",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_z_quadruped_clean_ft1080/out/optibfm_z_quadruped_clean_ft1080/models/jump_best.pt",
+    "selected_step": 760000
+  },
+  {
+    "method": "OpTI-BFM (UCB)",
+    "run_id": "ft1080",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_z_quadruped_clean_ft1080/out/optibfm_z_quadruped_clean_ft1080/models/roll_best.pt",
+    "selected_step": 760000
+  },
+  {
+    "method": "OpTI-BFM (UCB)",
+    "run_id": "ft1080",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_z_quadruped_clean_ft1080/out/optibfm_z_quadruped_clean_ft1080/models/roll_fast_best.pt",
+    "selected_step": 400000
+  },
+  {
+    "method": "OpTI-BFM (UCB)",
+    "run_id": "ft1090",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_z_quadruped_clean_ft1090/out/optibfm_z_quadruped_clean_ft1090/models/stand_best.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "OpTI-BFM (UCB)",
+    "run_id": "ft1090",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_z_quadruped_clean_ft1090/out/optibfm_z_quadruped_clean_ft1090/models/jump_best.pt",
+    "selected_step": 720000
+  },
+  {
+    "method": "OpTI-BFM (UCB)",
+    "run_id": "ft1090",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_z_quadruped_clean_ft1090/out/optibfm_z_quadruped_clean_ft1090/models/roll_best.pt",
+    "selected_step": 80000
+  },
+  {
+    "method": "OpTI-BFM (UCB)",
+    "run_id": "ft1090",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_z_quadruped_clean_ft1090/out/optibfm_z_quadruped_clean_ft1090/models/roll_fast_best.pt",
+    "selected_step": 400000
+  },
+  {
+    "method": "OpTI-BFM (TS)",
+    "run_id": "ft1000",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_ts_z_quadruped_clean_ft1000/out/optibfm_ts_z_quadruped_clean_ft1000/models/stand_best.pt",
+    "selected_step": 520000
+  },
+  {
+    "method": "OpTI-BFM (TS)",
+    "run_id": "ft1000",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_ts_z_quadruped_clean_ft1000/out/optibfm_ts_z_quadruped_clean_ft1000/models/jump_best.pt",
+    "selected_step": 760000
+  },
+  {
+    "method": "OpTI-BFM (TS)",
+    "run_id": "ft1000",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_ts_z_quadruped_clean_ft1000/out/optibfm_ts_z_quadruped_clean_ft1000/models/roll_best.pt",
+    "selected_step": 160000
+  },
+  {
+    "method": "OpTI-BFM (TS)",
+    "run_id": "ft1000",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_ts_z_quadruped_clean_ft1000/out/optibfm_ts_z_quadruped_clean_ft1000/models/roll_fast_best.pt",
+    "selected_step": 720000
+  },
+  {
+    "method": "OpTI-BFM (TS)",
+    "run_id": "ft1010",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_ts_z_quadruped_clean_ft1010/out/optibfm_ts_z_quadruped_clean_ft1010/models/stand_best.pt",
+    "selected_step": 520000
+  },
+  {
+    "method": "OpTI-BFM (TS)",
+    "run_id": "ft1010",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_ts_z_quadruped_clean_ft1010/out/optibfm_ts_z_quadruped_clean_ft1010/models/jump_best.pt",
+    "selected_step": 640000
+  },
+  {
+    "method": "OpTI-BFM (TS)",
+    "run_id": "ft1010",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_ts_z_quadruped_clean_ft1010/out/optibfm_ts_z_quadruped_clean_ft1010/models/roll_best.pt",
+    "selected_step": 480000
+  },
+  {
+    "method": "OpTI-BFM (TS)",
+    "run_id": "ft1010",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_ts_z_quadruped_clean_ft1010/out/optibfm_ts_z_quadruped_clean_ft1010/models/roll_fast_best.pt",
+    "selected_step": 80000
+  },
+  {
+    "method": "OpTI-BFM (TS)",
+    "run_id": "ft1020",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_ts_z_quadruped_clean_ft1020/out/optibfm_ts_z_quadruped_clean_ft1020/models/stand_best.pt",
+    "selected_step": 640000
+  },
+  {
+    "method": "OpTI-BFM (TS)",
+    "run_id": "ft1020",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_ts_z_quadruped_clean_ft1020/out/optibfm_ts_z_quadruped_clean_ft1020/models/jump_best.pt",
+    "selected_step": 680000
+  },
+  {
+    "method": "OpTI-BFM (TS)",
+    "run_id": "ft1020",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_ts_z_quadruped_clean_ft1020/out/optibfm_ts_z_quadruped_clean_ft1020/models/roll_best.pt",
+    "selected_step": 440000
+  },
+  {
+    "method": "OpTI-BFM (TS)",
+    "run_id": "ft1020",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_ts_z_quadruped_clean_ft1020/out/optibfm_ts_z_quadruped_clean_ft1020/models/roll_fast_best.pt",
+    "selected_step": 40000
+  },
+  {
+    "method": "OpTI-BFM (TS)",
+    "run_id": "ft1030",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_ts_z_quadruped_clean_ft1030/out/optibfm_ts_z_quadruped_clean_ft1030/models/stand_best.pt",
+    "selected_step": 480000
+  },
+  {
+    "method": "OpTI-BFM (TS)",
+    "run_id": "ft1030",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_ts_z_quadruped_clean_ft1030/out/optibfm_ts_z_quadruped_clean_ft1030/models/jump_best.pt",
+    "selected_step": 520000
+  },
+  {
+    "method": "OpTI-BFM (TS)",
+    "run_id": "ft1030",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_ts_z_quadruped_clean_ft1030/out/optibfm_ts_z_quadruped_clean_ft1030/models/roll_best.pt",
+    "selected_step": 440000
+  },
+  {
+    "method": "OpTI-BFM (TS)",
+    "run_id": "ft1030",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_ts_z_quadruped_clean_ft1030/out/optibfm_ts_z_quadruped_clean_ft1030/models/roll_fast_best.pt",
+    "selected_step": 720000
+  },
+  {
+    "method": "OpTI-BFM (TS)",
+    "run_id": "ft1040",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_ts_z_quadruped_clean_ft1040/out/optibfm_ts_z_quadruped_clean_ft1040/models/stand_best.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "OpTI-BFM (TS)",
+    "run_id": "ft1040",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_ts_z_quadruped_clean_ft1040/out/optibfm_ts_z_quadruped_clean_ft1040/models/jump_best.pt",
+    "selected_step": 440000
+  },
+  {
+    "method": "OpTI-BFM (TS)",
+    "run_id": "ft1040",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_ts_z_quadruped_clean_ft1040/out/optibfm_ts_z_quadruped_clean_ft1040/models/roll_best.pt",
+    "selected_step": 560000
+  },
+  {
+    "method": "OpTI-BFM (TS)",
+    "run_id": "ft1040",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_ts_z_quadruped_clean_ft1040/out/optibfm_ts_z_quadruped_clean_ft1040/models/roll_fast_best.pt",
+    "selected_step": 440000
+  },
+  {
+    "method": "OpTI-BFM (TS)",
+    "run_id": "ft1050",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_ts_z_quadruped_clean_ft1050/out/optibfm_ts_z_quadruped_clean_ft1050/models/stand_best.pt",
+    "selected_step": 400000
+  },
+  {
+    "method": "OpTI-BFM (TS)",
+    "run_id": "ft1050",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_ts_z_quadruped_clean_ft1050/out/optibfm_ts_z_quadruped_clean_ft1050/models/jump_best.pt",
+    "selected_step": 200000
+  },
+  {
+    "method": "OpTI-BFM (TS)",
+    "run_id": "ft1050",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_ts_z_quadruped_clean_ft1050/out/optibfm_ts_z_quadruped_clean_ft1050/models/roll_best.pt",
+    "selected_step": 520000
+  },
+  {
+    "method": "OpTI-BFM (TS)",
+    "run_id": "ft1050",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_ts_z_quadruped_clean_ft1050/out/optibfm_ts_z_quadruped_clean_ft1050/models/roll_fast_best.pt",
+    "selected_step": 600000
+  },
+  {
+    "method": "OpTI-BFM (TS)",
+    "run_id": "ft1060",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_ts_z_quadruped_clean_ft1060/out/optibfm_ts_z_quadruped_clean_ft1060/models/stand_best.pt",
+    "selected_step": 440000
+  },
+  {
+    "method": "OpTI-BFM (TS)",
+    "run_id": "ft1060",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_ts_z_quadruped_clean_ft1060/out/optibfm_ts_z_quadruped_clean_ft1060/models/jump_best.pt",
+    "selected_step": 480000
+  },
+  {
+    "method": "OpTI-BFM (TS)",
+    "run_id": "ft1060",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_ts_z_quadruped_clean_ft1060/out/optibfm_ts_z_quadruped_clean_ft1060/models/roll_best.pt",
+    "selected_step": 280000
+  },
+  {
+    "method": "OpTI-BFM (TS)",
+    "run_id": "ft1060",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_ts_z_quadruped_clean_ft1060/out/optibfm_ts_z_quadruped_clean_ft1060/models/roll_fast_best.pt",
+    "selected_step": 200000
+  },
+  {
+    "method": "OpTI-BFM (TS)",
+    "run_id": "ft1070",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_ts_z_quadruped_clean_ft1070/out/optibfm_ts_z_quadruped_clean_ft1070/models/stand_best.pt",
+    "selected_step": 480000
+  },
+  {
+    "method": "OpTI-BFM (TS)",
+    "run_id": "ft1070",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_ts_z_quadruped_clean_ft1070/out/optibfm_ts_z_quadruped_clean_ft1070/models/jump_best.pt",
+    "selected_step": 360000
+  },
+  {
+    "method": "OpTI-BFM (TS)",
+    "run_id": "ft1070",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_ts_z_quadruped_clean_ft1070/out/optibfm_ts_z_quadruped_clean_ft1070/models/roll_best.pt",
+    "selected_step": 360000
+  },
+  {
+    "method": "OpTI-BFM (TS)",
+    "run_id": "ft1070",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_ts_z_quadruped_clean_ft1070/out/optibfm_ts_z_quadruped_clean_ft1070/models/roll_fast_best.pt",
+    "selected_step": 520000
+  },
+  {
+    "method": "OpTI-BFM (TS)",
+    "run_id": "ft1080",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_ts_z_quadruped_clean_ft1080/out/optibfm_ts_z_quadruped_clean_ft1080/models/stand_best.pt",
+    "selected_step": 640000
+  },
+  {
+    "method": "OpTI-BFM (TS)",
+    "run_id": "ft1080",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_ts_z_quadruped_clean_ft1080/out/optibfm_ts_z_quadruped_clean_ft1080/models/jump_best.pt",
+    "selected_step": 440000
+  },
+  {
+    "method": "OpTI-BFM (TS)",
+    "run_id": "ft1080",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_ts_z_quadruped_clean_ft1080/out/optibfm_ts_z_quadruped_clean_ft1080/models/roll_best.pt",
+    "selected_step": 320000
+  },
+  {
+    "method": "OpTI-BFM (TS)",
+    "run_id": "ft1080",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_ts_z_quadruped_clean_ft1080/out/optibfm_ts_z_quadruped_clean_ft1080/models/roll_fast_best.pt",
+    "selected_step": 600000
+  },
+  {
+    "method": "OpTI-BFM (TS)",
+    "run_id": "ft1090",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_ts_z_quadruped_clean_ft1090/out/optibfm_ts_z_quadruped_clean_ft1090/models/stand_best.pt",
+    "selected_step": 440000
+  },
+  {
+    "method": "OpTI-BFM (TS)",
+    "run_id": "ft1090",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_ts_z_quadruped_clean_ft1090/out/optibfm_ts_z_quadruped_clean_ft1090/models/jump_best.pt",
+    "selected_step": 80000
+  },
+  {
+    "method": "OpTI-BFM (TS)",
+    "run_id": "ft1090",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_ts_z_quadruped_clean_ft1090/out/optibfm_ts_z_quadruped_clean_ft1090/models/roll_best.pt",
+    "selected_step": 40000
+  },
+  {
+    "method": "OpTI-BFM (TS)",
+    "run_id": "ft1090",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/dicos-zsrl-t65/runs/optibfm_ts_z_quadruped_clean_ft1090/out/optibfm_ts_z_quadruped_clean_ft1090/models/roll_fast_best.pt",
+    "selected_step": 520000
+  },
+  {
+    "method": "LoLA (z)",
+    "run_id": "ft1000",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/zero-shot-rl-222_idlab1/models/stand_best.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "LoLA (z)",
+    "run_id": "ft1000",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/zero-shot-rl-222_idlab1/models/jump_best.pt",
+    "selected_step": 440000
+  },
+  {
+    "method": "LoLA (z)",
+    "run_id": "ft1000",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/zero-shot-rl-222_idlab1/models/roll_best.pt",
+    "selected_step": 560000
+  },
+  {
+    "method": "LoLA (z)",
+    "run_id": "ft1000",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/zero-shot-rl-222_idlab1/models/roll_fast_best.pt",
+    "selected_step": 560000
+  },
+  {
+    "method": "LoLA (z)",
+    "run_id": "ft1010",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/zero-shot-rl-226_idlab1/models/stand_best.pt",
+    "selected_step": 160000
+  },
+  {
+    "method": "LoLA (z)",
+    "run_id": "ft1010",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/zero-shot-rl-226_idlab1/models/jump_best.pt",
+    "selected_step": 160000
+  },
+  {
+    "method": "LoLA (z)",
+    "run_id": "ft1010",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/zero-shot-rl-226_idlab1/models/roll_best.pt",
+    "selected_step": 560000
+  },
+  {
+    "method": "LoLA (z)",
+    "run_id": "ft1010",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/zero-shot-rl-226_idlab1/models/roll_fast_best.pt",
+    "selected_step": 400000
+  },
+  {
+    "method": "LoLA (z)",
+    "run_id": "ft1020",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/zero-shot-rl-164_idlab1/models/stand_best.pt",
+    "selected_step": 160000
+  },
+  {
+    "method": "LoLA (z)",
+    "run_id": "ft1020",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/zero-shot-rl-164_idlab1/models/jump_best.pt",
+    "selected_step": 680000
+  },
+  {
+    "method": "LoLA (z)",
+    "run_id": "ft1020",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/zero-shot-rl-164_idlab1/models/roll_best.pt",
+    "selected_step": 280000
+  },
+  {
+    "method": "LoLA (z)",
+    "run_id": "ft1020",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/zero-shot-rl-164_idlab1/models/roll_fast_best.pt",
+    "selected_step": 280000
+  },
+  {
+    "method": "LoLA (z)",
+    "run_id": "ft1030",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/zero-shot-rl-165_idlab1/models/stand_best.pt",
+    "selected_step": 280000
+  },
+  {
+    "method": "LoLA (z)",
+    "run_id": "ft1030",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/zero-shot-rl-165_idlab1/models/jump_best.pt",
+    "selected_step": 280000
+  },
+  {
+    "method": "LoLA (z)",
+    "run_id": "ft1030",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/zero-shot-rl-165_idlab1/models/roll_best.pt",
+    "selected_step": 680000
+  },
+  {
+    "method": "LoLA (z)",
+    "run_id": "ft1030",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/zero-shot-rl-165_idlab1/models/roll_fast_best.pt",
+    "selected_step": 560000
+  },
+  {
+    "method": "LoLA (z)",
+    "run_id": "ft1040",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/zero-shot-rl-166_idlab1/models/stand_best.pt",
+    "selected_step": 520000
+  },
+  {
+    "method": "LoLA (z)",
+    "run_id": "ft1040",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/zero-shot-rl-166_idlab1/models/jump_best.pt",
+    "selected_step": 640000
+  },
+  {
+    "method": "LoLA (z)",
+    "run_id": "ft1040",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/zero-shot-rl-166_idlab1/models/roll_best.pt",
+    "selected_step": 520000
+  },
+  {
+    "method": "LoLA (z)",
+    "run_id": "ft1040",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/zero-shot-rl-166_idlab1/models/roll_fast_best.pt",
+    "selected_step": 640000
+  },
+  {
+    "method": "LoLA (z)",
+    "run_id": "ft1050",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/zero-shot-rl-230_idlab1/models/stand_best.pt",
+    "selected_step": 160000
+  },
+  {
+    "method": "LoLA (z)",
+    "run_id": "ft1050",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/zero-shot-rl-230_idlab1/models/jump_best.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "LoLA (z)",
+    "run_id": "ft1050",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/zero-shot-rl-230_idlab1/models/roll_best.pt",
+    "selected_step": 600000
+  },
+  {
+    "method": "LoLA (z)",
+    "run_id": "ft1050",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/zero-shot-rl-230_idlab1/models/roll_fast_best.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "LoLA (z)",
+    "run_id": "ft1060",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/zero-shot-rl-168_idlab1/models/stand_best.pt",
+    "selected_step": 760000
+  },
+  {
+    "method": "LoLA (z)",
+    "run_id": "ft1060",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/zero-shot-rl-168_idlab1/models/jump_best.pt",
+    "selected_step": 440000
+  },
+  {
+    "method": "LoLA (z)",
+    "run_id": "ft1060",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/zero-shot-rl-168_idlab1/models/roll_best.pt",
+    "selected_step": 440000
+  },
+  {
+    "method": "LoLA (z)",
+    "run_id": "ft1060",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/zero-shot-rl-168_idlab1/models/roll_fast_best.pt",
+    "selected_step": 400000
+  },
+  {
+    "method": "LoLA (z)",
+    "run_id": "ft1070",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/zero-shot-rl-233_idlab1/models/stand_best.pt",
+    "selected_step": 320000
+  },
+  {
+    "method": "LoLA (z)",
+    "run_id": "ft1070",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/zero-shot-rl-233_idlab1/models/jump_best.pt",
+    "selected_step": 520000
+  },
+  {
+    "method": "LoLA (z)",
+    "run_id": "ft1070",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/zero-shot-rl-233_idlab1/models/roll_best.pt",
+    "selected_step": 320000
+  },
+  {
+    "method": "LoLA (z)",
+    "run_id": "ft1070",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/zero-shot-rl-233_idlab1/models/roll_fast_best.pt",
+    "selected_step": 360000
+  },
+  {
+    "method": "LoLA (z)",
+    "run_id": "ft1080",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/zero-shot-rl-170_idlab1/models/stand_best.pt",
+    "selected_step": 400000
+  },
+  {
+    "method": "LoLA (z)",
+    "run_id": "ft1080",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/zero-shot-rl-170_idlab1/models/jump_best.pt",
+    "selected_step": 760000
+  },
+  {
+    "method": "LoLA (z)",
+    "run_id": "ft1080",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/zero-shot-rl-170_idlab1/models/roll_best.pt",
+    "selected_step": 80000
+  },
+  {
+    "method": "LoLA (z)",
+    "run_id": "ft1080",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/zero-shot-rl-170_idlab1/models/roll_fast_best.pt",
+    "selected_step": 240000
+  },
+  {
+    "method": "LoLA (z)",
+    "run_id": "ft1090",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/zero-shot-rl-235_idlab1/models/stand_best.pt",
+    "selected_step": 560000
+  },
+  {
+    "method": "LoLA (z)",
+    "run_id": "ft1090",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/zero-shot-rl-235_idlab1/models/jump_best.pt",
+    "selected_step": 720000
+  },
+  {
+    "method": "LoLA (z)",
+    "run_id": "ft1090",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/zero-shot-rl-235_idlab1/models/roll_best.pt",
+    "selected_step": 360000
+  },
+  {
+    "method": "LoLA (z)",
+    "run_id": "ft1090",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/zero-shot-rl-235_idlab1/models/roll_fast_best.pt",
+    "selected_step": 640000
+  },
+  {
+    "method": "ReLA (z)",
+    "run_id": "ft1000",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/zero-shot-rl-244_idlab1/models/stand_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "ReLA (z)",
+    "run_id": "ft1010",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/dicos-zsrl-t65/runs/rela_z_quadruped_clean_ft1010/out/rela_z_quadruped_clean_ft1010/models/stand_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "ReLA (z)",
+    "run_id": "ft1020",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/dicos-zsrl-t65/runs/rela_z_quadruped_clean_ft1020/out/rela_z_quadruped_clean_ft1020/models/stand_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "ReLA (z)",
+    "run_id": "ft1030",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/zero-shot-rl-247_idlab1/models/stand_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "ReLA (z)",
+    "run_id": "ft1040",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/dicos-zsrl-t65/runs/rela_z_quadruped_clean_ft1040/out/rela_z_quadruped_clean_ft1040/models/stand_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "ReLA (z)",
+    "run_id": "ft1050",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/dicos-zsrl-t65/runs/rela_z_quadruped_clean_ft1050/out/rela_z_quadruped_clean_ft1050/models/stand_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "ReLA (z)",
+    "run_id": "ft1060",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/dicos-zsrl-t65/runs/rela_z_quadruped_clean_ft1060/out/rela_z_quadruped_clean_ft1060/models/stand_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "ReLA (z)",
+    "run_id": "ft1070",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/dicos-zsrl-t65/runs/rela_z_quadruped_clean_ft1070/out/rela_z_quadruped_clean_ft1070/models/stand_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "ReLA (z)",
+    "run_id": "ft1080",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/dicos-zsrl-t65/runs/rela_z_quadruped_clean_ft1080/out/rela_z_quadruped_clean_ft1080/models/stand_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "ReLA (z)",
+    "run_id": "ft1090",
+    "task": "stand",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/dicos-zsrl-t65/runs/rela_z_quadruped_clean_ft1090/out/rela_z_quadruped_clean_ft1090/models/stand_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "ReLA (z)",
+    "run_id": "ft1000",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/zero-shot-rl-244_idlab1/models/jump_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "ReLA (z)",
+    "run_id": "ft1010",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/dicos-zsrl-t65/runs/rela_z_quadruped_clean_ft1010/out/rela_z_quadruped_clean_ft1010/models/jump_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "ReLA (z)",
+    "run_id": "ft1020",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/dicos-zsrl-t65/runs/rela_z_quadruped_clean_ft1020/out/rela_z_quadruped_clean_ft1020/models/jump_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "ReLA (z)",
+    "run_id": "ft1030",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/zero-shot-rl-247_idlab1/models/jump_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "ReLA (z)",
+    "run_id": "ft1040",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/dicos-zsrl-t65/runs/rela_z_quadruped_clean_ft1040/out/rela_z_quadruped_clean_ft1040/models/jump_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "ReLA (z)",
+    "run_id": "ft1050",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/dicos-zsrl-t65/runs/rela_z_quadruped_clean_ft1050/out/rela_z_quadruped_clean_ft1050/models/jump_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "ReLA (z)",
+    "run_id": "ft1060",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/dicos-zsrl-t65/runs/rela_z_quadruped_clean_ft1060/out/rela_z_quadruped_clean_ft1060/models/jump_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "ReLA (z)",
+    "run_id": "ft1070",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/dicos-zsrl-t65/runs/rela_z_quadruped_clean_ft1070/out/rela_z_quadruped_clean_ft1070/models/jump_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "ReLA (z)",
+    "run_id": "ft1080",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/dicos-zsrl-t65/runs/rela_z_quadruped_clean_ft1080/out/rela_z_quadruped_clean_ft1080/models/jump_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "ReLA (z)",
+    "run_id": "ft1090",
+    "task": "jump",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/dicos-zsrl-t65/runs/rela_z_quadruped_clean_ft1090/out/rela_z_quadruped_clean_ft1090/models/jump_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "ReLA (z)",
+    "run_id": "ft1000",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/zero-shot-rl-244_idlab1/models/roll_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "ReLA (z)",
+    "run_id": "ft1010",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/dicos-zsrl-t65/runs/rela_z_quadruped_clean_ft1010/out/rela_z_quadruped_clean_ft1010/models/roll_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "ReLA (z)",
+    "run_id": "ft1020",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/dicos-zsrl-t65/runs/rela_z_quadruped_clean_ft1020/out/rela_z_quadruped_clean_ft1020/models/roll_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "ReLA (z)",
+    "run_id": "ft1030",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/zero-shot-rl-247_idlab1/models/roll_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "ReLA (z)",
+    "run_id": "ft1040",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/dicos-zsrl-t65/runs/rela_z_quadruped_clean_ft1040/out/rela_z_quadruped_clean_ft1040/models/roll_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "ReLA (z)",
+    "run_id": "ft1050",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/dicos-zsrl-t65/runs/rela_z_quadruped_clean_ft1050/out/rela_z_quadruped_clean_ft1050/models/roll_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "ReLA (z)",
+    "run_id": "ft1060",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/dicos-zsrl-t65/runs/rela_z_quadruped_clean_ft1060/out/rela_z_quadruped_clean_ft1060/models/roll_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "ReLA (z)",
+    "run_id": "ft1070",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/dicos-zsrl-t65/runs/rela_z_quadruped_clean_ft1070/out/rela_z_quadruped_clean_ft1070/models/roll_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "ReLA (z)",
+    "run_id": "ft1080",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/dicos-zsrl-t65/runs/rela_z_quadruped_clean_ft1080/out/rela_z_quadruped_clean_ft1080/models/roll_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "ReLA (z)",
+    "run_id": "ft1090",
+    "task": "roll",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/dicos-zsrl-t65/runs/rela_z_quadruped_clean_ft1090/out/rela_z_quadruped_clean_ft1090/models/roll_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "ReLA (z)",
+    "run_id": "ft1000",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/zero-shot-rl-244_idlab1/models/roll_fast_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "ReLA (z)",
+    "run_id": "ft1010",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/dicos-zsrl-t65/runs/rela_z_quadruped_clean_ft1010/out/rela_z_quadruped_clean_ft1010/models/roll_fast_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "ReLA (z)",
+    "run_id": "ft1020",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/dicos-zsrl-t65/runs/rela_z_quadruped_clean_ft1020/out/rela_z_quadruped_clean_ft1020/models/roll_fast_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "ReLA (z)",
+    "run_id": "ft1030",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/zero-shot-rl-247_idlab1/models/roll_fast_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "ReLA (z)",
+    "run_id": "ft1040",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/dicos-zsrl-t65/runs/rela_z_quadruped_clean_ft1040/out/rela_z_quadruped_clean_ft1040/models/roll_fast_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "ReLA (z)",
+    "run_id": "ft1050",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/dicos-zsrl-t65/runs/rela_z_quadruped_clean_ft1050/out/rela_z_quadruped_clean_ft1050/models/roll_fast_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "ReLA (z)",
+    "run_id": "ft1060",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/dicos-zsrl-t65/runs/rela_z_quadruped_clean_ft1060/out/rela_z_quadruped_clean_ft1060/models/roll_fast_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "ReLA (z)",
+    "run_id": "ft1070",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/dicos-zsrl-t65/runs/rela_z_quadruped_clean_ft1070/out/rela_z_quadruped_clean_ft1070/models/roll_fast_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "ReLA (z)",
+    "run_id": "ft1080",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/dicos-zsrl-t65/runs/rela_z_quadruped_clean_ft1080/out/rela_z_quadruped_clean_ft1080/models/roll_fast_final.pt",
+    "selected_step": 800000
+  },
+  {
+    "method": "ReLA (z)",
+    "run_id": "ft1090",
+    "task": "roll_fast",
+    "source_type": "pt",
+    "source_path": "artifacts/T6.5-more-env/dicos-zsrl-t65/runs/rela_z_quadruped_clean_ft1090/out/rela_z_quadruped_clean_ft1090/models/roll_fast_final.pt",
+    "selected_step": 800000
+  }
+]
